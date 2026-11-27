@@ -10,6 +10,7 @@ import MaterialsList from '../pages/materials/MaterialsList';
 import Reports from '../pages/reports/Reports';
 import EquipmentView from '../components/EquipmentView';
 import DailyActivityView from '../components/modules/DailyActivityView';
+import StaffSalaryView from '../components/modules/StaffSalaryView';
 
 // New Specialized Modules
 import PurchaseOrdersView from '../components/modules/PurchaseOrdersView';
@@ -25,11 +26,11 @@ import NotificationsView from '../components/modules/NotificationsView';
 import AuditBackupView from '../components/modules/AuditBackupView';
 import SettingsRolesView from '../components/modules/SettingsRolesView';
 
-export default function AppRoutes({ activeTab }) {
+export default function AppRoutes({ activeTab, setActiveTab }) {
   const { user, canAccess } = useAuth();
 
-  // Role-Based Access Guard
-  if (user && !canAccess(activeTab)) {
+  // Role-Based Access Guard (Super Admin always has full access)
+  if (user && user.role !== 'SUPER_ADMIN' && !canAccess(activeTab)) {
     return (
       <div className="module-view-container animate-fade-in" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '440px' }}>
         <div className="glass-card" style={{ maxWidth: '480px', width: '100%', textAlign: 'center', padding: '36px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', background: 'rgba(255, 255, 255, 0.88)' }}>
@@ -52,13 +53,15 @@ export default function AppRoutes({ activeTab }) {
 
   switch (activeTab) {
     case 'overview':
-      return <Dashboard />;
+      return <Dashboard onNavigateTab={setActiveTab} />;
     case 'projects':
       return <ProjectsList />;
     case 'daily_activity':
       return <DailyActivityView />;
     case 'accounts':
       return <Invoices />;
+    case 'staff_payroll':
+      return <StaffSalaryView />;
     case 'labour':
       return <WorkersList />;
     case 'materials':

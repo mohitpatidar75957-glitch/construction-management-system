@@ -23,7 +23,7 @@ import GlassBackground from '../layout/GlassBackground';
 export default function LoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = useState('admin@sitepilot.in');
-  const [password, setPassword] = useState('Admin#2026');
+  const [password, setPassword] = useState('Codervu');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -232,7 +232,7 @@ export default function LoginPage() {
                   href="#forgot" 
                   onClick={(e) => { 
                     e.preventDefault(); 
-                    alert('Demo Accounts:\n• Super Admin: admin@sitepilot.in (Admin#2026)\n• Project Manager: pm@sitepilot.in (Manager#2026)\n• Site Supervisor: supervisor@sitepilot.in (Site#2026)\n• Accounts Officer: accounts@sitepilot.in (Accounts#2026)'); 
+                    alert('Staff Accounts (Universal Password: Codervu):\n• Super Admin: admin@sitepilot.in\n• Project Manager: pm@sitepilot.in\n• Site Supervisor: supervisor@sitepilot.in\n• Accounts Officer: accounts@sitepilot.in\n• Store Incharge: store@sitepilot.in'); 
                   }} 
                   style={{ fontSize: '11px', color: '#2563EB', fontWeight: 700, textDecoration: 'none' }}
                 >

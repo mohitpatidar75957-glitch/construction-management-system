@@ -48,6 +48,40 @@ exports.updateMaterialStock = async (req, res) => {
   }
 };
 
+exports.consumeMaterial = async (req, res) => {
+  try {
+    const { quantity, notes } = req.body;
+    const qty = parseFloat(quantity) || 0;
+    if (qty <= 0) {
+      return res.status(400).json({ error: 'Consumption quantity must be greater than zero' });
+    }
+    const [rows] = await db.query('SELECT * FROM materials WHERE id = ?', [req.params.id]);
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Material not found' });
+    }
+    const current = parseFloat(rows[0].current_stock) || 0;
+    if (current < qty) {
+      return res.status(400).json({ 
+        error: `Insufficient stock! Requested: ${qty} ${rows[0].unit}, Available: ${current} ${rows[0].unit}` 
+      });
+    }
+    const updatedStock = Math.max(0, current - qty);
+    await db.query('UPDATE materials SET current_stock = ? WHERE id = ?', [updatedStock, req.params.id]);
+    
+    const isLowStock = updatedStock <= parseFloat(rows[0].min_threshold);
+    
+    res.json({ 
+      success: true, 
+      message: `Consumed ${qty} ${rows[0].unit} of ${rows[0].material_name}`,
+      previous_stock: current,
+      current_stock: updatedStock,
+      is_low_stock: isLowStock
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 exports.deleteMaterial = async (req, res) => {
   try {
     await db.query('DELETE FROM materials WHERE id = ?', [req.params.id]);

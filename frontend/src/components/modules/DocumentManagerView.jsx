@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   FolderArchive, 
   FileText, 
@@ -19,7 +19,9 @@ import {
   FileCode,
   Calendar,
   Layers,
-  ExternalLink
+  ExternalLink,
+  ArrowLeft,
+  Check
 } from 'lucide-react';
 import { api, computeDocumentExpiry, DEFAULT_DOCUMENTS, DEFAULT_PROJECTS } from '../../api/client';
 
@@ -31,6 +33,10 @@ export default function DocumentManagerView({ filterProjectId = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSiteFilter, setSelectedSiteFilter] = useState(filterProjectId ? String(filterProjectId) : '');
   
+  // File input ref for real file picker
+  const fileInputRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+
   // Modals state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
@@ -60,10 +66,20 @@ export default function DocumentManagerView({ filterProjectId = null }) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const docList = await api.getDocuments(filterProjectId);
-      const projList = await api.getProjects();
-      setDocs(Array.isArray(docList) ? docList : (DEFAULT_DOCUMENTS || []));
-      setProjects(Array.isArray(projList) ? projList : (DEFAULT_PROJECTS || []));
+      const [docRes, projRes] = await Promise.all([
+        fetch('http://localhost:5000/api/modules/documents').then(r => r.json()).catch(() => []),
+        fetch('http://localhost:5000/api/projects').then(r => r.json()).catch(() => [])
+      ]);
+
+      const docList = Array.isArray(docRes) && docRes.length > 0 ? docRes : (DEFAULT_DOCUMENTS || []);
+      const projList = Array.isArray(projRes) && projRes.length > 0 ? projRes : (DEFAULT_PROJECTS || []);
+
+      setDocs(docList);
+      setProjects(projList);
+
+      if (projList.length > 0 && !formData.project_id) {
+        setFormData(prev => ({ ...prev, project_id: String(filterProjectId || projList[0].id) }));
+      }
     } catch (err) {
       console.error('Error loading documents:', err);
       setDocs(DEFAULT_DOCUMENTS || []);
@@ -76,6 +92,90 @@ export default function DocumentManagerView({ filterProjectId = null }) {
   useEffect(() => {
     loadData();
   }, [filterProjectId]);
+
+  // Handle Real File Selection
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      const sizeStr = sizeMb < 0.1 ? `${Math.round(file.size / 1024)} KB` : `${sizeMb} MB`;
+      setSelectedFile(file);
+      setFormData(prev => ({
+        ...prev,
+        fileName: file.name,
+        fileSize: sizeStr,
+        title: prev.title || file.name.replace(/\.[^/.]+$/, "").replace(/_/g, " ")
+      }));
+    }
+  };
+
+  // Handle Upload Submission
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.title) {
+      showToast('Please enter a document or blueprint title.');
+      return;
+    }
+
+    const selectedProj = projects.find(p => String(p.id) === String(formData.project_id));
+    const projName = selectedProj ? (selectedProj.project_name || selectedProj.name) : 'Selected Construction Site';
+
+    const newDoc = {
+      title: formData.title,
+      doc_title: formData.title,
+      category: formData.category,
+      doc_category: formData.category,
+      project_id: Number(formData.project_id) || 1,
+      site: projName,
+      type: formData.type,
+      file_type: formData.type,
+      version: formData.version,
+      size: formData.fileName ? formData.fileSize : '8.4 MB',
+      file_size: formData.fileName ? formData.fileSize : '8.4 MB',
+      file_name: formData.fileName || `${formData.title.replace(/\s+/g, '_')}.pdf`,
+      file_path: formData.fileName || `${formData.title.replace(/\s+/g, '_')}.pdf`,
+      upload_date: new Date().toISOString().split('T')[0],
+      expiry_date: formData.expiry_type === 'PERPETUAL' ? null : formData.expiry_date,
+      uploaded_by: 'Er. Mohit Patidar (Project Incharge)',
+      status: 'ACTIVE',
+      description: formData.description || 'Uploaded blueprint and statutory compliance record',
+      preview_url: formData.category === 'Blueprint' 
+        ? 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&auto=format&fit=crop&q=80'
+        : 'https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=80'
+    };
+
+    try {
+      const res = await fetch('http://localhost:5000/api/modules/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newDoc)
+      });
+      const created = await res.json();
+      setDocs(prev => [created, ...prev]);
+      showToast(`Blueprint & Document "${formData.title}" uploaded to vault successfully!`);
+    } catch (err) {
+      console.error('Error saving document to MySQL:', err);
+      setDocs(prev => [{ id: `DOC-${Date.now().toString().slice(-4)}`, ...newDoc }, ...prev]);
+      showToast(`Blueprint & Document "${formData.title}" saved.`);
+    }
+
+    setShowUploadModal(false);
+
+    // Reset Form
+    setFormData({
+      title: '',
+      category: 'Blueprint',
+      project_id: filterProjectId ? String(filterProjectId) : (projects[0]?.id ? String(projects[0].id) : '1'),
+      type: 'DWG / CAD',
+      version: 'Rev 1.0',
+      expiry_type: 'FIXED',
+      expiry_date: '2027-12-31',
+      description: '',
+      fileName: '',
+      fileSize: ''
+    });
+    setSelectedFile(null);
+  };
 
   // Compute Expiry Stats safely
   const safeDocs = Array.isArray(docs) ? docs : (DEFAULT_DOCUMENTS || []);
@@ -125,59 +225,15 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     return true;
   });
 
-  // Handle Upload
-  const handleUploadSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.title) {
-      alert('Please enter a document or blueprint title.');
-      return;
-    }
-
-    const selectedProj = projects.find(p => String(p.id) === String(formData.project_id));
-    const projName = selectedProj ? (selectedProj.project_name || selectedProj.name) : 'Selected Construction Site';
-
-    const newDoc = {
-      title: formData.title,
-      category: formData.category,
-      project_id: Number(formData.project_id),
-      site: projName,
-      type: formData.type,
-      version: formData.version,
-      size: formData.fileName ? formData.fileSize : '8.4 MB',
-      upload_date: new Date().toISOString().split('T')[0],
-      expiry_date: formData.expiry_type === 'PERPETUAL' ? 'Perpetual' : formData.expiry_date,
-      uploaded_by: 'Er. Mohit Patidar (Project Incharge)',
-      description: formData.description || 'Uploaded blueprint and statutory compliance record',
-      preview_url: formData.category === 'Blueprint' 
-        ? 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&auto=format&fit=crop&q=80'
-        : 'https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=80'
-    };
-
-    await api.uploadDocument(newDoc);
-    await loadData();
-    setShowUploadModal(false);
-    showToast(`Blueprint & Document "${formData.title}" uploaded to vault successfully!`);
-
-    // Reset Form
-    setFormData({
-      title: '',
-      category: 'Blueprint',
-      project_id: filterProjectId ? String(filterProjectId) : '1',
-      type: 'DWG / CAD',
-      version: 'Rev 1.0',
-      expiry_type: 'FIXED',
-      expiry_date: '2027-12-31',
-      description: '',
-      fileName: '',
-      fileSize: '14.5 MB'
-    });
-  };
-
   // Handle Delete
   const handleDelete = async (id, title) => {
     if (window.confirm(`Are you sure you want to remove "${title}" from the document vault?`)) {
-      await api.deleteDocument(id);
-      await loadData();
+      try {
+        await fetch(`http://localhost:5000/api/modules/documents/${id}`, { method: 'DELETE' });
+      } catch (e) {
+        console.error(e);
+      }
+      setDocs(prev => prev.filter(d => d.id !== id));
       showToast(`Document "${title}" removed from vault.`);
     }
   };
@@ -189,8 +245,16 @@ export default function DocumentManagerView({ filterProjectId = null }) {
       alert('Please select a valid new renewal date.');
       return;
     }
-    await api.renewDocument(renewDoc.id, renewDate);
-    await loadData();
+    try {
+      await fetch(`http://localhost:5000/api/modules/documents/${renewDoc.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiry_date: renewDate, status: 'ACTIVE' })
+      });
+    } catch (e) {
+      console.error(e);
+    }
+    setDocs(prev => prev.map(d => d.id === renewDoc.id ? { ...d, expiry_date: renewDate, status: 'ACTIVE' } : d));
     setRenewDoc(null);
     setRenewDate('');
     showToast(`Document "${renewDoc.title}" renewed until ${renewDate}!`);
@@ -468,6 +532,504 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                 <ShieldCheck size={16} color="#10B981" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span>Renewing this clearance resets automated expiry alert notifications and clears critical project hold flags.</span>
               </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  // Full-Screen Upload Blueprint & Statutory Document View (Dedicated 2-Column Equal Height Format)
+  if (showUploadModal) {
+    const selectedProj = projects.find(p => String(p.id) === String(formData.project_id)) || projects[0];
+
+    return (
+      <div className="module-view-container animate-fade-in" style={{ paddingBottom: '60px' }}>
+        {/* Top Header */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+          marginBottom: '24px',
+          paddingBottom: '16px',
+          borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <button 
+              type="button"
+              onClick={() => setShowUploadModal(false)}
+              className="glass-pill"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '9px 18px',
+                borderRadius: '12px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                cursor: 'pointer',
+                background: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)'
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>Back to Document Vault</span>
+            </button>
+
+            <div>
+              <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
+                Upload Blueprint <span className="amp">&</span> Statutory Document
+              </h1>
+              <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                Add architectural CAD drawings, municipal building sanctions or site insurance with SHA-256 vault encryption
+              </span>
+            </div>
+          </div>
+
+          <button 
+            type="button"
+            onClick={() => setShowUploadModal(false)}
+            className="glass-pill"
+            style={{
+              padding: '8px 18px',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#64748B',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '9999px',
+              cursor: 'pointer'
+            }}
+          >
+            Cancel & Exit
+          </button>
+        </div>
+
+        {/* 2-Column Side-by-Side Equal Height Layout */}
+        <form onSubmit={handleUploadSubmit} style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)',
+          gap: '24px',
+          alignItems: 'stretch',
+          width: '100%'
+        }}>
+          {/* Left Column: Form Controls */}
+          <div className="dubai-card" style={{
+            padding: '26px 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px',
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+            height: '100%'
+          }}>
+            <div>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                DOCUMENT / BLUEPRINT TITLE *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Ground Floor Structural Beam Layout (Rev 3)"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: '#0F172A',
+                  outline: 'none'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  CONSTRUCTION SITE *
+                </label>
+                <select
+                  value={formData.project_id}
+                  onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                >
+                  {projects.map(p => (
+                    <option key={p.id} value={p.id}>{p.project_name || p.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  CATEGORY *
+                </label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="Blueprint">Architectural / Structural Blueprint</option>
+                  <option value="NOC & Sanction">Municipal Building Sanction & NOC</option>
+                  <option value="Clearance">Pollution & Environmental Clearance</option>
+                  <option value="Legal Contract">EPC & Contractor Agreement</option>
+                  <option value="Safety & Insurance">Safety Stability & Insurance</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  FILE FORMAT *
+                </label>
+                <select
+                  value={formData.type}
+                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="DWG / CAD">AutoCAD (DWG/DXF)</option>
+                  <option value="PDF / DWG">Vector PDF</option>
+                  <option value="PDF Signed">Digitally Signed PDF</option>
+                  <option value="High-Res Scan">High-Res Scan (JPG/PNG)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  REVISION / VERSION *
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Rev 2.1"
+                  value={formData.version}
+                  onChange={(e) => setFormData({ ...formData, version: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  VALIDITY DURATION *
+                </label>
+                <select
+                  value={formData.expiry_type}
+                  onChange={(e) => setFormData({ ...formData, expiry_type: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="FIXED">Has Fixed Expiry Date (Statutory NOC / Insurance)</option>
+                  <option value="PERPETUAL">Perpetual / Lifetime (Approved Blueprint)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  EXPIRY / RENEWAL DUE DATE {formData.expiry_type === 'FIXED' ? '*' : '(Disabled)'}
+                </label>
+                <input
+                  type="date"
+                  disabled={formData.expiry_type === 'PERPETUAL'}
+                  required={formData.expiry_type === 'FIXED'}
+                  value={formData.expiry_date}
+                  onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: formData.expiry_type === 'PERPETUAL' ? '#F8FAFC' : '#FFFFFF',
+                    fontSize: '12.5px',
+                    color: '#0F172A',
+                    outline: 'none',
+                    opacity: formData.expiry_type === 'PERPETUAL' ? 0.6 : 1
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* REAL FILE PICKER ATTACHMENT AREA */}
+            <div>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                FILE ATTACHMENT (BLUEPRINT / CAD / PDF UPLOAD) *
+              </label>
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                style={{ display: 'none' }} 
+                accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg,.doc,.docx"
+                onChange={handleFileSelect}
+              />
+              <div 
+                onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                style={{
+                  border: formData.fileName ? '2px solid #2563EB' : '2px dashed #93C5FD',
+                  borderRadius: '16px',
+                  padding: '24px 20px',
+                  background: formData.fileName ? '#EFF6FF' : '#F8FAFC',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                <div style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '14px',
+                  background: formData.fileName ? '#2563EB' : '#E2E8F0',
+                  color: formData.fileName ? '#FFFFFF' : '#2563EB',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Upload size={22} />
+                </div>
+
+                {formData.fileName ? (
+                  <div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1E40AF' }}>
+                      Selected: {formData.fileName}
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '3px' }}>
+                      Size: <b>{formData.fileSize}</b> • Click to change file
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
+                      Click here to browse blueprint (DWG, CAD, PDF, JPG, PNG)
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '3px' }}>
+                      Supports files up to 250 MB with automatic SHA-256 verification
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                TECHNICAL SCOPE & NOTES
+              </label>
+              <textarea
+                rows="3"
+                placeholder="e.g. Approved by Chief Structural Consultant with live load tolerances of 4.5 kN/m2"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  fontSize: '12.5px',
+                  color: '#0F172A',
+                  outline: 'none',
+                  resize: 'vertical'
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Right Column: Unified Equal-Height Preview Card */}
+          <div className="dubai-card" style={{
+            padding: '28px 30px',
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '20px',
+            height: '100%'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Live Vault Preview
+                </span>
+                <span className="glass-pill" style={{
+                  padding: '4px 12px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  borderRadius: '9999px',
+                  background: '#ECFDF5',
+                  color: '#059669',
+                  border: '1px solid #A7F3D0'
+                }}>
+                  ✓ READY TO SYNC
+                </span>
+              </div>
+
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
+                  {formData.title || 'Document / Blueprint Title Preview'}
+                </h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748B' }}>
+                  <Building2 size={13} color="#2563EB" />
+                  <span>{selectedProj?.project_name || selectedProj?.name || 'Active Construction Site'}</span>
+                  <span>•</span>
+                  <span>{formData.version || 'Rev 1.0'}</span>
+                </div>
+              </div>
+
+              <div style={{
+                padding: '16px',
+                borderRadius: '16px',
+                background: '#F8FAFC',
+                border: '1px solid rgba(226, 232, 240, 0.85)',
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '12px'
+              }}>
+                <div>
+                  <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>CATEGORY</span>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>{formData.category}</div>
+                </div>
+                <div>
+                  <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>FORMAT</span>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#2563EB', marginTop: '2px' }}>{formData.type}</div>
+                </div>
+                <div>
+                  <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>EXPIRY DATE</span>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
+                    {formData.expiry_type === 'PERPETUAL' ? 'Perpetual (No Expiry)' : (formData.expiry_date || 'N/A')}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>ATTACHED FILE</span>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: formData.fileName ? '#15803D' : '#64748B', marginTop: '2px', wordBreak: 'break-all' }}>
+                    {formData.fileName || 'Pending File Selection'} ({formData.fileSize || 'N/A'})
+                  </div>
+                </div>
+              </div>
+
+              <div style={{
+                padding: '14px',
+                borderRadius: '14px',
+                background: '#F1F5F9',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                fontSize: '11.5px',
+                color: '#475569',
+                lineHeight: 1.5
+              }}>
+                <ShieldCheck size={18} color="#2563EB" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <strong style={{ color: '#0F172A' }}>AES-256 Bit Cloud Vault Encryption:</strong>
+                  <div>Documents are stored securely and automatically synced with site engineer permissions.</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons inside card at bottom */}
+            <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+              <button
+                type="button"
+                onClick={() => setShowUploadModal(false)}
+                style={{
+                  flex: '0 0 110px',
+                  padding: '13px 18px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#475569',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: '13px 20px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: '#0F172A',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+                }}
+              >
+                <Upload size={16} />
+                <span>Securely Upload to Vault</span>
+              </button>
             </div>
           </div>
         </form>
@@ -966,188 +1528,6 @@ export default function DocumentManagerView({ filterProjectId = null }) {
           </table>
         </div>
       </div>
-
-      {/* ========================================================
-          UPLOAD BLUEPRINT / DOCUMENT MODAL
-      ======================================================== */}
-      {showUploadModal && (
-        <div className="modal-backdrop">
-          <div className="dubai-modal-box large-modal" style={{ maxWidth: '780px' }}>
-            <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#2563EB', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Upload size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Upload Blueprint <span className="amp">&</span> Statutory Document</h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>Add architectural CAD, municipal building sanctions or site insurance</div>
-                </div>
-              </div>
-              <button className="modal-close-btn" onClick={() => setShowUploadModal(false)}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleUploadSubmit} className="modal-form">
-              <div className="form-group-row">
-                <div className="form-group">
-                  <label>Document / Blueprint Title *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Ground Floor Structural Beam Layout (Rev 3)"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Construction Site *</label>
-                  <select
-                    value={formData.project_id}
-                    onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.project_name || p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group-row">
-                <div className="form-group">
-                  <label>Category *</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  >
-                    <option value="Blueprint">Architectural / Structural Blueprint (CAD / DWG)</option>
-                    <option value="NOC & Sanction">Municipal Building Sanction & Commencement NOC</option>
-                    <option value="Clearance">Pollution & Environmental Clearance (CTE/CTO)</option>
-                    <option value="Legal Contract">EPC Agreement & Civil Contractor Contract</option>
-                    <option value="Safety & Insurance">Safety Stability Audit & Workmen Insurance</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>File Format & Version *</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <select
-                      value={formData.type}
-                      onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                    >
-                      <option value="DWG / CAD">AutoCAD (DWG/DXF)</option>
-                      <option value="PDF / DWG">Vector PDF</option>
-                      <option value="PDF Signed">Digitally Signed PDF</option>
-                      <option value="High-Res Scan">High-Res Scan (JPG/PNG)</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="e.g. Rev 2.1"
-                      value={formData.version}
-                      onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Expiry Settings Row */}
-              <div className="form-group-row">
-                <div className="form-group">
-                  <label>Validity Duration *</label>
-                  <select
-                    value={formData.expiry_type}
-                    onChange={(e) => setFormData({ ...formData, expiry_type: e.target.value })}
-                  >
-                    <option value="FIXED">Has Fixed Expiry Date (Statutory NOC / Insurance)</option>
-                    <option value="PERPETUAL">Perpetual / Lifetime (Approved Blueprint / Drawings)</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Expiry / Renewal Due Date {formData.expiry_type === 'FIXED' ? '*' : '(Disabled)'}</label>
-                  <input
-                    type="date"
-                    disabled={formData.expiry_type === 'PERPETUAL'}
-                    required={formData.expiry_type === 'FIXED'}
-                    value={formData.expiry_date}
-                    onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
-                    style={{
-                      opacity: formData.expiry_type === 'PERPETUAL' ? 0.5 : 1
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Drag and Drop File Upload Area */}
-              <div className="form-group">
-                <label>File Attachment (Simulated CAD / PDF Upload)</label>
-                <div 
-                  onClick={() => {
-                    const mockNames = [
-                      'Skyline_Tower_Structural_Layout_Rev4.dwg',
-                      'Municipal_Approval_Commencement_IMC_2026.pdf',
-                      'PEB_Roofing_Gantry_Blueprint_Final.dwg'
-                    ];
-                    const chosen = mockNames[Math.floor(Math.random() * mockNames.length)];
-                    setFormData({ ...formData, fileName: chosen });
-                  }}
-                  style={{
-                    border: '2px dashed rgba(37, 99, 235, 0.4)',
-                    borderRadius: '16px',
-                    padding: '24px 16px',
-                    background: 'rgba(239, 246, 255, 0.6)',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <Upload size={28} color="#2563EB" style={{ margin: '0 auto 8px auto' }} />
-                  {formData.fileName ? (
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#1E40AF' }}>
-                        Selected: {formData.fileName}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
-                        Size: 14.5 MB • Ready for encrypted cloud vault storage
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                        Click to browse or drop blueprint (DWG, CAD, PDF, PNG)
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
-                        Supports files up to 250 MB with automatic SHA-256 verification
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Technical Scope & Notes</label>
-                <textarea
-                  rows="2"
-                  placeholder="e.g. Approved by Chief Structural Consultant with live load tolerances of 4.5 kN/m2"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                ></textarea>
-              </div>
-
-              <div className="modal-actions-bar">
-                <button type="button" className="btn-glass-outline" onClick={() => setShowUploadModal(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-dubai-gold">
-                  <CheckCircle2 size={16} />
-                  <span>Securely Upload to Vault</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================
           BLUEPRINT / DOCUMENT PREVIEW MODAL

@@ -9,11 +9,32 @@ import {
   HiOutlineShieldCheck 
 } from 'react-icons/hi2';
 import { useAuth } from '../../context/AuthContext';
+import { api, DEFAULT_NOTIFICATIONS } from '../../api/client';
 
-export default function GlassTopbar({ onRefresh, onOpenProfile }) {
+export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifications, setActiveTab }) {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [alertCount, setAlertCount] = useState(4);
   const menuRef = useRef(null);
+
+  // Fetch live notifications count for alert badge
+  useEffect(() => {
+    api.getNotifications().then(data => {
+      if (Array.isArray(data) && data.length > 0) {
+        setAlertCount(data.length);
+      } else {
+        setAlertCount(DEFAULT_NOTIFICATIONS?.length || 4);
+      }
+    }).catch(() => {
+      setAlertCount(DEFAULT_NOTIFICATIONS?.length || 4);
+    });
+  }, []);
+
+  const handleNotificationClick = () => {
+    if (onNavigateNotifications) onNavigateNotifications();
+    else if (setActiveTab) setActiveTab('notifications');
+    else window.location.href = '/notifications';
+  };
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -137,6 +158,49 @@ export default function GlassTopbar({ onRefresh, onOpenProfile }) {
           <HiArrowPath size={16} />
         </button>
 
+        {/* Live Alerts & Notifications Bell Button */}
+        <button 
+          onClick={handleNotificationClick}
+          className="glass-pill"
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            border: 'none',
+            color: '#475569',
+            position: 'relative'
+          }}
+          title="Alerts & System Notifications (Click to open full page)"
+        >
+          <HiOutlineBell size={17} />
+          {alertCount > 0 && (
+            <span style={{
+              position: 'absolute',
+              top: '-3px',
+              right: '-3px',
+              minWidth: '18px',
+              height: '18px',
+              padding: '0 4px',
+              borderRadius: '9999px',
+              background: '#EF4444',
+              color: '#ffffff',
+              fontSize: '10px',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 2px 6px rgba(239, 68, 68, 0.45)',
+              border: '2px solid #ffffff'
+            }}>
+              {alertCount}
+            </span>
+          )}
+        </button>
+
         {/* User Profile Pill / Menu Trigger */}
         <div 
           onClick={() => setMenuOpen(!menuOpen)}
@@ -226,7 +290,7 @@ export default function GlassTopbar({ onRefresh, onOpenProfile }) {
                     border: badgeStyle.border,
                     display: 'inline-block'
                   }}>
-                    {user?.roleBadge || '👑 Super Admin'}
+                    {user?.roleBadge ? user.roleBadge.replace(/👑\s*/g, '') : 'Super Admin'}
                   </span>
                 </div>
               </div>
@@ -252,7 +316,7 @@ export default function GlassTopbar({ onRefresh, onOpenProfile }) {
               }}
             >
               <HiOutlineUser size={17} />
-              <span>View Full Profile & Clearances</span>
+              <span>View Full Profile</span>
             </button>
 
             {/* Logout button */}

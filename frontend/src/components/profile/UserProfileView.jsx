@@ -258,7 +258,7 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
                       color: '#2563EB',
                       border: '1px solid rgba(37, 99, 235, 0.25)'
                     }}>
-                      {user?.roleBadge || '👑 Super Admin'}
+                      {user?.roleBadge ? user.roleBadge.replace(/👑\s*/g, '') : 'Super Admin'}
                     </span>
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748B', fontWeight: 600, marginTop: '3px' }}>

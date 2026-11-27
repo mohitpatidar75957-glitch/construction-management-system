@@ -4,7 +4,6 @@ import {
   CheckCircle2, 
   AlertTriangle, 
   XCircle, 
-  Camera, 
   Plus, 
   Building2,
   HardHat,
@@ -13,68 +12,61 @@ import {
   Check,
   RefreshCw,
   Search,
-  Sparkles,
+  Printer,
+  Trash2,
+  ChevronRight,
   ClipboardCheck,
   Flame,
   FileCheck2,
-  Printer
+  Activity
 } from 'lucide-react';
+import api from '../../services/api';
+
+const fallbackProjects = [
+  { id: 1, project_name: 'Palm Residency (Phase 1)', site_location: 'Indore' },
+  { id: 2, project_name: 'Metro Line 4 - Viaduct Pkg 2', site_location: 'Mumbai' },
+  { id: 3, project_name: 'Highway Expansion NH-48', site_location: 'Pune - Kolhapur' },
+  { id: 4, project_name: 'Smart City Commercial Complex', site_location: 'Bhopal' }
+];
 
 export default function SafetyQualityView() {
-  const [activeTab, setActiveTab] = useState('SAFETY');
-  const [selectedSite, setSelectedSite] = useState('ALL_SITES');
+  const [activeTab, setActiveTab] = useState('SAFETY'); // 'SAFETY' | 'SNAG'
+  const [selectedSiteId, setSelectedSiteId] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ show: false, message: '', type: 'success' });
 
-  // Persist Safety Audits in localStorage
-  const [safetyItems, setSafetyItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sitepilot_safety_audits');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [
-      { id: 'SAF-01', item: 'Mandatory PPE Compliance (Helmets, Safety Shoes & Reflective Jackets)', site: 'Skyline Commercial Hub', inspector: 'Safety Officer Er. Amit Joshi', status: 'PASS', score: 98, date: '13 Nov, 2026', note: 'All 140 workers compliant' },
-      { id: 'SAF-02', item: 'Edge Protection & Perimeter Safety Nets (Floors 3 to 6)', site: 'Skyline Commercial Hub', inspector: 'Safety Officer Er. Amit Joshi', status: 'PASS', score: 100, date: '12 Nov, 2026', note: 'Toe boards installed firmly' },
-      { id: 'SAF-03', item: 'Temporary Electrical Distribution Board & Earthing Check', site: 'Grand Horizon Enclave', inspector: 'Er. Suresh Verma', status: 'NEEDS_ACTION', score: 82, date: '11 Nov, 2026', note: 'Earth resistance test spike loose at Tower B' },
-      { id: 'SAF-04', item: 'Scaffolding Coupler Clamping & Base Plate Stability Audit', site: 'Mahakal Metro Package', inspector: 'Safety Officer Er. Amit Joshi', status: 'PASS', score: 95, date: '10 Nov, 2026', note: 'Tag system green' },
-    ];
+  // Live data from MySQL
+  const [inspections, setInspections] = useState([]);
+  const [projects, setProjects] = useState([]);
+
+  // Form states
+  const [auditForm, setAuditForm] = useState({
+    project_id: '',
+    item: '',
+    category: 'PPE_COMPLIANCE',
+    inspector: 'Er. Rajiv Saxena (Safety Lead)',
+    score: '96',
+    status: 'PASSED',
+    findings: '',
+    corrective_action: '',
+    inspection_date: new Date().toISOString().split('T')[0]
   });
 
-  // Persist Snags in localStorage
-  const [snags, setSnags] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sitepilot_quality_snags');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [
-      { id: 'SNG-201', site: 'Skyline Commercial Hub', location: 'Tower A, Flat 302, Master Bath', defect: 'Tile grouting void and hairline crack in shower area', priority: 'MEDIUM', trade: 'Masonry / Tiling', status: 'OPEN', raisedBy: 'Quality Audit Team', assignedTo: 'Rameshwar Tiling Agency' },
-      { id: 'SNG-200', site: 'Skyline Commercial Hub', location: 'Corridor 4th Floor', defect: 'Electrical switch plate misalignment & paint spray marks', priority: 'LOW', trade: 'Finishing / Paint', status: 'RESOLVED', raisedBy: 'Site Incharge', assignedTo: 'Apex Painters' },
-      { id: 'SNG-199', site: 'Grand Horizon Enclave', location: 'Tower B Main Lobby', defect: 'Granite skirting chipping at main entrance threshold', priority: 'HIGH', trade: 'Stone Work', status: 'IN_PROGRESS', raisedBy: 'Quality Audit Team', assignedTo: 'Royal Granite Works' },
-      { id: 'SNG-198', site: 'Mahakal Metro Package', location: 'Pier Cap 48 Anchor Pocket', defect: 'Honeycombing void on lower soffit of pier cap', priority: 'CRITICAL', trade: 'Concrete Finishing', status: 'IN_PROGRESS', raisedBy: 'Metro Quality Inspection', assignedTo: 'Apex Civil Group' },
-    ];
+  const [snagForm, setSnagForm] = useState({
+    project_id: '',
+    location_area: '',
+    defect: '',
+    trade: 'Masonry / Tiling',
+    severity_priority: 'HIGH',
+    assigned_contractor: '',
+    inspector_name: 'Er. Rajesh Verma (QA/QC Lead)',
+    corrective_action: '',
+    inspection_date: new Date().toISOString().split('T')[0]
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('sitepilot_safety_audits', JSON.stringify(safetyItems));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [safetyItems]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('sitepilot_quality_snags', JSON.stringify(snags));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [snags]);
-
-  // Interactive 10-Point OSHA Safety Protocol Checklist
+  // Interactive 10-Point OSHA Safety Checklist
   const [safetyChecklist, setSafetyChecklist] = useState([
     { id: 'CHK-01', title: 'Hard Hat & Steel-Toe Boots Mandatory PPE', standard: 'OSHA 1926.100', passed: true },
     { id: 'CHK-02', title: 'Full Body Safety Harness for Work Above 2m', standard: 'OSHA 1926.502', passed: true },
@@ -88,6 +80,43 @@ export default function SafetyQualityView() {
     { id: 'CHK-10', title: 'Material Stacking & Clear Walkway Housekeeping', standard: 'OSHA 1926.250', passed: true }
   ]);
 
+  const showFeedback = (msg, type = 'success') => {
+    setFeedback({ show: true, message: msg, type });
+    setTimeout(() => setFeedback({ show: false, message: '', type: 'success' }), 3500);
+  };
+
+  // Load live data from MySQL
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [inspRes, projRes] = await Promise.all([
+        api.get('/modules/safety').catch(() => []),
+        api.get('/projects').catch(() => [])
+      ]);
+
+      const inspData = Array.isArray(inspRes) ? inspRes : (inspRes?.data || []);
+      const rawProj = Array.isArray(projRes) ? projRes : (projRes?.data || []);
+      const projData = rawProj.length > 0 ? rawProj : fallbackProjects;
+
+      setInspections(inspData);
+      setProjects(projData);
+
+      if (projData.length > 0) {
+        if (!auditForm.project_id) setAuditForm(prev => ({ ...prev, project_id: projData[0].id }));
+        if (!snagForm.project_id) setSnagForm(prev => ({ ...prev, project_id: projData[0].id }));
+      }
+    } catch (err) {
+      console.error('Failed to load safety data:', err);
+      showFeedback('Error loading safety inspections from database', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
   const toggleChecklistItem = (id) => {
     setSafetyChecklist(prev => prev.map(item => item.id === id ? { ...item, passed: !item.passed } : item));
   };
@@ -95,120 +124,161 @@ export default function SafetyQualityView() {
   const checklistPassedCount = safetyChecklist.filter(c => c.passed).length;
   const checklistScore = Math.round((checklistPassedCount / safetyChecklist.length) * 100);
 
-  // Form states
-  const [auditForm, setAuditForm] = useState({
-    item: '',
-    site: 'Skyline Commercial Hub',
-    inspector: 'Safety Officer Er. Amit Joshi',
-    score: '95',
-    status: 'PASS',
-    note: ''
-  });
-
-  const [snagForm, setSnagForm] = useState({
-    location: '',
-    site: 'Skyline Commercial Hub',
-    defect: '',
-    trade: 'Masonry / Tiling',
-    priority: 'HIGH',
-    assignedTo: '',
-    raisedBy: 'Quality Audit Inspector'
-  });
-
-  const handleCreateAudit = (e) => {
-    e.preventDefault();
-    const created = {
-      id: `SAF-${String(safetyItems.length + 1).padStart(2, '0')}`,
-      item: auditForm.item,
-      site: auditForm.site,
-      inspector: auditForm.inspector,
-      status: auditForm.status,
-      score: parseInt(auditForm.score) || 90,
-      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-      note: auditForm.note || 'All protocols inspected'
-    };
-
-    setSafetyItems([created, ...safetyItems]);
-    setSuccessMsg(`Safety audit "${created.id}" recorded with score ${created.score}%!`);
-    setTimeout(() => {
-      setSuccessMsg('');
-      setShowAddModal(false);
-    }, 1200);
-
-    setAuditForm({
-      item: '',
-      site: 'Skyline Commercial Hub',
-      inspector: 'Safety Officer Er. Amit Joshi',
-      score: '95',
-      status: 'PASS',
-      note: ''
-    });
-  };
-
-  const handleCreateSnag = (e) => {
-    e.preventDefault();
-    const created = {
-      id: `SNG-${202 + snags.length}`,
-      site: snagForm.site,
-      location: snagForm.location,
-      defect: snagForm.defect,
-      trade: snagForm.trade,
-      priority: snagForm.priority,
-      status: 'OPEN',
-      raisedBy: snagForm.raisedBy,
-      assignedTo: snagForm.assignedTo || 'Designated Trade Contractor'
-    };
-
-    setSnags([created, ...snags]);
-    setSuccessMsg(`Defect "${created.id}" logged and assigned to ${created.assignedTo}!`);
-    setTimeout(() => {
-      setSuccessMsg('');
-      setShowAddModal(false);
-    }, 1200);
-
-    setSnagForm({
-      location: '',
-      site: 'Skyline Commercial Hub',
-      defect: '',
-      trade: 'Masonry / Tiling',
-      priority: 'HIGH',
-      assignedTo: '',
-      raisedBy: 'Quality Audit Inspector'
-    });
-  };
-
-  // Status transitions for snags
-  const advanceSnagStatus = (snagId) => {
-    setSnags(snags.map(s => {
-      if (s.id === snagId) {
-        if (s.status === 'OPEN') return { ...s, status: 'IN_PROGRESS' };
-        if (s.status === 'IN_PROGRESS') return { ...s, status: 'RESOLVED' };
-        if (s.status === 'RESOLVED') return { ...s, status: 'OPEN' };
-      }
-      return s;
-    }));
-  };
-
   // Filtered lists
-  const filteredAudits = selectedSite === 'ALL_SITES' 
-    ? safetyItems 
-    : safetyItems.filter(s => s.site === selectedSite);
+  const safetyAudits = inspections.filter(item => (item.audit_type || 'SAFETY') === 'SAFETY');
+  const qualitySnags = inspections.filter(item => item.audit_type === 'QUALITY');
 
-  const filteredSnags = selectedSite === 'ALL_SITES' 
-    ? snags 
-    : snags.filter(s => s.site === selectedSite);
+  const filteredAudits = safetyAudits.filter(s => {
+    const matchesSite = selectedSiteId === 'ALL' || String(s.project_id) === String(selectedSiteId);
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch = !q || 
+      (s.findings && s.findings.toLowerCase().includes(q)) ||
+      (s.category && s.category.toLowerCase().includes(q)) ||
+      (s.inspector_name && s.inspector_name.toLowerCase().includes(q)) ||
+      (s.project_name && s.project_name.toLowerCase().includes(q));
+    return matchesSite && matchesSearch;
+  });
 
-  // KPIs
+  const filteredSnags = qualitySnags.filter(sn => {
+    const matchesSite = selectedSiteId === 'ALL' || String(sn.project_id) === String(selectedSiteId);
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch = !q || 
+      (sn.findings && sn.findings.toLowerCase().includes(q)) ||
+      (sn.location_area && sn.location_area.toLowerCase().includes(q)) ||
+      (sn.assigned_contractor && sn.assigned_contractor.toLowerCase().includes(q)) ||
+      (sn.project_name && sn.project_name.toLowerCase().includes(q));
+    return matchesSite && matchesSearch;
+  });
+
+  // KPI Calculations
   const avgCompliance = filteredAudits.length > 0 
-    ? (filteredAudits.reduce((acc, s) => acc + (s.score || 90), 0) / filteredAudits.length).toFixed(1) 
+    ? (filteredAudits.reduce((acc, s) => acc + (parseInt(s.score) || 90), 0) / filteredAudits.length).toFixed(1) 
     : '96.4';
   const openSnagsCount = filteredSnags.filter(s => s.status !== 'RESOLVED').length;
   const resolvedSnagsCount = filteredSnags.filter(s => s.status === 'RESOLVED').length;
 
-  // Dedicated Full-Screen Add View
+  // Handle Create Safety Audit
+  const handleCreateAudit = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        project_id: auditForm.project_id || (projects[0]?.id || 1),
+        audit_type: 'SAFETY',
+        inspection_date: auditForm.inspection_date,
+        inspector_name: auditForm.inspector,
+        category: auditForm.category,
+        score: parseInt(auditForm.score) || 95,
+        status: auditForm.status,
+        findings: auditForm.findings || auditForm.item || 'Regular Site PPE & Scaffolding Checklist Audit',
+        corrective_action: auditForm.corrective_action || 'All safety protocols logged & verified.'
+      };
+
+      const res = await api.post('/modules/safety', payload);
+      const created = res?.data || res;
+      setInspections([created, ...inspections]);
+      showFeedback(`Safety audit #${created.id} recorded successfully!`, 'success');
+      setShowAddModal(false);
+
+      setAuditForm({
+        project_id: projects[0]?.id || '',
+        item: '',
+        category: 'PPE_COMPLIANCE',
+        inspector: 'Er. Rajiv Saxena (Safety Lead)',
+        score: '96',
+        status: 'PASSED',
+        findings: '',
+        corrective_action: '',
+        inspection_date: new Date().toISOString().split('T')[0]
+      });
+    } catch (err) {
+      console.error('Error saving safety audit:', err);
+      showFeedback('Failed to record safety audit in database', 'error');
+    }
+  };
+
+  // Handle Create Quality Snag
+  const handleCreateSnag = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        project_id: snagForm.project_id || (projects[0]?.id || 1),
+        audit_type: 'QUALITY',
+        inspection_date: snagForm.inspection_date,
+        inspector_name: snagForm.inspector_name,
+        category: snagForm.trade,
+        score: snagForm.severity_priority === 'CRITICAL' ? 60 : snagForm.severity_priority === 'HIGH' ? 75 : 85,
+        status: 'OPEN',
+        severity_priority: snagForm.severity_priority,
+        findings: snagForm.defect,
+        location_area: snagForm.location_area || 'Site Area',
+        assigned_contractor: snagForm.assigned_contractor || 'Designated Trade Contractor',
+        corrective_action: snagForm.corrective_action || 'Rectify defect as per finishing standards'
+      };
+
+      const res = await api.post('/modules/safety', payload);
+      const created = res?.data || res;
+      setInspections([created, ...inspections]);
+      showFeedback(`Quality defect #${created.id} logged and assigned to ${payload.assigned_contractor}!`, 'success');
+      setShowAddModal(false);
+
+      setSnagForm({
+        project_id: projects[0]?.id || '',
+        location_area: '',
+        defect: '',
+        trade: 'Masonry / Tiling',
+        severity_priority: 'HIGH',
+        assigned_contractor: '',
+        inspector_name: 'Er. Rajesh Verma (QA/QC Lead)',
+        corrective_action: '',
+        inspection_date: new Date().toISOString().split('T')[0]
+      });
+    } catch (err) {
+      console.error('Error saving quality snag:', err);
+      showFeedback('Failed to log quality defect in database', 'error');
+    }
+  };
+
+  // Advance Snag Status in MySQL
+  const advanceSnagStatus = async (snagId, currentStatus) => {
+    let newStatus = 'OPEN';
+    if (currentStatus === 'OPEN') newStatus = 'IN_PROGRESS';
+    else if (currentStatus === 'IN_PROGRESS') newStatus = 'RESOLVED';
+    else if (currentStatus === 'RESOLVED') newStatus = 'OPEN';
+
+    try {
+      const res = await api.patch(`/modules/safety/${snagId}`, { status: newStatus });
+      const updated = res?.data || res;
+
+      setInspections(prev => prev.map(item => item.id === snagId ? { ...item, status: newStatus } : item));
+      showFeedback(`Snag #${snagId} status updated to ${newStatus}`);
+    } catch (err) {
+      console.error('Failed to update snag status:', err);
+      showFeedback('Failed to update status in database', 'error');
+    }
+  };
+
+  // Delete inspection record
+  const handleDelete = async (id, title) => {
+    if (!window.confirm(`Are you sure you want to delete inspection record #${id} (${title})?`)) return;
+
+    try {
+      await api.delete(`/modules/safety/${id}`);
+      setInspections(prev => prev.filter(i => i.id !== id));
+      showFeedback(`Record #${id} deleted successfully`);
+    } catch (err) {
+      console.error('Failed to delete inspection:', err);
+      showFeedback('Failed to delete record from database', 'error');
+    }
+  };
+
+  const selectedProjAudit = projects.find(p => String(p.id) === String(auditForm.project_id)) || projects[0];
+  const selectedProjSnag = projects.find(p => String(p.id) === String(snagForm.project_id)) || projects[0];
+
+  // Full Screen Add Modal with Equal Height Side-by-Side Cards
   if (showAddModal) {
     return (
       <div className="module-view-container animate-fade-in" style={{ paddingBottom: '60px' }}>
+        {/* Top Header */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -234,9 +304,9 @@ export default function SafetyQualityView() {
                 fontWeight: 700,
                 color: '#0F172A',
                 cursor: 'pointer',
-                background: 'rgba(255, 255, 255, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.9)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)'
+                background: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)'
               }}
             >
               <ArrowLeft size={16} />
@@ -244,12 +314,8 @@ export default function SafetyQualityView() {
             </button>
 
             <div>
-              <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
-                {activeTab === 'SAFETY' ? (
-                  <span>Conduct Site Safety <span className="amp">&</span> OSHA Audit</span>
-                ) : (
-                  <span>Log Quality Snag <span className="amp">&</span> Defect Punch-List</span>
-                )}
+              <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
+                {activeTab === 'SAFETY' ? 'Conduct Site Safety & OSHA Audit' : 'Log Quality Snag & Defect Punch-List'}
               </h1>
               <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
                 {activeTab === 'SAFETY' 
@@ -268,8 +334,9 @@ export default function SafetyQualityView() {
               fontSize: '12px',
               fontWeight: 600,
               color: '#64748B',
-              background: 'rgba(255, 255, 255, 0.5)',
-              border: '1px solid rgba(255, 255, 255, 0.7)',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '9999px',
               cursor: 'pointer'
             }}
           >
@@ -277,51 +344,43 @@ export default function SafetyQualityView() {
           </button>
         </div>
 
-        {successMsg && (
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(220, 252, 231, 0.95), rgba(240, 253, 244, 0.95))',
-            border: '1px solid rgba(34, 197, 94, 0.3)',
-            borderRadius: '16px',
-            padding: '14px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            color: '#15803D',
-            fontWeight: 700,
-            fontSize: '13px',
-            boxShadow: '0 4px 14px rgba(34, 197, 94, 0.12)',
-            marginBottom: '20px'
-          }}>
-            <CheckCircle2 size={18} />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
         {activeTab === 'SAFETY' ? (
           /* Safety Audit Form */
           <form onSubmit={handleCreateAudit} style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+            gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)',
             gap: '24px',
-            alignItems: 'start'
+            alignItems: 'stretch',
+            width: '100%'
           }}>
-            <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* Left Column: Form Controls */}
+            <div className="dubai-card" style={{ 
+              padding: '26px 28px', 
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: '18px', 
+              background: '#FFFFFF', 
+              borderRadius: '20px', 
+              border: '1px solid rgba(226, 232, 240, 0.9)', 
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)', 
+              height: '100%' 
+            }}>
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  AUDIT CHECKPOINT / PROTOCOL *
+                  AUDIT PROTOCOL / CHECKPOINT *
                 </label>
                 <input 
                   type="text" 
                   required 
                   placeholder="e.g. Mandatory PPE Compliance (Helmets, Safety Harness & Gloves)"
-                  value={auditForm.item} 
-                  onChange={e => setAuditForm({ ...auditForm, item: e.target.value })}
+                  value={auditForm.findings} 
+                  onChange={e => setAuditForm({ ...auditForm, findings: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.85)',
-                    background: 'rgba(255, 255, 255, 0.95)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
                     fontSize: '13px',
                     fontWeight: 600,
                     color: '#0F172A',
@@ -330,55 +389,57 @@ export default function SafetyQualityView() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    CONSTRUCTION SITE *
+                    CONSTRUCTION PROJECT SITE *
                   </label>
                   <select
-                    value={auditForm.site}
-                    onChange={e => setAuditForm({ ...auditForm, site: e.target.value })}
+                    value={auditForm.project_id}
+                    onChange={e => setAuditForm({ ...auditForm, project_id: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       color: '#0F172A',
                       outline: 'none'
                     }}
                   >
-                    <option value="Skyline Commercial Hub">Skyline Commercial Hub</option>
-                    <option value="Grand Horizon Enclave">Grand Horizon Enclave</option>
-                    <option value="Mahakal Metro Package">Mahakal Metro Package</option>
+                    {projects.map(p => (
+                      <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Site'})</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    AUDIT COMPLIANCE SCORE (%)
+                    AUDIT CATEGORY *
                   </label>
-                  <input 
-                    type="number" 
-                    min="0"
-                    max="100"
-                    required
-                    value={auditForm.score} 
-                    onChange={e => setAuditForm({ ...auditForm, score: e.target.value })}
+                  <select
+                    value={auditForm.category}
+                    onChange={e => setAuditForm({ ...auditForm, category: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '13px',
-                      fontWeight: 800,
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
                       color: '#0F172A',
                       outline: 'none'
                     }}
-                  />
+                  >
+                    <option value="PPE_COMPLIANCE">PPE & Worker Safety</option>
+                    <option value="SCAFFOLDING">Scaffolding & Edge Guards</option>
+                    <option value="ELECTRICAL_SAFETY">Electrical DB & Earthing</option>
+                    <option value="EXCAVATION">Excavation & Trench Shoring</option>
+                    <option value="FIRE_SAFETY">Fire Extinguishers & Drills</option>
+                  </select>
                 </div>
               </div>
 
@@ -396,10 +457,11 @@ export default function SafetyQualityView() {
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       color: '#0F172A',
+                      fontWeight: 600,
                       outline: 'none'
                     }}
                   />
@@ -407,7 +469,7 @@ export default function SafetyQualityView() {
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    AUDIT CLEARANCE STATUS *
+                    CLEARANCE STATUS *
                   </label>
                   <select
                     value={auditForm.status}
@@ -416,36 +478,85 @@ export default function SafetyQualityView() {
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
+                      fontWeight: 700,
+                      color: auditForm.status === 'PASSED' ? '#10B981' : auditForm.status === 'MINOR_SNAG' ? '#D97706' : '#DC2626',
                       outline: 'none'
                     }}
                   >
-                    <option value="PASS">PASS (Compliant)</option>
-                    <option value="NEEDS_ACTION">NEEDS ACTION (Corrective Notice)</option>
-                    <option value="FAILED">FAILED (Stop Work Order)</option>
+                    <option value="PASSED">PASSED (Full Compliance)</option>
+                    <option value="MINOR_SNAG">MINOR SNAG (Action Required)</option>
+                    <option value="CRITICAL_HAZARD">CRITICAL HAZARD (Work Stop)</option>
                   </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    AUDIT COMPLIANCE SCORE (%)
+                  </label>
+                  <input 
+                    type="number" 
+                    min="0"
+                    max="100"
+                    required
+                    value={auditForm.score} 
+                    onChange={e => setAuditForm({ ...auditForm, score: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    INSPECTION DATE *
+                  </label>
+                  <input 
+                    type="date" 
+                    required
+                    value={auditForm.inspection_date} 
+                    onChange={e => setAuditForm({ ...auditForm, inspection_date: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
                 </div>
               </div>
 
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  OBSERVATIONS & HAZARD MITIGATION NOTE
+                  CORRECTIVE ACTION / HAZARD MITIGATION
                 </label>
                 <textarea 
                   rows="3"
-                  placeholder="Note specific safety violations, perimeter net tensioning, or fire extinguisher validity checks..."
-                  value={auditForm.note} 
-                  onChange={e => setAuditForm({ ...auditForm, note: e.target.value })}
+                  placeholder="Detail corrective actions, notices issued to subcontractors, or perimeter net tensioning..."
+                  value={auditForm.corrective_action} 
+                  onChange={e => setAuditForm({ ...auditForm, corrective_action: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     color: '#0F172A',
                     outline: 'none',
@@ -455,102 +566,123 @@ export default function SafetyQualityView() {
               </div>
             </div>
 
-            {/* Right Safety Card */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div className="glass-card" style={{
-                padding: '24px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.8))',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px'
-              }}>
+            {/* Right Column: Unified Equal-Height Preview Card */}
+            <div className="dubai-card" style={{
+              padding: '28px 30px',
+              background: '#FFFFFF',
+              borderRadius: '20px',
+              border: '1px solid rgba(226, 232, 240, 0.9)',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '20px',
+              height: '100%'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>
-                    Safety Audit Card Preview
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Live Safety Audit Preview
                   </span>
-                  <span className={`status-tag ${auditForm.status === 'PASS' ? 'tag-green' : 'tag-rose'}`}>
+                  <span className="glass-pill" style={{
+                    padding: '4px 12px',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    borderRadius: '9999px',
+                    background: auditForm.status === 'PASSED' ? '#ECFDF5' : auditForm.status === 'MINOR_SNAG' ? '#FFFBEB' : '#FEF2F2',
+                    color: auditForm.status === 'PASSED' ? '#059669' : auditForm.status === 'MINOR_SNAG' ? '#D97706' : '#DC2626',
+                    border: auditForm.status === 'PASSED' ? '1px solid #A7F3D0' : auditForm.status === 'MINOR_SNAG' ? '1px solid #FDE68A' : '1px solid #FECACA'
+                  }}>
                     {auditForm.status}
                   </span>
                 </div>
 
                 <div>
-                  <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
-                    {auditForm.item || 'Safety Checkpoint Protocol Preview'}
+                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
+                    {auditForm.findings || 'Site Safety Protocol Audit Preview'}
                   </h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>
-                    Location: <b>{auditForm.site}</b> • Inspector: <b>{auditForm.inspector}</b>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748B' }}>
+                    <Building2 size={13} color="#2563EB" />
+                    <span>{selectedProjAudit?.project_name || 'Active Construction Site'}</span>
+                    <span>•</span>
+                    <span>{auditForm.inspector}</span>
                   </div>
                 </div>
 
                 <div style={{
-                  padding: '14px',
-                  borderRadius: '14px',
-                  background: 'rgba(255, 255, 255, 0.85)',
-                  border: '1px solid rgba(226, 232, 240, 0.9)',
+                  padding: '16px',
+                  borderRadius: '16px',
+                  background: '#F8FAFC',
+                  border: '1px solid rgba(226, 232, 240, 0.85)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between'
                 }}>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>COMPLIANCE SCORE</span>
-                    <div style={{ fontSize: '24px', fontWeight: 900, color: parseInt(auditForm.score) >= 90 ? '#10B981' : '#EF4444' }}>
+                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>COMPLIANCE SCORE</span>
+                    <div style={{ fontSize: '28px', fontWeight: 900, color: parseInt(auditForm.score) >= 90 ? '#10B981' : '#EF4444', lineHeight: 1.1 }}>
                       {auditForm.score || 0}%
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10B981', fontWeight: 700, fontSize: '12px' }}>
-                    <ShieldCheck size={18} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10B981', fontWeight: 800, fontSize: '13px' }}>
+                    <ShieldCheck size={22} />
                     <span>OSHA Verified</span>
                   </div>
                 </div>
 
-                {auditForm.note && (
-                  <p style={{ fontSize: '12px', color: '#475569', margin: 0 }}>
-                    Note: {auditForm.note}
-                  </p>
+                {auditForm.corrective_action && (
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    background: '#F1F5F9',
+                    fontSize: '11.5px',
+                    color: '#475569'
+                  }}>
+                    <b>Action:</b> {auditForm.corrective_action}
+                  </div>
                 )}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button 
-                  type="submit" 
+              {/* Action Buttons inside card at bottom */}
+              <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
                   style={{
-                    width: '100%',
-                    padding: '14px 24px',
-                    borderRadius: '14px',
+                    flex: '0 0 110px',
+                    padding: '13px 18px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#475569',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    flex: 1,
+                    padding: '13px 20px',
+                    borderRadius: '12px',
                     border: 'none',
-                    background: 'linear-gradient(135deg, #1E3A8A, #2563EB)',
-                    color: '#ffffff',
-                    fontSize: '13.5px',
+                    background: '#0F172A',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
                     fontWeight: 800,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '10px',
-                    boxShadow: '0 8px 20px rgba(37, 99, 235, 0.28)'
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
                   }}
                 >
-                  <Plus size={16} />
+                  <Check size={16} />
                   <span>Authorize & Publish Safety Audit</span>
-                </button>
-
-                <button 
-                  type="button" 
-                  onClick={() => setShowAddModal(false)}
-                  className="btn-cancel"
-                  style={{
-                    width: '100%',
-                    padding: '11px 24px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#64748B',
-                    background: 'rgba(255, 255, 255, 0.6)',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel & Return
                 </button>
               </div>
             </div>
@@ -559,11 +691,23 @@ export default function SafetyQualityView() {
           /* Snag Defect Form */
           <form onSubmit={handleCreateSnag} style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+            gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)',
             gap: '24px',
-            alignItems: 'start'
+            alignItems: 'stretch',
+            width: '100%'
           }}>
-            <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* Left Column: Form Controls */}
+            <div className="dubai-card" style={{ 
+              padding: '26px 28px', 
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: '18px', 
+              background: '#FFFFFF', 
+              borderRadius: '20px', 
+              border: '1px solid rgba(226, 232, 240, 0.9)', 
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)', 
+              height: '100%' 
+            }}>
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   DEFECT DESCRIPTION *
@@ -578,8 +722,8 @@ export default function SafetyQualityView() {
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.85)',
-                    background: 'rgba(255, 255, 255, 0.95)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
                     fontSize: '13px',
                     fontWeight: 600,
                     color: '#0F172A',
@@ -588,48 +732,48 @@ export default function SafetyQualityView() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    CONSTRUCTION SITE *
+                    CONSTRUCTION PROJECT SITE *
                   </label>
                   <select
-                    value={snagForm.site}
-                    onChange={e => setSnagForm({ ...snagForm, site: e.target.value })}
+                    value={snagForm.project_id}
+                    onChange={e => setSnagForm({ ...snagForm, project_id: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       color: '#0F172A',
                       outline: 'none'
                     }}
                   >
-                    <option value="Skyline Commercial Hub">Skyline Commercial Hub</option>
-                    <option value="Grand Horizon Enclave">Grand Horizon Enclave</option>
-                    <option value="Mahakal Metro Package">Mahakal Metro Package</option>
+                    {projects.map(p => (
+                      <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Site'})</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    SPECIFIC LOCATION / FLAT / TOWER *
+                    SPECIFIC LOCATION / FLAT *
                   </label>
                   <input 
                     type="text" 
                     required 
-                    placeholder="e.g. Tower A, Flat 302, Master Bath"
-                    value={snagForm.location} 
-                    onChange={e => setSnagForm({ ...snagForm, location: e.target.value })}
+                    placeholder="e.g. Tower A, Flat 302"
+                    value={snagForm.location_area} 
+                    onChange={e => setSnagForm({ ...snagForm, location_area: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       color: '#0F172A',
                       outline: 'none'
@@ -650,8 +794,8 @@ export default function SafetyQualityView() {
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       color: '#0F172A',
@@ -669,148 +813,227 @@ export default function SafetyQualityView() {
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                    DEFECT SEVERITY / PRIORITY *
+                    SEVERITY / PRIORITY *
                   </label>
                   <select
-                    value={snagForm.priority}
-                    onChange={e => setSnagForm({ ...snagForm, priority: e.target.value })}
+                    value={snagForm.severity_priority}
+                    onChange={e => setSnagForm({ ...snagForm, severity_priority: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '11px 14px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
                       fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
+                      fontWeight: 700,
+                      color: snagForm.severity_priority === 'CRITICAL' ? '#DC2626' : snagForm.severity_priority === 'HIGH' ? '#D97706' : '#2563EB',
                       outline: 'none'
                     }}
                   >
                     <option value="CRITICAL">CRITICAL (Immediate Structural/Safety)</option>
                     <option value="HIGH">HIGH (Must fix before handover)</option>
-                    <option value="MEDIUM">MEDIUM (Aesthetic / finishing)</option>
+                    <option value="MEDIUM">MEDIUM (Aesthetic finishing)</option>
                     <option value="LOW">LOW (Minor touchup)</option>
                   </select>
                 </div>
               </div>
 
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ASSIGNED TRADE SUBCONTRACTOR
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Rameshwar Tiling Agency"
+                    value={snagForm.assigned_contractor} 
+                    onChange={e => setSnagForm({ ...snagForm, assigned_contractor: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    INSPECTION DATE *
+                  </label>
+                  <input 
+                    type="date" 
+                    required
+                    value={snagForm.inspection_date} 
+                    onChange={e => setSnagForm({ ...snagForm, inspection_date: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  ASSIGNED SUBCONTRACTOR / TRADE AGENCY
+                  REQUIRED RECTIFICATION ACTION
                 </label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. Rameshwar Tiling Agency"
-                  value={snagForm.assignedTo} 
-                  onChange={e => setSnagForm({ ...snagForm, assignedTo: e.target.value })}
+                <textarea 
+                  rows="3"
+                  placeholder="Specify rectification procedure (e.g. Re-grout with waterproof epoxy filler, remove loose plaster)..."
+                  value={snagForm.corrective_action} 
+                  onChange={e => setSnagForm({ ...snagForm, corrective_action: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     color: '#0F172A',
-                    outline: 'none'
+                    outline: 'none',
+                    resize: 'vertical'
                   }}
                 />
               </div>
             </div>
 
-            {/* Right Snag Card */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div className="glass-card" style={{
-                padding: '24px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.8))',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px'
-              }}>
+            {/* Right Column: Unified Equal-Height Preview Card */}
+            <div className="dubai-card" style={{
+              padding: '28px 30px',
+              background: '#FFFFFF',
+              borderRadius: '20px',
+              border: '1px solid rgba(226, 232, 240, 0.9)',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '20px',
+              height: '100%'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#DC2626', textTransform: 'uppercase' }}>
-                    Quality Snag Card Preview
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#DC2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Quality Snag Punch-List Preview
                   </span>
-                  <span className="status-tag tag-amber">
-                    OPEN
+                  <span className="glass-pill" style={{
+                    padding: '4px 12px',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    borderRadius: '9999px',
+                    background: '#FFFBEB',
+                    color: '#D97706',
+                    border: '1px solid #FDE68A'
+                  }}>
+                    OPEN DEFECT
                   </span>
                 </div>
 
                 <div>
-                  <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
-                    {snagForm.defect || 'Defect Description Preview'}
+                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
+                    {snagForm.defect || 'Defect Punch-List Description Preview'}
                   </h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>
-                    Location: <b>{snagForm.location || 'Site Location'}</b> ({snagForm.site})
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748B' }}>
+                    <Building2 size={13} color="#2563EB" />
+                    <span>{selectedProjSnag?.project_name || 'Active Construction Site'}</span>
+                    <span>•</span>
+                    <span>{snagForm.location_area || 'Site Area'}</span>
                   </div>
                 </div>
 
                 <div style={{
-                  padding: '12px 14px',
-                  borderRadius: '12px',
-                  background: 'rgba(255, 255, 255, 0.85)',
-                  border: '1px solid rgba(226, 232, 240, 0.9)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
+                  padding: '16px',
+                  borderRadius: '16px',
+                  background: '#F8FAFC',
+                  border: '1px solid rgba(226, 232, 240, 0.85)',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '12px'
                 }}>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>TRADE RESPONSIBLE</span>
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>{snagForm.trade}</div>
+                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>TRADE RESPONSIBLE</span>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>{snagForm.trade}</div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>PRIORITY</span>
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: snagForm.priority === 'CRITICAL' || snagForm.priority === 'HIGH' ? '#EF4444' : '#D97706' }}>
-                      {snagForm.priority}
+                  <div>
+                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>SEVERITY PRIORITY</span>
+                    <div style={{ 
+                      fontSize: '13px', 
+                      fontWeight: 800, 
+                      color: snagForm.severity_priority === 'CRITICAL' || snagForm.severity_priority === 'HIGH' ? '#EF4444' : '#D97706',
+                      marginTop: '2px'
+                    }}>
+                      {snagForm.severity_priority}
                     </div>
                   </div>
                 </div>
 
                 <div style={{ fontSize: '12px', color: '#64748B' }}>
-                  Assigned To: <strong>{snagForm.assignedTo || 'Designated Subcontractor'}</strong>
+                  Assigned To: <b>{snagForm.assigned_contractor || 'Designated Subcontractor'}</b>
                 </div>
+
+                {snagForm.corrective_action && (
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    background: '#F1F5F9',
+                    fontSize: '11.5px',
+                    color: '#475569'
+                  }}>
+                    <b>Required Action:</b> {snagForm.corrective_action}
+                  </div>
+                )}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button 
-                  type="submit" 
+              {/* Action Buttons inside card at bottom */}
+              <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
                   style={{
-                    width: '100%',
-                    padding: '14px 24px',
-                    borderRadius: '14px',
+                    flex: '0 0 110px',
+                    padding: '13px 18px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#475569',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    flex: 1,
+                    padding: '13px 20px',
+                    borderRadius: '12px',
                     border: 'none',
-                    background: 'linear-gradient(135deg, #1E3A8A, #2563EB)',
-                    color: '#ffffff',
-                    fontSize: '13.5px',
+                    background: '#0F172A',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
                     fontWeight: 800,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '10px',
-                    boxShadow: '0 8px 20px rgba(37, 99, 235, 0.28)'
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
                   }}
                 >
-                  <Plus size={16} />
-                  <span>Log Snag & Issue Rectification Order</span>
-                </button>
-
-                <button 
-                  type="button" 
-                  onClick={() => setShowAddModal(false)}
-                  className="btn-cancel"
-                  style={{
-                    width: '100%',
-                    padding: '11px 24px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#64748B',
-                    background: 'rgba(255, 255, 255, 0.6)',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel & Return
+                  <AlertTriangle size={16} />
+                  <span>Log Snag & Issue Rectification</span>
                 </button>
               </div>
             </div>
@@ -820,36 +1043,77 @@ export default function SafetyQualityView() {
     );
   }
 
-  // Standard Safety & Quality View
+  // Standard Main Screen View
   return (
-    <div className="module-view-container animate-fade-in">
-      <div className="module-header-row">
-        <div>
-          <h2 className="module-title">Site Safety Inspections <span className="amp">&</span> Quality Snag List</h2>
-          <p className="module-subtitle">Daily OSHA site safety audits, PPE compliance scoring, finishing snag punch-lists <span className="amp">&</span> trade rectification workflows</p>
+    <div className="module-view-container animate-fade-in" style={{ paddingBottom: '60px' }}>
+      {/* Toast Feedback */}
+      {feedback.show && (
+        <div style={{
+          position: 'fixed',
+          top: '20px',
+          right: '24px',
+          zIndex: 9999,
+          background: feedback.type === 'success' ? '#10B981' : '#EF4444',
+          color: '#FFFFFF',
+          padding: '12px 20px',
+          borderRadius: '12px',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+          fontWeight: 700,
+          fontSize: '13px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          {feedback.type === 'success' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
+          <span>{feedback.message}</span>
         </div>
+      )}
+
+      {/* Header bar */}
+      <div className="module-header-row" style={{ marginBottom: '22px' }}>
+        <div>
+          <h2 className="module-title" style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+            Site Safety Inspections <span className="amp">&</span> Quality Snag List
+          </h2>
+          <p className="module-subtitle" style={{ fontSize: '13px', color: '#64748B', marginTop: '4px' }}>
+            Daily OSHA site safety audits, PPE compliance scoring, finishing snag punch-lists <span className="amp">&</span> trade rectification workflows
+          </p>
+        </div>
+
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Site Filter */}
           <select 
             className="select-filter-dubai"
-            value={selectedSite}
-            onChange={e => setSelectedSite(e.target.value)}
+            value={selectedSiteId}
+            onChange={e => setSelectedSiteId(e.target.value)}
+            style={{
+              padding: '9px 14px',
+              borderRadius: '12px',
+              border: '1.5px solid #CBD5E1',
+              background: '#FFFFFF',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              color: '#0F172A',
+              outline: 'none',
+              cursor: 'pointer'
+            }}
           >
-            <option value="ALL_SITES">All Active Sites</option>
-            <option value="Skyline Commercial Hub">Skyline Commercial Hub</option>
-            <option value="Grand Horizon Enclave">Grand Horizon Enclave</option>
-            <option value="Mahakal Metro Package">Mahakal Metro Package</option>
+            <option value="ALL">All Active Sites ({projects.length})</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id}>{p.project_name}</option>
+            ))}
           </select>
 
-          <div style={{ display: 'flex', gap: '6px' }}>
+          {/* Tab Selector */}
+          <div style={{ display: 'flex', gap: '6px', background: '#F1F5F9', padding: '4px', borderRadius: '12px' }}>
             <button 
               onClick={() => setActiveTab('SAFETY')}
-              className={`glass-pill ${activeTab === 'SAFETY' ? 'active' : ''}`}
               style={{
-                padding: '8px 16px',
-                background: activeTab === 'SAFETY' ? '#0F172A' : 'rgba(255, 255, 255, 0.6)',
-                color: activeTab === 'SAFETY' ? '#ffffff' : '#475569',
-                border: activeTab === 'SAFETY' ? '1px solid #0F172A' : '1px solid rgba(255, 255, 255, 0.75)',
-                boxShadow: activeTab === 'SAFETY' ? '0 4px 14px rgba(15, 23, 42, 0.25)' : 'none',
+                padding: '7px 14px',
+                background: activeTab === 'SAFETY' ? '#0F172A' : 'transparent',
+                color: activeTab === 'SAFETY' ? '#FFFFFF' : '#475569',
+                border: 'none',
+                borderRadius: '8px',
                 fontWeight: 700,
                 fontSize: '12px',
                 cursor: 'pointer',
@@ -860,13 +1124,12 @@ export default function SafetyQualityView() {
             </button>
             <button 
               onClick={() => setActiveTab('SNAG')}
-              className={`glass-pill ${activeTab === 'SNAG' ? 'active' : ''}`}
               style={{
-                padding: '8px 16px',
-                background: activeTab === 'SNAG' ? '#0F172A' : 'rgba(255, 255, 255, 0.6)',
-                color: activeTab === 'SNAG' ? '#ffffff' : '#475569',
-                border: activeTab === 'SNAG' ? '1px solid #0F172A' : '1px solid rgba(255, 255, 255, 0.75)',
-                boxShadow: activeTab === 'SNAG' ? '0 4px 14px rgba(15, 23, 42, 0.25)' : 'none',
+                padding: '7px 14px',
+                background: activeTab === 'SNAG' ? '#0F172A' : 'transparent',
+                color: activeTab === 'SNAG' ? '#FFFFFF' : '#475569',
+                border: 'none',
+                borderRadius: '8px',
                 fontWeight: 700,
                 fontSize: '12px',
                 cursor: 'pointer',
@@ -877,34 +1140,66 @@ export default function SafetyQualityView() {
             </button>
           </div>
 
-          <button className="btn-dubai-gold" onClick={() => setShowAddModal(true)}>
+          {/* Add Button */}
+          <button 
+            onClick={() => setShowAddModal(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '9px 18px',
+              borderRadius: '12px',
+              border: 'none',
+              background: '#0F172A',
+              color: '#FFFFFF',
+              fontWeight: 800,
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+            }}
+          >
             <Plus size={16} />
             <span>{activeTab === 'SAFETY' ? 'Conduct Audit' : 'Log New Snag'}</span>
           </button>
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="financial-kpi-grid">
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Safe Man-Hours</span><span className="fin-icon-pill icon-green"><ShieldCheck size={18} /></span></div>
-          <div className="fin-val text-green">148,200 Hrs</div>
-          <div className="fin-sub">Zero lost-time injuries (LTI) streak</div>
+      {/* KPI Cards */}
+      <div className="financial-kpi-grid" style={{ marginBottom: '24px' }}>
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Safe Man-Hours</span>
+            <span className="fin-icon-pill icon-green" style={{ background: '#ECFDF5', color: '#10B981', padding: '6px', borderRadius: '10px' }}><ShieldCheck size={18} /></span>
+          </div>
+          <div className="fin-val text-green" style={{ fontSize: '24px', fontWeight: 900, color: '#10B981', marginTop: '8px' }}>148,200 Hrs</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Zero lost-time injuries (LTI) streak</div>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Audit Compliance</span><span className="fin-icon-pill icon-gold"><CheckCircle2 size={18} /></span></div>
-          <div className="fin-val">{avgCompliance}%</div>
-          <div className="fin-sub">Average score on PPE & edge barrier audits</div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Audit Compliance</span>
+            <span className="fin-icon-pill icon-gold" style={{ background: '#EFF6FF', color: '#2563EB', padding: '6px', borderRadius: '10px' }}><CheckCircle2 size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{avgCompliance}%</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Average score on PPE & edge barrier audits</div>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Open Quality Snags</span><span className="fin-icon-pill icon-rose"><AlertTriangle size={18} /></span></div>
-          <div className="fin-val text-rose">{openSnagsCount} Active Defects</div>
-          <div className="fin-sub">Punch list items awaiting trade rectifications</div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Open Quality Snags</span>
+            <span className="fin-icon-pill icon-rose" style={{ background: '#FEF2F2', color: '#EF4444', padding: '6px', borderRadius: '10px' }}><AlertTriangle size={18} /></span>
+          </div>
+          <div className="fin-val text-rose" style={{ fontSize: '24px', fontWeight: 900, color: '#EF4444', marginTop: '8px' }}>{openSnagsCount} Active</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Punch list items awaiting trade rectifications</div>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Rectified & Cleared</span><span className="fin-icon-pill icon-amber"><HardHat size={18} /></span></div>
-          <div className="fin-val text-amber">{resolvedSnagsCount} Defects Closed</div>
-          <div className="fin-sub">Signed off by finish contractors</div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Rectified & Cleared</span>
+            <span className="fin-icon-pill icon-amber" style={{ background: '#FFFBEB', color: '#D97706', padding: '6px', borderRadius: '10px' }}><HardHat size={18} /></span>
+          </div>
+          <div className="fin-val text-amber" style={{ fontSize: '24px', fontWeight: 900, color: '#D97706', marginTop: '8px' }}>{resolvedSnagsCount} Closed</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Verified & signed off by site QA team</div>
         </div>
       </div>
 
@@ -913,7 +1208,7 @@ export default function SafetyQualityView() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
           {/* Interactive 10-Point OSHA Safety Checklist Card */}
-          <div className="glass-card" style={{ padding: '22px 24px', background: 'rgba(255, 255, 255, 0.88)' }}>
+          <div className="dubai-card" style={{ padding: '22px 24px', background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -955,7 +1250,10 @@ export default function SafetyQualityView() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    background: '#FFFFFF',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '9999px'
                   }}
                 >
                   <Printer size={14} />
@@ -973,8 +1271,8 @@ export default function SafetyQualityView() {
                   style={{
                     padding: '12px 14px',
                     borderRadius: '12px',
-                    background: chk.passed ? 'rgba(240, 253, 244, 0.9)' : 'rgba(254, 242, 242, 0.9)',
-                    border: chk.passed ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)',
+                    background: chk.passed ? '#F0FDF4' : '#FEF2F2',
+                    border: chk.passed ? '1px solid #BBF7D0' : '1px solid #FECACA',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -988,7 +1286,7 @@ export default function SafetyQualityView() {
                       height: '24px',
                       borderRadius: '50%',
                       background: chk.passed ? '#10B981' : '#EF4444',
-                      color: '#ffffff',
+                      color: '#FFFFFF',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1021,131 +1319,269 @@ export default function SafetyQualityView() {
             </div>
           </div>
 
-          <div className="dubai-card clear-table-card">
-          <div className="table-header-bar">
-            <div className="table-title-group">
-              <ShieldCheck size={18} className="gold-text" />
-              <h3>Daily Site Safety <span className="amp">&</span> PPE Audit Checklist</h3>
-            </div>
-            <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
-              Showing {filteredAudits.length} safety inspections
-            </span>
-          </div>
+          {/* Safety Audits Table */}
+          <div className="dubai-card clear-table-card" style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0', padding: '22px 24px' }}>
+            <div className="table-header-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+              <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldCheck size={18} color="#2563EB" />
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                  Daily Site Safety & PPE Audit Checklist (MySQL Live)
+                </h3>
+              </div>
 
-          <div className="dubai-table-wrap">
-            <table className="dubai-table">
-              <thead>
-                <tr>
-                  <th>Audit Checkpoint & Protocol</th>
-                  <th>Site Location</th>
-                  <th>Safety Inspector</th>
-                  <th>Audit Date</th>
-                  <th>Score</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAudits.map(s => (
-                  <tr key={s.id}>
-                    <td>
-                      <div className="table-cell-title">{s.item}</div>
-                      {s.note && <div style={{ fontSize: '11px', color: s.status === 'PASS' ? '#64748B' : '#EF4444', marginTop: '2px' }}>Note: {s.note}</div>}
-                    </td>
-                    <td><b>{s.site}</b></td>
-                    <td>{s.inspector}</td>
-                    <td>{s.date}</td>
-                    <td>
-                      <b style={{ color: s.score >= 90 ? '#10B981' : '#EF4444' }}>{s.score}%</b>
-                    </td>
-                    <td>
-                      <span className={`status-tag ${s.status === 'PASS' ? 'tag-green' : 'tag-rose'}`}>
-                        <span className="status-dot"></span>
-                        {s.status}
-                      </span>
-                    </td>
+              {/* Search Box */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '7px 12px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#F8FAFC'
+                }}>
+                  <Search size={14} color="#64748B" />
+                  <input
+                    type="text"
+                    placeholder="Search audits..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '12px', color: '#0F172A', width: '140px' }}
+                  />
+                </div>
+                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
+                  {filteredAudits.length} inspections
+                </span>
+              </div>
+            </div>
+
+            <div className="dubai-table-wrap" style={{ overflowX: 'auto' }}>
+              <table className="dubai-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E8F0', textAlign: 'left', fontSize: '11px', color: '#64748B', fontWeight: 800 }}>
+                    <th style={{ padding: '12px 14px' }}>ID & CHECKPOINT PROTOCOL</th>
+                    <th style={{ padding: '12px 14px' }}>PROJECT SITE</th>
+                    <th style={{ padding: '12px 14px' }}>SAFETY INSPECTOR</th>
+                    <th style={{ padding: '12px 14px' }}>DATE</th>
+                    <th style={{ padding: '12px 14px' }}>SCORE</th>
+                    <th style={{ padding: '12px 14px' }}>STATUS</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>ACTION</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredAudits.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" style={{ textAlign: 'center', padding: '36px', color: '#64748B', fontSize: '13px' }}>
+                        No safety audit records found for the selected criteria.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredAudits.map(s => (
+                      <tr key={s.id} style={{ borderBottom: '1px solid #F1F5F9', fontSize: '12.5px' }}>
+                        <td style={{ padding: '12px 14px' }}>
+                          <div style={{ fontWeight: 700, color: '#0F172A' }}>{s.findings || 'Standard Protocol Audit'}</div>
+                          {s.corrective_action && (
+                            <div style={{ fontSize: '11px', color: s.status === 'PASSED' ? '#64748B' : '#EF4444', marginTop: '2px' }}>
+                              Action: {s.corrective_action}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '12px 14px' }}>
+                          <b>{s.project_name || 'Active Site'}</b>
+                        </td>
+                        <td style={{ padding: '12px 14px', color: '#475569' }}>{s.inspector_name}</td>
+                        <td style={{ padding: '12px 14px', color: '#64748B' }}>{s.formatted_date || s.inspection_date}</td>
+                        <td style={{ padding: '12px 14px' }}>
+                          <b style={{ color: (parseInt(s.score) || 0) >= 90 ? '#10B981' : '#EF4444' }}>
+                            {s.score || 95}%
+                          </b>
+                        </td>
+                        <td style={{ padding: '12px 14px' }}>
+                          <span style={{
+                            padding: '3px 10px',
+                            borderRadius: '9999px',
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            background: s.status === 'PASSED' ? '#ECFDF5' : s.status === 'MINOR_SNAG' ? '#FFFBEB' : '#FEF2F2',
+                            color: s.status === 'PASSED' ? '#059669' : s.status === 'MINOR_SNAG' ? '#D97706' : '#DC2626',
+                            border: s.status === 'PASSED' ? '1px solid #A7F3D0' : s.status === 'MINOR_SNAG' ? '1px solid #FDE68A' : '1px solid #FECACA'
+                          }}>
+                            {s.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                          <button
+                            onClick={() => handleDelete(s.id, s.findings || 'Audit')}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: '#94A3B8',
+                              cursor: 'pointer',
+                              padding: '4px',
+                              borderRadius: '6px'
+                            }}
+                            title="Delete Audit"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
       ) : (
         /* Quality Snags Table */
-        <div className="dubai-card clear-table-card">
-          <div className="table-header-bar">
-            <div className="table-title-group">
-              <AlertTriangle size={18} className="gold-text" />
-              <h3>Finishing Snag <span className="amp">&</span> Defect Punch-List Workflow</h3>
+        <div className="dubai-card clear-table-card" style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0', padding: '22px 24px' }}>
+          <div className="table-header-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+            <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertTriangle size={18} color="#D97706" />
+              <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                Finishing Snag & Defect Punch-List Workflow (MySQL Live)
+              </h3>
             </div>
-            <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
-              Showing {filteredSnags.length} registered defects
-            </span>
+
+            {/* Search Box */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '7px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid #CBD5E1',
+                background: '#F8FAFC'
+              }}>
+                <Search size={14} color="#64748B" />
+                <input
+                  type="text"
+                  placeholder="Search defects..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '12px', color: '#0F172A', width: '140px' }}
+                />
+              </div>
+              <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
+                {filteredSnags.length} defects
+              </span>
+            </div>
           </div>
 
-          <div className="dubai-table-wrap">
-            <table className="dubai-table">
+          <div className="dubai-table-wrap" style={{ overflowX: 'auto' }}>
+            <table className="dubai-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>
-                  <th>Snag ID & Location</th>
-                  <th>Defect Description</th>
-                  <th>Trade Responsible</th>
-                  <th>Assigned Agency</th>
-                  <th>Priority</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E8F0', textAlign: 'left', fontSize: '11px', color: '#64748B', fontWeight: 800 }}>
+                  <th style={{ padding: '12px 14px' }}>LOCATION & SITE</th>
+                  <th style={{ padding: '12px 14px' }}>DEFECT DESCRIPTION</th>
+                  <th style={{ padding: '12px 14px' }}>TRADE</th>
+                  <th style={{ padding: '12px 14px' }}>ASSIGNED AGENCY</th>
+                  <th style={{ padding: '12px 14px' }}>PRIORITY</th>
+                  <th style={{ padding: '12px 14px' }}>STATUS</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>WORKFLOW ACTION</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredSnags.map(sn => (
-                  <tr key={sn.id}>
-                    <td>
-                      <div className="table-cell-title">{sn.location}</div>
-                      <div className="table-cell-sub">{sn.id} • {sn.site}</div>
-                    </td>
-                    <td style={{ color: '#0F172A', fontWeight: 600 }}>{sn.defect}</td>
-                    <td><span className="trade-pill">{sn.trade}</span></td>
-                    <td><span style={{ color: '#475569', fontSize: '12px' }}>{sn.assignedTo}</span></td>
-                    <td>
-                      <span style={{ 
-                        fontWeight: 800, 
-                        color: sn.priority === 'CRITICAL' ? '#EF4444' : sn.priority === 'HIGH' ? '#DC2626' : '#D97706', 
-                        fontSize: '11.5px',
-                        background: sn.priority === 'CRITICAL' ? 'rgba(254, 242, 242, 0.9)' : 'transparent',
-                        padding: '2px 6px',
-                        borderRadius: '6px'
-                      }}>
-                        {sn.priority}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`status-tag ${sn.status === 'RESOLVED' ? 'tag-green' : sn.status === 'IN_PROGRESS' ? 'tag-cyan' : 'tag-amber'}`}>
-                        <span className="status-dot"></span>
-                        {sn.status}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        onClick={() => advanceSnagStatus(sn.id)}
-                        className="glass-pill"
-                        style={{
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: sn.status === 'OPEN' ? '#2563EB' : sn.status === 'IN_PROGRESS' ? '#10B981' : '#64748B',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}
-                      >
-                        {sn.status === 'OPEN' && <span>Start Fix →</span>}
-                        {sn.status === 'IN_PROGRESS' && <span>Verify & Close ✓</span>}
-                        {sn.status === 'RESOLVED' && <span>Reopen ↺</span>}
-                      </button>
+                {filteredSnags.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: 'center', padding: '36px', color: '#64748B', fontSize: '13px' }}>
+                      No quality punch-list defects recorded for this site.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredSnags.map(sn => (
+                    <tr key={sn.id} style={{ borderBottom: '1px solid #F1F5F9', fontSize: '12.5px' }}>
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ fontWeight: 700, color: '#0F172A' }}>{sn.location_area || 'Site Area'}</div>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>#{sn.id} • {sn.project_name || 'Active Site'}</div>
+                      </td>
+                      <td style={{ padding: '12px 14px', color: '#0F172A', fontWeight: 600, maxWidth: '240px' }}>
+                        <div>{sn.findings}</div>
+                        {sn.corrective_action && (
+                          <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                            Fix: {sn.corrective_action}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          background: '#F1F5F9',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: '#334155'
+                        }}>
+                          {sn.category}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 14px', color: '#475569', fontSize: '12px' }}>
+                        {sn.assigned_contractor || 'Internal Agency'}
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ 
+                          fontWeight: 800, 
+                          color: sn.severity_priority === 'CRITICAL' ? '#EF4444' : sn.severity_priority === 'HIGH' ? '#DC2626' : '#D97706', 
+                          fontSize: '11.5px',
+                          background: sn.severity_priority === 'CRITICAL' ? '#FEF2F2' : 'transparent',
+                          padding: '2px 6px',
+                          borderRadius: '6px'
+                        }}>
+                          {sn.severity_priority}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{
+                          padding: '3px 10px',
+                          borderRadius: '9999px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          background: sn.status === 'RESOLVED' ? '#ECFDF5' : sn.status === 'IN_PROGRESS' ? '#EFF6FF' : '#FFFBEB',
+                          color: sn.status === 'RESOLVED' ? '#059669' : sn.status === 'IN_PROGRESS' ? '#2563EB' : '#D97706',
+                          border: sn.status === 'RESOLVED' ? '1px solid #A7F3D0' : sn.status === 'IN_PROGRESS' ? '1px solid #BFDBFE' : '1px solid #FDE68A'
+                        }}>
+                          {sn.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            onClick={() => advanceSnagStatus(sn.id, sn.status)}
+                            style={{
+                              padding: '5px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid #CBD5E1',
+                              background: '#FFFFFF',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: sn.status === 'OPEN' ? '#2563EB' : sn.status === 'IN_PROGRESS' ? '#10B981' : '#64748B',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {sn.status === 'OPEN' && 'Start Fix →'}
+                            {sn.status === 'IN_PROGRESS' && 'Verify & Close ✓'}
+                            {sn.status === 'RESOLVED' && 'Reopen ↺'}
+                          </button>
+                          <button
+                            onClick={() => handleDelete(sn.id, sn.findings || 'Snag')}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: '#94A3B8',
+                              cursor: 'pointer',
+                              padding: '4px'
+                            }}
+                            title="Delete Snag"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

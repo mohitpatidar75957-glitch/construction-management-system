@@ -93,6 +93,7 @@ export default function GlassSidebar({ activeTab, setActiveTab }) {
     { id: 'projects', label: 'Sites & Projects', icon: HiOutlineBuildingOffice2 },
     { id: 'daily_activity', label: 'Daily Site Activity (DSR)', icon: HiOutlineClipboardDocumentCheck },
     { id: 'accounts', label: 'Accounts & Billing (RA Bills)', icon: HiOutlineBanknotes },
+    { id: 'staff_payroll', label: 'Staff & Managers Payroll', icon: HiOutlineCreditCard },
     { id: 'labour', label: 'Labour & Workforce Muster', icon: HardHat },
     { id: 'materials', label: 'Material & Inventory Assets', icon: HiOutlineCube },
     { id: 'reports', label: 'Daily Progress (DPR) & Reports', icon: HiOutlineChartBar },

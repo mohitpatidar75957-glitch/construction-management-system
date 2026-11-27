@@ -87,7 +87,7 @@ export default function SettingsRolesView() {
     { 
       id: 'SUPER_ADMIN', 
       title: 'Super Admin / Director', 
-      badge: '👑 Super Admin',
+      badge: 'Super Admin',
       desc: 'Complete portfolio oversight, billing approvals, financial P&L, system audit logs, and global user management.',
       scope: 'All 19 Modules (Admin + Write + Approve)' 
     },
@@ -809,7 +809,7 @@ export default function SettingsRolesView() {
                 <option value="MANAGER">🏗️ Project Manager (PM)</option>
                 <option value="ACCOUNTANT">💼 Accounts & Billing Officer</option>
                 <option value="STOREKEEPER">📦 Store & Material Incharge</option>
-                <option value="SUPER_ADMIN">👑 Super Admin / Director</option>
+                <option value="SUPER_ADMIN">Super Admin / Director</option>
                 <option value="CLIENT">🏛️ Client / Investor Representative</option>
               </select>
             </div>
@@ -1086,7 +1086,10 @@ export default function SettingsRolesView() {
         </div>
         <div className="dubai-card fin-stat-card">
           <div className="fin-card-top"><span className="fin-label">Your Active Session</span><span className="fin-icon-pill icon-cyan"><ShieldCheck size={18} /></span></div>
-          <div className="fin-val text-cyan">{user?.roleBadge || '👑 Super Admin'}</div>
+          <div className="fin-val text-cyan" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <ShieldCheck size={20} style={{ color: '#06B6D4' }} />
+            <span>{user?.roleBadge ? user.roleBadge.replace(/👑\s*/g, '') : 'Super Admin'}</span>
+          </div>
           <div className="fin-sub">{user?.name} ({user?.email})</div>
         </div>
         <div className="dubai-card fin-stat-card">
@@ -1245,7 +1248,7 @@ export default function SettingsRolesView() {
                       fontWeight: 800, 
                       color: r.id === 'SUPER_ADMIN' ? '#2563EB' : r.id === 'CLIENT' ? '#DB2777' : '#059669' 
                     }}>
-                      {r.id === 'SUPER_ADMIN' ? '👑 FULL SYSTEM ADMIN' : r.id === 'CLIENT' ? '👁️ CLIENT VIEW ONLY' : '✓ ROLE RESTRICTED'}
+                      {r.id === 'SUPER_ADMIN' ? 'FULL SYSTEM ADMIN' : r.id === 'CLIENT' ? 'CLIENT VIEW ONLY' : 'ROLE RESTRICTED'}
                     </span>
                   </td>
                 </tr>

@@ -1,0 +1,185 @@
+const pool = require('../config/db');
+
+// Get all staff members with assigned project
+exports.getAllStaff = async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT s.*, p.project_name 
+      FROM site_staff s
+      LEFT JOIN projects p ON s.project_id = p.id
+      ORDER BY s.id ASC
+    `);
+    res.json(rows);
+  } catch (err) { next(err); }
+};
+
+// Add new staff / manager
+exports.createStaff = async (req, res, next) => {
+  try {
+    const { name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status } = req.body;
+    const [result] = await pool.query(
+      `INSERT INTO site_staff (name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [name, role, project_id || null, phone, email, monthly_salary || 0, bank_account_no, ifsc_code, pan_no, joining_date || new Date(), status || 'ACTIVE']
+    );
+    res.status(201).json({ id: result.insertId, ...req.body });
+  } catch (err) { next(err); }
+};
+
+// Get monthly payroll summary & slips
+exports.getPayroll = async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT sp.*, s.name as staff_name, s.role, s.phone, s.bank_account_no, s.ifsc_code, p.project_name
+      FROM staff_payroll sp
+      JOIN site_staff s ON sp.staff_id = s.id
+      LEFT JOIN projects p ON s.project_id = p.id
+      ORDER BY sp.id DESC
+    `);
+    res.json(rows);
+  } catch (err) { next(err); }
+};
+
+// Create payroll disbursal slip
+exports.createPayrollSlip = async (req, res, next) => {
+  try {
+    const { staff_id, salary_month, base_salary, site_allowance, overtime_bonus, deductions, payment_status, payment_mode, transaction_ref, notes } = req.body;
+    const [result] = await pool.query(
+      `INSERT INTO staff_payroll (staff_id, salary_month, base_salary, site_allowance, overtime_bonus, deductions, payment_status, payment_mode, transaction_ref, notes, disbursed_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [staff_id, salary_month || 'Nov 2026', base_salary || 0, site_allowance || 0, overtime_bonus || 0, deductions || 0, payment_status || 'PENDING', payment_mode || 'BANK_TRANSFER', transaction_ref || null, notes || '', payment_status === 'PAID' ? new Date() : null]
+    );
+    res.status(201).json({ id: result.insertId, ...req.body });
+  } catch (err) { next(err); }
+};
+
+// Update payroll payment status (e.g. mark PAID with transaction ref)
+exports.updatePayrollStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { payment_status, payment_mode, transaction_ref } = req.body;
+    await pool.query(
+      `UPDATE staff_payroll 
+       SET payment_status = ?, payment_mode = COALESCE(?, payment_mode), transaction_ref = COALESCE(?, transaction_ref), disbursed_date = ?
+       WHERE id = ?`,
+      [payment_status, payment_mode, transaction_ref, payment_status === 'PAID' ? new Date() : null, id]
+    );
+    res.json({ success: true, message: 'Payroll status updated successfully' });
+  } catch (err) { next(err); }
+};
+
+// --- Daily Staff Attendance APIs ---
+exports.getStaffAttendanceByDate = async (req, res, next) => {
+  try {
+    const date = req.query.date || new Date().toISOString().split('T')[0];
+    const [rows] = await pool.query(`
+      SELECT s.id as staff_id, s.name, s.role, s.phone, s.project_id, p.project_name,
+             COALESCE(a.id, 0) as attendance_id,
+             COALESCE(a.status, 'NOT_MARKED') as status,
+             a.check_in_time, a.check_out_time, a.remarks, a.attendance_date
+      FROM site_staff s
+      LEFT JOIN projects p ON s.project_id = p.id
+      LEFT JOIN staff_attendance a ON s.id = a.staff_id AND a.attendance_date = ?
+      WHERE s.status = 'ACTIVE'
+      ORDER BY s.id ASC
+    `, [date]);
+    res.json({ date, records: rows });
+  } catch (err) { next(err); }
+};
+
+exports.markStaffAttendance = async (req, res, next) => {
+  try {
+    const { staff_id, attendance_date, status, check_in_time, check_out_time, remarks, marked_by } = req.body;
+    const attDate = attendance_date || new Date().toISOString().split('T')[0];
+    
+    // Check staff's project_id
+    const [staffRows] = await pool.query('SELECT project_id FROM site_staff WHERE id = ?', [staff_id]);
+    const projectId = staffRows.length > 0 ? staffRows[0].project_id : null;
+
+    await pool.query(`
+      INSERT INTO staff_attendance (staff_id, project_id, attendance_date, status, check_in_time, check_out_time, marked_by, remarks)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE 
+        status = VALUES(status),
+        check_in_time = COALESCE(VALUES(check_in_time), check_in_time),
+        check_out_time = COALESCE(VALUES(check_out_time), check_out_time),
+        remarks = COALESCE(VALUES(remarks), remarks),
+        marked_by = VALUES(marked_by)
+    `, [
+      staff_id, 
+      projectId, 
+      attDate, 
+      status || 'PRESENT', 
+      check_in_time || '09:00:00', 
+      check_out_time || '18:00:00', 
+      marked_by || 'Super Admin (Mohit Patidar)', 
+      remarks || ''
+    ]);
+
+    res.json({ success: true, message: 'Staff attendance recorded successfully' });
+  } catch (err) { next(err); }
+};
+
+// Get monthly attendance for a specific staff member or all staff
+exports.getMonthlyStaffAttendance = async (req, res, next) => {
+  try {
+    const { staff_id, month } = req.query; // '2026-11'
+    const targetMonth = month || new Date().toISOString().slice(0, 7);
+    const [yearNum, monthNum] = targetMonth.split('-').map(Number);
+    const lastDay = new Date(yearNum, monthNum, 0).getDate();
+    const startDate = `${targetMonth}-01`;
+    const endDate = `${targetMonth}-${String(lastDay).padStart(2, '0')}`;
+
+    let query = `
+      SELECT a.id, a.staff_id, a.project_id, 
+             DATE_FORMAT(a.attendance_date, '%Y-%m-%d') as attendance_date,
+             a.status, a.check_in_time, a.check_out_time, a.marked_by, a.remarks, a.created_at,
+             s.name as staff_name, s.role, p.project_name
+      FROM staff_attendance a
+      JOIN site_staff s ON a.staff_id = s.id
+      LEFT JOIN projects p ON a.project_id = p.id
+      WHERE a.attendance_date BETWEEN ? AND ?
+    `;
+    const params = [startDate, endDate];
+
+    if (staff_id) {
+      query += ` AND a.staff_id = ?`;
+      params.push(staff_id);
+    }
+    query += ` ORDER BY a.attendance_date ASC`;
+
+    const [rows] = await pool.query(query, params);
+    res.json({ month: targetMonth, staff_id: staff_id ? parseInt(staff_id) : null, records: rows });
+  } catch (err) { next(err); }
+};
+
+// Super Admin Declares Holiday (for a single staff member or all site managers)
+exports.declareHoliday = async (req, res, next) => {
+  try {
+    const { date, remarks, holiday_date, holiday_name, staff_id, marked_by, apply_to_all, applyToAll } = req.body;
+    const holidayDate = holiday_date || date || req.body.holidayDate || new Date().toISOString().split('T')[0];
+    const holidayRemarks = holiday_name || remarks || req.body.holidayRemarks || 'Official Site Holiday';
+    const adminName = marked_by || 'Super Admin (Mohit Patidar)';
+    const isApplyAll = (apply_to_all === true || applyToAll === true || (!staff_id && apply_to_all !== false));
+
+    if (!isApplyAll && staff_id) {
+      const [staff] = await pool.query('SELECT project_id FROM site_staff WHERE id = ?', [staff_id]);
+      const projId = staff.length > 0 ? staff[0].project_id : null;
+      await pool.query(`
+        INSERT INTO staff_attendance (staff_id, project_id, attendance_date, status, check_in_time, check_out_time, marked_by, remarks)
+        VALUES (?, ?, ?, 'HOLIDAY', '00:00:00', '00:00:00', ?, ?)
+        ON DUPLICATE KEY UPDATE status = 'HOLIDAY', remarks = VALUES(remarks), marked_by = VALUES(marked_by)
+      `, [staff_id, projId, holidayDate, adminName, holidayRemarks]);
+    } else {
+      const [allStaff] = await pool.query("SELECT id, project_id FROM site_staff WHERE status = 'ACTIVE'");
+      for (const s of allStaff) {
+        await pool.query(`
+          INSERT INTO staff_attendance (staff_id, project_id, attendance_date, status, check_in_time, check_out_time, marked_by, remarks)
+          VALUES (?, ?, ?, 'HOLIDAY', '00:00:00', '00:00:00', ?, ?)
+          ON DUPLICATE KEY UPDATE status = 'HOLIDAY', remarks = VALUES(remarks), marked_by = VALUES(marked_by)
+        `, [s.id, s.project_id, holidayDate, adminName, holidayRemarks]);
+      }
+    }
+    res.json({ success: true, message: `Holiday successfully recorded for ${holidayDate}` });
+  } catch (err) { next(err); }
+};

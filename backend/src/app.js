@@ -9,6 +9,8 @@ const labourRoutes = require('./routes/labourRoutes');
 const equipmentRoutes = require('./routes/equipmentRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const accountsRoutes = require('./routes/accountsRoutes');
+const modulesRoutes = require('./routes/modulesRoutes');
+const staffRoutes = require('./routes/staffRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -38,6 +40,16 @@ app.use('/api/labour', labourRoutes);
 app.use('/api/equipment', equipmentRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/accounts', accountsRoutes);
+app.use('/api/modules', modulesRoutes);
+app.use('/api/documents', (req, res, next) => {
+  req.url = '/documents' + (req.url === '/' ? '' : req.url);
+  modulesRoutes(req, res, next);
+});
+app.use('/api/approvals', (req, res, next) => {
+  req.url = '/approvals' + (req.url === '/' ? '' : req.url);
+  modulesRoutes(req, res, next);
+});
+app.use('/api/staff-payroll', staffRoutes);
 
 // Centralized error handler
 app.use(errorMiddleware);

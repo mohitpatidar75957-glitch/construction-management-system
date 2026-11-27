@@ -18,153 +18,195 @@ import {
   Sparkles,
   Layers,
   FileSpreadsheet,
-  Printer
+  Printer,
+  Trash2,
+  RefreshCw,
+  ShieldCheck
 } from 'lucide-react';
+import api from '../../services/api';
 
 export default function BoqEstimatesView() {
-  const [selectedSite, setSelectedSite] = useState('Skyline Commercial Hub');
+  const [projects, setProjects] = useState([]);
+  const [boqItems, setBoqItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedProject, setSelectedProject] = useState('ALL_SITES');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [editingItemId, setEditingItemId] = useState(null);
-  const [editValues, setEditValues] = useState({ actualQty: '', actualRate: '' });
-
-  // Persist BOQ items in localStorage
-  const [boqItems, setBoqItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sitepilot_boq_items');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [
-      { id: 'BOQ-01', site: 'Skyline Commercial Hub', category: 'Concrete', item: 'M30 Grade RMC Concrete', unit: 'Cum', estQty: 3200, actualQty: 3450, estRate: 5200, actualRate: 5350 },
-      { id: 'BOQ-02', site: 'Skyline Commercial Hub', category: 'Steel', item: 'Fe550D TMT Reinforcement Steel', unit: 'MT', estQty: 280, actualQty: 295, estRate: 59000, actualRate: 58500 },
-      { id: 'BOQ-03', site: 'Skyline Commercial Hub', category: 'Masonry', item: '200mm Autoclaved Aerated (AAC) Blocks', unit: 'Cum', estQty: 950, actualQty: 920, estRate: 3100, actualRate: 3100 },
-      { id: 'BOQ-04', site: 'Skyline Commercial Hub', category: 'Finishing', item: 'Internal 12mm Gypsum Plastering', unit: 'Sqm', estQty: 18500, actualQty: 14200, estRate: 145, actualRate: 140 },
-      { id: 'BOQ-05', site: 'Skyline Commercial Hub', category: 'Shuttering', item: 'Structural Shuttering & Scaffolding System', unit: 'Sqm', estQty: 24000, actualQty: 22000, estRate: 180, actualRate: 185 },
-      { id: 'BOQ-06', site: 'Grand Horizon Enclave', category: 'Concrete', item: 'M25 Grade Raft Slab Concrete', unit: 'Cum', estQty: 2100, actualQty: 2150, estRate: 4800, actualRate: 4800 },
-      { id: 'BOQ-07', site: 'Grand Horizon Enclave', category: 'MEP', item: 'Concealed CPVC Water Supply Pipelines', unit: 'Rft', estQty: 8500, actualQty: 6200, estRate: 210, actualRate: 220 },
-      { id: 'BOQ-08', site: 'Mahakal Metro Package', category: 'Steel', item: 'Heavy Structural Steel Girder Sections', unit: 'MT', estQty: 450, actualQty: 410, estRate: 68000, actualRate: 67500 },
-    ];
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('sitepilot_boq_items', JSON.stringify(boqItems));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [boqItems]);
+  const [editValues, setEditValues] = useState({ actualQty: '', unitRate: '' });
 
   const [newItem, setNewItem] = useState({
-    item: '',
+    project_id: '',
+    item_code: '',
+    description: '',
     category: 'Concrete',
-    unit: 'Cum',
-    estQty: '',
-    estRate: '',
-    actualQty: '',
-    actualRate: '',
-    site: 'Skyline Commercial Hub'
+    unit: 'Cu.M',
+    estimated_qty: '',
+    unit_rate: '',
+    actual_qty: ''
   });
 
-  const handleCreateBOQ = (e) => {
+  // Load BOQ items and projects live from MySQL
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [boqRes, projRes] = await Promise.all([
+        api.get('/modules/boq'),
+        api.get('/projects')
+      ]);
+      const items = Array.isArray(boqRes) ? boqRes : (boqRes?.data || []);
+      const projs = Array.isArray(projRes) ? projRes : (projRes?.data || []);
+      
+      setBoqItems(items);
+      setProjects(projs);
+      if (projs.length > 0 && !newItem.project_id) {
+        setNewItem(prev => ({ ...prev, project_id: projs[0].id }));
+      }
+    } catch (err) {
+      console.error('Failed to load BOQ estimates:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleCreateBOQ = async (e) => {
     e.preventDefault();
-    const estQ = parseFloat(newItem.estQty) || 0;
-    const estR = parseFloat(newItem.estRate) || 0;
-    const actQ = parseFloat(newItem.actualQty) || 0;
-    const actR = parseFloat(newItem.actualRate) || estR;
+    try {
+      const payload = {
+        project_id: newItem.project_id || (projects[0]?.id || 1),
+        item_code: newItem.item_code.trim() || undefined,
+        description: newItem.description.trim(),
+        category: newItem.category,
+        unit: newItem.unit,
+        estimated_qty: parseFloat(newItem.estimated_qty) || 0,
+        unit_rate: parseFloat(newItem.unit_rate) || 0,
+        actual_qty: parseFloat(newItem.actual_qty) || 0
+      };
 
-    const created = {
-      id: `BOQ-${String(boqItems.length + 1).padStart(2, '0')}`,
-      site: newItem.site,
-      category: newItem.category,
-      item: newItem.item,
-      unit: newItem.unit,
-      estQty: estQ,
-      estRate: estR,
-      actualQty: actQ,
-      actualRate: actR
-    };
+      const res = await api.post('/modules/boq', payload);
+      const createdItem = res?.data || res;
+      setBoqItems(prev => [createdItem, ...prev]);
 
-    setBoqItems([created, ...boqItems]);
-    setSuccessMsg(`BOQ Item "${created.item}" added successfully!`);
-    setTimeout(() => {
-      setSuccessMsg('');
-      setShowAdd(false);
-    }, 1200);
+      setSuccessMsg(`BOQ Item "${payload.description}" saved to MySQL!`);
+      setTimeout(() => {
+        setSuccessMsg('');
+        setShowAdd(false);
+      }, 1200);
 
-    setNewItem({
-      item: '',
-      category: 'Concrete',
-      unit: 'Cum',
-      estQty: '',
-      estRate: '',
-      actualQty: '',
-      actualRate: '',
-      site: 'Skyline Commercial Hub'
-    });
+      setNewItem({
+        project_id: projects[0]?.id || '',
+        item_code: '',
+        description: '',
+        category: 'Concrete',
+        unit: 'Cu.M',
+        estimated_qty: '',
+        unit_rate: '',
+        actual_qty: ''
+      });
+    } catch (err) {
+      console.error('Error creating BOQ item:', err);
+      alert('Failed to save BOQ line item to MySQL.');
+    }
   };
 
   const handleStartEdit = (b) => {
     setEditingItemId(b.id);
-    setEditValues({ actualQty: b.actualQty, actualRate: b.actualRate });
+    setEditValues({ 
+      actualQty: String(b.actual_qty || 0), 
+      unitRate: String(b.unit_rate || 0) 
+    });
   };
 
-  const handleSaveEdit = (id) => {
-    setBoqItems(boqItems.map(b => {
-      if (b.id === id) {
-        return {
-          ...b,
-          actualQty: parseFloat(editValues.actualQty) || b.actualQty,
-          actualRate: parseFloat(editValues.actualRate) || b.actualRate
-        };
-      }
-      return b;
-    }));
-    setEditingItemId(null);
+  const handleSaveEdit = async (b) => {
+    try {
+      const payload = {
+        item_code: b.item_code,
+        description: b.description,
+        category: b.category,
+        unit: b.unit,
+        estimated_qty: parseFloat(b.estimated_qty) || 0,
+        actual_qty: parseFloat(editValues.actualQty) || 0,
+        unit_rate: parseFloat(editValues.unitRate) || parseFloat(b.unit_rate) || 0
+      };
+
+      const res = await api.put(`/modules/boq/${b.id}`, payload);
+      const updated = res?.data || res;
+
+      setBoqItems(prev => prev.map(item => item.id === b.id ? { ...item, ...updated } : item));
+      setEditingItemId(null);
+      setSuccessMsg(`Updated ${b.item_code || 'BOQ item'} in MySQL!`);
+      setTimeout(() => setSuccessMsg(''), 2000);
+    } catch (err) {
+      console.error('Error updating BOQ item:', err);
+      alert('Failed to update BOQ item.');
+    }
+  };
+
+  const handleDelete = async (id, code) => {
+    if (!window.confirm(`Are you sure you want to delete ${code || 'this BOQ item'}?`)) return;
+    try {
+      await api.delete(`/modules/boq/${id}`);
+      setBoqItems(prev => prev.filter(item => item.id !== id));
+      setSuccessMsg('BOQ Item removed from database.');
+      setTimeout(() => setSuccessMsg(''), 2000);
+    } catch (err) {
+      console.error('Error deleting BOQ item:', err);
+      alert('Failed to delete BOQ item.');
+    }
   };
 
   const exportCSV = () => {
-    const headers = ['ID,Item,Site,Category,Unit,EstQty,ActualQty,EstRate,ActualRate,EstTotal,ActualTotal,Variance'];
+    const headers = ['ID,Item Code,Description,Site,Category,Unit,EstQty,ActualQty,UnitRate,EstTotal,ActualTotal,VariancePct,Status'];
     const rows = filteredItems.map(b => {
-      const estTotal = b.estQty * b.estRate;
-      const actualTotal = b.actualQty * b.actualRate;
+      const estQty = parseFloat(b.estimated_qty) || 0;
+      const actQty = parseFloat(b.actual_qty) || 0;
+      const uRate = parseFloat(b.unit_rate) || 0;
+      const estTotal = estQty * uRate;
+      const actualTotal = actQty * uRate;
       const varPct = estTotal > 0 ? (((actualTotal - estTotal) / estTotal) * 100).toFixed(1) : 0;
-      return `"${b.id}","${b.item}","${b.site}","${b.category}","${b.unit}",${b.estQty},${b.actualQty},${b.estRate},${b.actualRate},${estTotal},${actualTotal},"${varPct}%"`;
+      return `"${b.id}","${b.item_code || ''}","${b.description.replace(/"/g, '""')}","${b.project_name || ''}","${b.category}","${b.unit}",${estQty},${actQty},${uRate},${estTotal},${actualTotal},"${varPct}%","${b.status}"`;
     });
     const blob = new Blob([[...headers, ...rows].join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BOQ_${selectedSite.replace(/\s+/g, '_')}_Takeoff.csv`;
+    a.download = `BOQ_Project_Takeoff_Estimate.csv`;
     a.click();
   };
 
-  // Filter items
-  const siteItems = selectedSite === 'ALL_SITES' 
+  // Filter items by Site / Project and Category
+  const siteItems = selectedProject === 'ALL_SITES' 
     ? boqItems 
-    : boqItems.filter(b => b.site === selectedSite);
+    : boqItems.filter(b => String(b.project_id) === String(selectedProject));
 
   const filteredItems = siteItems.filter(b => {
-    const matchesCategory = selectedCategory === 'ALL' || b.category.toLowerCase() === selectedCategory.toLowerCase();
-    const matchesSearch = b.item.toLowerCase().includes(searchQuery.toLowerCase()) || b.id.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === 'ALL' || (b.category || '').toLowerCase() === selectedCategory.toLowerCase();
+    const query = searchQuery.toLowerCase();
+    const matchesSearch = (b.description || '').toLowerCase().includes(query) || 
+                          (b.item_code || '').toLowerCase().includes(query) ||
+                          (b.project_name || '').toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
 
-  // Calculate totals
-  const totalEst = siteItems.reduce((sum, b) => sum + (b.estQty * b.estRate), 0);
-  const totalActual = siteItems.reduce((sum, b) => sum + (b.actualQty * b.actualRate), 0);
+  // Calculate live project totals
+  const totalEst = siteItems.reduce((sum, b) => sum + (parseFloat(b.estimated_qty || 0) * parseFloat(b.unit_rate || 0)), 0);
+  const totalActual = siteItems.reduce((sum, b) => sum + (parseFloat(b.actual_qty || 0) * parseFloat(b.unit_rate || 0)), 0);
   const varianceAmt = totalActual - totalEst;
-  const variancePct = totalEst > 0 ? ((varianceAmt / totalEst) * 100).toFixed(1) : 0;
+  const variancePct = totalEst > 0 ? ((varianceAmt / totalEst) * 100).toFixed(1) : '0.0';
 
-  // New item preview calculations
-  const previewEstTotal = (parseFloat(newItem.estQty) || 0) * (parseFloat(newItem.estRate) || 0);
-  const previewActTotal = (parseFloat(newItem.actualQty) || 0) * (parseFloat(newItem.actualRate) || parseFloat(newItem.estRate) || 0);
+  // New item preview calculations for Modal
+  const previewEstTotal = (parseFloat(newItem.estimated_qty) || 0) * (parseFloat(newItem.unit_rate) || 0);
+  const previewActTotal = (parseFloat(newItem.actual_qty) || 0) * (parseFloat(newItem.unit_rate) || 0);
   const previewVarAmt = previewActTotal - previewEstTotal;
+  const selectedProjObj = projects.find(p => String(p.id) === String(newItem.project_id)) || projects[0];
 
-  // Dedicated Full-Screen Add BOQ Line Item View
+  // Dedicated Full-Screen Add BOQ Line Item View (Equal-Height Balanced Layout)
   if (showAdd) {
     return (
       <div className="module-view-container animate-fade-in" style={{ paddingBottom: '60px' }}>
@@ -176,11 +218,11 @@ export default function BoqEstimatesView() {
           marginBottom: '24px',
           paddingBottom: '16px',
           borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
-          flexWrap: 'wrap'
+          flexWrap: 'nowrap'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
             <button 
-              type="button"
+              type="button" 
               onClick={() => setShowAdd(false)}
               className="glass-pill"
               style={{
@@ -193,9 +235,10 @@ export default function BoqEstimatesView() {
                 fontWeight: 700,
                 color: '#0F172A',
                 cursor: 'pointer',
-                background: 'rgba(255, 255, 255, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.9)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)'
+                background: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)',
+                flexShrink: 0
               }}
             >
               <ArrowLeft size={16} />
@@ -203,7 +246,7 @@ export default function BoqEstimatesView() {
             </button>
 
             <div>
-              <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
                 Create New BOQ Line Item <span className="amp">&</span> Material Takeoff
               </h1>
               <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
@@ -213,7 +256,7 @@ export default function BoqEstimatesView() {
           </div>
 
           <button 
-            type="button"
+            type="button" 
             onClick={() => setShowAdd(false)}
             className="glass-pill"
             style={{
@@ -221,12 +264,14 @@ export default function BoqEstimatesView() {
               fontSize: '12px',
               fontWeight: 600,
               color: '#64748B',
-              background: 'rgba(255, 255, 255, 0.5)',
-              border: '1px solid rgba(255, 255, 255, 0.7)',
-              cursor: 'pointer'
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '9999px',
+              cursor: 'pointer',
+              flexShrink: 0
             }}
           >
-            Cancel & Exit
+            Cancel <span className="amp">&</span> Exit
           </button>
         </div>
 
@@ -250,189 +295,46 @@ export default function BoqEstimatesView() {
           </div>
         )}
 
-        {/* 2-Column Responsive Layout */}
+        {/* 2-Column Equal-Height Side-by-Side Form (Never Stacking, No Gaps) */}
         <form onSubmit={handleCreateBOQ} style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', 
+          gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', 
           gap: '24px', 
-          alignItems: 'start' 
+          alignItems: 'stretch',
+          width: '100%' 
         }}>
-          {/* Left Form Card */}
-          <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                ITEM DESCRIPTION / SPECIFICATION *
-              </label>
-              <input 
-                type="text" 
-                required 
-                placeholder="e.g. M35 Grade RMC Concrete with Waterproofing Admixture"
-                value={newItem.item} 
-                onChange={e => setNewItem({ ...newItem, item: e.target.value })}
-                style={{
-                  width: '100%',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(203, 213, 225, 0.85)',
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: '#0F172A',
-                  outline: 'none'
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
+          
+          {/* Left Column: Form Controls */}
+          <div className="dubai-card" style={{ 
+            padding: '28px 30px', 
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+            display: 'flex', 
+            flexDirection: 'column', 
+            justifyContent: 'space-between',
+            gap: '18px',
+            height: '100%'
+          }}>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  CONSTRUCTION SITE *
-                </label>
-                <select
-                  value={newItem.site}
-                  onChange={e => setNewItem({ ...newItem, site: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="Skyline Commercial Hub">Skyline Commercial Hub</option>
-                  <option value="Grand Horizon Enclave">Grand Horizon Enclave</option>
-                  <option value="Mahakal Metro Package">Mahakal Metro Package</option>
-                  <option value="Chamunda Industrial Park">Chamunda Industrial Park</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  TRADE CATEGORY *
-                </label>
-                <select
-                  value={newItem.category}
-                  onChange={e => setNewItem({ ...newItem, category: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="Concrete">Concrete & RMC</option>
-                  <option value="Steel">Reinforcement Steel (TMT)</option>
-                  <option value="Masonry">Masonry & AAC Blocks</option>
-                  <option value="Finishing">Plaster & Flooring</option>
-                  <option value="Shuttering">Shuttering & Formwork</option>
-                  <option value="MEP">Electrical & Plumbing</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  UNIT (UOM) *
-                </label>
-                <select
-                  value={newItem.unit}
-                  onChange={e => setNewItem({ ...newItem, unit: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="Cum">Cum (m³)</option>
-                  <option value="MT">MT (Tons)</option>
-                  <option value="Sqm">Sqm (m²)</option>
-                  <option value="Rft">Rft (Feet)</option>
-                  <option value="Bags">Bags (50kg)</option>
-                  <option value="Nos">Nos (Units)</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  ESTIMATED QTY *
+                  ITEM DESCRIPTION / SPECIFICATION *
                 </label>
                 <input 
-                  type="number" 
-                  required
-                  placeholder="3000"
-                  value={newItem.estQty} 
-                  onChange={e => setNewItem({ ...newItem, estQty: e.target.value })}
+                  type="text" 
+                  required 
+                  placeholder="e.g. M35 Grade RMC Concrete with Waterproofing Admixture"
+                  value={newItem.description} 
+                  onChange={e => setNewItem({ ...newItem, description: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  TENDER RATE (₹) *
-                </label>
-                <input 
-                  type="number" 
-                  required
-                  placeholder="5200"
-                  value={newItem.estRate} 
-                  onChange={e => setNewItem({ ...newItem, estRate: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', paddingTop: '10px', borderTop: '1px dashed rgba(203, 213, 225, 0.8)' }}>
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  ACTUAL CONSUMED QTY (TO DATE)
-                </label>
-                <input 
-                  type="number" 
-                  placeholder="Leave 0 if upcoming"
-                  value={newItem.actualQty} 
-                  onChange={e => setNewItem({ ...newItem, actualQty: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
                     fontSize: '13px',
                     fontWeight: 600,
                     color: '#0F172A',
@@ -441,56 +343,241 @@ export default function BoqEstimatesView() {
                 />
               </div>
 
-              <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                  ACTUAL INVOICED RATE (₹)
-                </label>
-                <input 
-                  type="number" 
-                  placeholder="Defaults to tender rate"
-                  value={newItem.actualRate} 
-                  onChange={e => setNewItem({ ...newItem, actualRate: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    CONSTRUCTION PROJECT SITE *
+                  </label>
+                  <select
+                    required
+                    value={newItem.project_id}
+                    onChange={e => setNewItem({ ...newItem, project_id: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  >
+                    {projects.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.project_name} ({p.site_location || 'Active Site'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    TRADE CATEGORY *
+                  </label>
+                  <select
+                    value={newItem.category}
+                    onChange={e => setNewItem({ ...newItem, category: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  >
+                    <option value="Concrete">Concrete & RMC</option>
+                    <option value="Steel">Reinforcement Steel (TMT)</option>
+                    <option value="Masonry">Masonry & AAC Blocks</option>
+                    <option value="Finishing">Plaster & Flooring</option>
+                    <option value="Shuttering">Shuttering & Formwork</option>
+                    <option value="MEP">Electrical & Plumbing</option>
+                    <option value="Earthwork">Earthwork & Excavation</option>
+                    <option value="General">General / Consumables</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    UNIT OF MEASURE *
+                  </label>
+                  <select
+                    value={newItem.unit}
+                    onChange={e => setNewItem({ ...newItem, unit: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  >
+                    <option value="Cu.M">Cu.M (m³)</option>
+                    <option value="Tons">Tons (MT)</option>
+                    <option value="Sq.M">Sq.M (m²)</option>
+                    <option value="R.Ft">R.Ft (Feet)</option>
+                    <option value="Bags">Bags (50kg)</option>
+                    <option value="Nos">Nos (Units)</option>
+                    <option value="Ltr">Litres (L)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ESTIMATED QTY *
+                  </label>
+                  <input 
+                    type="number" 
+                    step="any"
+                    required
+                    placeholder="e.g. 1800"
+                    value={newItem.estimated_qty} 
+                    onChange={e => setNewItem({ ...newItem, estimated_qty: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    UNIT RATE (₹) *
+                  </label>
+                  <input 
+                    type="number" 
+                    step="any"
+                    required
+                    placeholder="e.g. 5800"
+                    value={newItem.unit_rate} 
+                    onChange={e => setNewItem({ ...newItem, unit_rate: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', paddingTop: '10px', borderTop: '1px dashed #CBD5E1' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ACTUAL CONSUMED QTY (TO DATE)
+                  </label>
+                  <input 
+                    type="number" 
+                    step="any"
+                    placeholder="e.g. 1540 (leave 0 if new)"
+                    value={newItem.actual_qty} 
+                    onChange={e => setNewItem({ ...newItem, actual_qty: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    CUSTOM ITEM CODE (OPTIONAL)
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="Auto-generated e.g. BOQ-CON-101"
+                    value={newItem.item_code} 
+                    onChange={e => setNewItem({ ...newItem, item_code: e.target.value.toUpperCase() })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
               </div>
             </div>
 
+            <div style={{
+              padding: '12px 14px',
+              borderRadius: '12px',
+              background: '#F1F5F9',
+              fontSize: '11.5px',
+              color: '#475569',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <ShieldCheck size={16} color="#2563EB" style={{ flexShrink: 0 }} />
+              <span>Tender quantity baselines lock your engineering budget and automatically track spot material variances.</span>
+            </div>
           </div>
 
-          {/* Right Live Takeoff Card & Variance Simulator */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div className="glass-card" style={{
-              padding: '24px',
-              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.8))',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px'
-            }}>
+          {/* Right Column: Live Takeoff Card & Unified Equal-Height Card with Buttons Inside */}
+          <div className="dubai-card" style={{
+            padding: '28px 30px',
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '20px',
+            height: '100%'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  BOQ Takeoff Preview
+                  Live BOQ Takeoff Preview
                 </span>
-                <span className="proj-code-pill">
-                  #BOQ-{String(boqItems.length + 1).padStart(2, '0')}
+                <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '11px', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                  #{newItem.item_code || `BOQ-${(newItem.category || 'GEN').substring(0, 3).toUpperCase()}-AUTO`}
                 </span>
               </div>
 
               <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
-                  {newItem.item || 'Item Description Preview'}
+                <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
+                  {newItem.description || 'Item Description Preview'}
                 </h3>
                 <div style={{ fontSize: '12px', color: '#64748B' }}>
-                  {newItem.site} • <strong>{newItem.category}</strong> • Measured in <strong>{newItem.unit}</strong>
+                  {selectedProjObj?.project_name || 'Active Project'} • <strong>{newItem.category}</strong> • Measured in <strong>{newItem.unit}</strong>
                 </div>
               </div>
 
@@ -499,87 +586,98 @@ export default function BoqEstimatesView() {
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '12px',
-                padding: '14px',
-                borderRadius: '14px',
-                background: 'rgba(255, 255, 255, 0.75)',
-                border: '1px solid rgba(226, 232, 240, 0.9)'
+                padding: '16px',
+                borderRadius: '16px',
+                background: '#F8FAFC',
+                border: '1px solid rgba(226, 232, 240, 0.85)'
               }}>
                 <div>
                   <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Baseline Budget</span>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>
+                  <div style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', marginTop: '3px' }}>
                     ₹{previewEstTotal.toLocaleString('en-IN')}
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8' }}>{newItem.estQty || 0} {newItem.unit} @ ₹{newItem.estRate || 0}</div>
+                  <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>
+                    {newItem.estimated_qty || 0} {newItem.unit} @ ₹{newItem.unit_rate || 0}
+                  </div>
                 </div>
 
                 <div>
                   <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Actual Incurred</span>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: previewVarAmt > 0 ? '#DC2626' : '#16A34A', marginTop: '2px' }}>
+                  <div style={{ fontSize: '18px', fontWeight: 800, color: previewVarAmt > 0 ? '#DC2626' : '#16A34A', marginTop: '3px' }}>
                     ₹{previewActTotal.toLocaleString('en-IN')}
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8' }}>{newItem.actualQty || 0} {newItem.unit} @ ₹{newItem.actualRate || newItem.estRate || 0}</div>
+                  <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>
+                    {newItem.actual_qty || 0} {newItem.unit} @ ₹{newItem.unit_rate || 0}
+                  </div>
                 </div>
               </div>
 
+              {/* Variance Status Indicator */}
               <div style={{
-                padding: '12px 16px',
-                borderRadius: '12px',
-                background: previewVarAmt > 0 ? 'rgba(254, 242, 242, 0.85)' : 'rgba(240, 253, 244, 0.85)',
-                border: previewVarAmt > 0 ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(34, 197, 94, 0.3)',
+                padding: '14px 16px',
+                borderRadius: '14px',
+                background: previewVarAmt > 0 ? '#FEF2F2' : '#F0FDF4',
+                border: previewVarAmt > 0 ? '1px solid #FECACA' : '1px solid #BBF7D0',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between'
               }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: previewVarAmt > 0 ? '#B91C1C' : '#15803D' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 700, color: previewVarAmt > 0 ? '#B91C1C' : '#15803D' }}>
                   {previewVarAmt > 0 ? '⚠️ Budget Cost Overrun' : '✓ Budget Under Control'}
                 </span>
-                <span style={{ fontSize: '13px', fontWeight: 800, color: previewVarAmt > 0 ? '#B91C1C' : '#15803D' }}>
+                <span style={{ fontSize: '14px', fontWeight: 900, color: previewVarAmt > 0 ? '#B91C1C' : '#15803D' }}>
                   {previewVarAmt > 0 ? '+' : ''}₹{previewVarAmt.toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {/* Action Buttons Inside the Card at Bottom */}
+            <div style={{ 
+              display: 'flex', 
+              gap: '12px', 
+              paddingTop: '18px', 
+              borderTop: '1px solid rgba(226, 232, 240, 0.8)',
+              marginTop: 'auto' 
+            }}>
+              <button 
+                type="button" 
+                onClick={() => setShowAdd(false)}
+                className="glass-pill"
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '9999px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#475569',
+                  background: '#FFFFFF',
+                  border: '1px solid #CBD5E1',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
               <button 
                 type="submit" 
                 style={{
-                  width: '100%',
-                  padding: '14px 24px',
-                  borderRadius: '14px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #1E3A8A, #2563EB)',
-                  color: '#ffffff',
-                  fontSize: '13.5px',
+                  flex: 1,
+                  padding: '13px 26px',
+                  borderRadius: '9999px',
+                  fontSize: '13px',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '10px',
-                  boxShadow: '0 8px 20px rgba(37, 99, 235, 0.28)'
+                  gap: '8px',
+                  background: '#0F172A',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
                 }}
               >
                 <Plus size={16} />
                 <span>Save & Publish BOQ Takeoff Item</span>
-              </button>
-
-              <button 
-                type="button" 
-                onClick={() => setShowAdd(false)}
-                className="btn-cancel"
-                style={{
-                  width: '100%',
-                  padding: '11px 24px',
-                  borderRadius: '12px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#64748B',
-                  background: 'rgba(255, 255, 255, 0.6)',
-                  border: '1px solid rgba(203, 213, 225, 0.8)',
-                  cursor: 'pointer'
-                }}
-              >
-                Cancel & Return
               </button>
             </div>
           </div>
@@ -599,22 +697,36 @@ export default function BoqEstimatesView() {
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select 
             className="select-filter-dubai"
-            value={selectedSite}
-            onChange={e => setSelectedSite(e.target.value)}
+            value={selectedProject}
+            onChange={e => setSelectedProject(e.target.value)}
+            style={{
+              padding: '9px 14px',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              background: '#FFFFFF',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              color: '#0F172A',
+              outline: 'none'
+            }}
           >
-            <option value="ALL_SITES">All Active Sites</option>
-            <option value="Skyline Commercial Hub">Skyline Commercial Hub</option>
-            <option value="Grand Horizon Enclave">Grand Horizon Enclave</option>
-            <option value="Mahakal Metro Package">Mahakal Metro Package</option>
+            <option value="ALL_SITES">All Active Sites ({projects.length})</option>
+            {projects.map(p => (
+              <option key={p.id} value={String(p.id)}>{p.project_name}</option>
+            ))}
           </select>
+
           <button 
             className="glass-pill" 
             onClick={exportCSV}
             style={{ 
-              padding: '8px 14px', 
+              padding: '9px 16px', 
               fontSize: '12px', 
               fontWeight: 700, 
               color: '#0F172A',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '12px',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -624,14 +736,18 @@ export default function BoqEstimatesView() {
             <Download size={14} />
             <span>Export CSV</span>
           </button>
+
           <button 
             className="glass-pill" 
             onClick={() => window.print()}
             style={{ 
-              padding: '8px 14px', 
+              padding: '9px 16px', 
               fontSize: '12px', 
               fontWeight: 700, 
               color: '#0F172A',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '12px',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -641,36 +757,115 @@ export default function BoqEstimatesView() {
             <Printer size={14} />
             <span>Print BOQ</span>
           </button>
-          <button className="btn-dubai-gold" onClick={() => setShowAdd(true)}>
+
+          <button 
+            type="button"
+            onClick={loadData}
+            className="glass-pill"
+            style={{
+              padding: '9px 14px',
+              borderRadius: '12px',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              cursor: 'pointer'
+            }}
+            title="Refresh from MySQL"
+          >
+            <RefreshCw size={14} color="#64748B" />
+          </button>
+
+          <button 
+            className="btn-dubai-gold" 
+            onClick={() => setShowAdd(true)}
+            style={{
+              padding: '10px 20px',
+              borderRadius: '12px',
+              background: '#0F172A',
+              color: '#FFFFFF',
+              fontWeight: 800,
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: 'pointer',
+              border: 'none',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+            }}
+          >
             <Plus size={16} />
             <span>Add BOQ Item</span>
           </button>
         </div>
       </div>
 
-      {/* Financial KPIs */}
-      <div className="financial-kpi-grid">
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Estimated Baseline Budget</span><span className="fin-icon-pill icon-gold"><Calculator size={18} /></span></div>
-          <div className="fin-val">₹{(totalEst / 10000000).toFixed(2)} Cr</div>
-          <div className="fin-sub">Tender quotation & engineering estimate</div>
+      {successMsg && (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(220, 252, 231, 0.95), rgba(240, 253, 244, 0.95))',
+          border: '1px solid rgba(34, 197, 94, 0.3)',
+          borderRadius: '16px',
+          padding: '12px 18px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          color: '#15803D',
+          fontWeight: 700,
+          fontSize: '13px',
+          boxShadow: '0 4px 14px rgba(34, 197, 94, 0.12)',
+          marginBottom: '18px'
+        }}>
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Actual Incurred To Date</span><span className="fin-icon-pill icon-amber"><IndianRupee size={18} /></span></div>
-          <div className="fin-val text-amber">₹{(totalActual / 10000000).toFixed(2)} Cr</div>
-          <div className="fin-sub">Recorded consumption & delivery invoices</div>
+      )}
+
+      {/* Financial KPIs - Live Estimated Budget Calculation */}
+      <div className="financial-kpi-grid" style={{ marginBottom: '24px' }}>
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '20px' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>Estimated Baseline Budget</span>
+            <span className="fin-icon-pill icon-gold" style={{ background: '#FEF3C7', padding: '8px', borderRadius: '10px', color: '#D97706' }}><Calculator size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '10px' }}>
+            {totalEst >= 10000000 
+              ? `₹${(totalEst / 10000000).toFixed(2)} Cr` 
+              : `₹${(totalEst / 100000).toFixed(2)} L`}
+          </div>
+          <div className="fin-sub" style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>Tender quotation & engineering estimate</div>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Cost Variance</span><span className="fin-icon-pill icon-rose"><AlertTriangle size={18} /></span></div>
-          <div className="fin-val" style={{ color: varianceAmt > 0 ? '#EF4444' : '#10B981' }}>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '20px' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>Actual Incurred To Date</span>
+            <span className="fin-icon-pill icon-amber" style={{ background: '#EFF6FF', padding: '8px', borderRadius: '10px', color: '#2563EB' }}><IndianRupee size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#2563EB', marginTop: '10px' }}>
+            {totalActual >= 10000000 
+              ? `₹${(totalActual / 10000000).toFixed(2)} Cr` 
+              : `₹${(totalActual / 100000).toFixed(2)} L`}
+          </div>
+          <div className="fin-sub" style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>Recorded consumption & spot site invoices</div>
+        </div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '20px' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>Cost Variance</span>
+            <span className="fin-icon-pill icon-rose" style={{ background: varianceAmt > 0 ? '#FEE2E2' : '#DCFCE7', padding: '8px', borderRadius: '10px', color: varianceAmt > 0 ? '#EF4444' : '#15803D' }}><AlertTriangle size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: varianceAmt > 0 ? '#EF4444' : '#10B981', marginTop: '10px' }}>
             {varianceAmt > 0 ? '+' : ''}₹{(varianceAmt / 100000).toFixed(2)} L
           </div>
-          <div className="fin-sub">{variancePct}% net deviation from budget</div>
+          <div className="fin-sub" style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>{variancePct}% net deviation from budget</div>
         </div>
-        <div className="dubai-card fin-stat-card">
-          <div className="fin-card-top"><span className="fin-label">Estimation Accuracy</span><span className="fin-icon-pill icon-green"><CheckCircle2 size={18} /></span></div>
-          <div className="fin-val text-green">{(100 - Math.abs(parseFloat(variancePct))).toFixed(1)}%</div>
-          <div className="fin-sub">Quantity takeoff precision index</div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '20px' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>Estimation Accuracy</span>
+            <span className="fin-icon-pill icon-green" style={{ background: '#ECFDF5', padding: '8px', borderRadius: '10px', color: '#059669' }}><CheckCircle2 size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '10px' }}>
+            {(100 - Math.min(100, Math.abs(parseFloat(variancePct)))).toFixed(1)}%
+          </div>
+          <div className="fin-sub" style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>Quantity takeoff precision index</div>
         </div>
       </div>
 
@@ -683,11 +878,12 @@ export default function BoqEstimatesView() {
               onClick={() => setSelectedCategory(cat)}
               className={`glass-pill ${selectedCategory === cat ? 'active' : ''}`}
               style={{
-                padding: '6px 14px',
+                padding: '7px 16px',
                 fontSize: '11.5px',
                 fontWeight: 700,
-                border: selectedCategory === cat ? '1px solid #0F172A' : '1px solid rgba(255, 255, 255, 0.75)',
-                background: selectedCategory === cat ? '#0F172A' : 'rgba(255, 255, 255, 0.65)',
+                borderRadius: '10px',
+                border: selectedCategory === cat ? '1px solid #0F172A' : '1px solid #CBD5E1',
+                background: selectedCategory === cat ? '#0F172A' : '#FFFFFF',
                 color: selectedCategory === cat ? '#ffffff' : '#64748B',
                 boxShadow: selectedCategory === cat ? '0 4px 14px rgba(15, 23, 42, 0.25)' : 'none',
                 cursor: 'pointer',
@@ -703,11 +899,11 @@ export default function BoqEstimatesView() {
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          background: 'rgba(255, 255, 255, 0.8)',
-          border: '1px solid rgba(203, 213, 225, 0.8)',
+          background: '#FFFFFF',
+          border: '1px solid #CBD5E1',
           borderRadius: '12px',
-          padding: '6px 12px',
-          minWidth: '240px'
+          padding: '8px 14px',
+          minWidth: '260px'
         }}>
           <Search size={14} color="#94A3B8" />
           <input 
@@ -719,7 +915,7 @@ export default function BoqEstimatesView() {
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              fontSize: '12px',
+              fontSize: '12.5px',
               width: '100%',
               color: '#0F172A'
             }}
@@ -727,15 +923,17 @@ export default function BoqEstimatesView() {
         </div>
       </div>
 
-      {/* BOQ Items Table */}
-      <div className="dubai-card clear-table-card">
-        <div className="table-header-bar">
-          <div className="table-title-group">
-            <Calculator size={18} className="gold-text" />
-            <h3>BOQ Itemized Variance Matrix ({selectedSite === 'ALL_SITES' ? 'All Active Sites' : selectedSite})</h3>
+      {/* BOQ Items Table Connected to Live MySQL */}
+      <div className="dubai-card clear-table-card" style={{ background: '#FFFFFF', borderRadius: '18px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
+        <div className="table-header-bar" style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Calculator size={18} color="#2563EB" />
+            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+              BOQ Itemized Variance Matrix ({selectedProject === 'ALL_SITES' ? 'All Active Sites' : (projects.find(p => String(p.id) === String(selectedProject))?.project_name || 'Selected Site')})
+            </h3>
           </div>
           <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
-            Showing {filteredItems.length} line item{filteredItems.length !== 1 ? 's' : ''}
+            Showing {filteredItems.length} line item{filteredItems.length !== 1 ? 's' : ''} from MySQL
           </span>
         </div>
 
@@ -744,143 +942,201 @@ export default function BoqEstimatesView() {
             <thead>
               <tr>
                 <th>Item Code & Description</th>
+                <th>Project Site</th>
                 <th>Category</th>
                 <th>Unit</th>
                 <th>Est. Qty</th>
                 <th>Actual Qty</th>
-                <th>Est. Rate</th>
-                <th>Actual Rate</th>
+                <th>Unit Rate</th>
                 <th>Estimated Total</th>
                 <th>Actual Incurred</th>
-                <th>Variance %</th>
-                <th>Quick Update</th>
+                <th>Status & Variance</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredItems.map(b => {
-                const estTotal = b.estQty * b.estRate;
-                const isEditing = editingItemId === b.id;
-                const actualQtyToUse = isEditing ? (parseFloat(editValues.actualQty) || 0) : b.actualQty;
-                const actualRateToUse = isEditing ? (parseFloat(editValues.actualRate) || 0) : b.actualRate;
-                const actualTotal = actualQtyToUse * actualRateToUse;
-                const variance = estTotal > 0 ? (((actualTotal - estTotal) / estTotal) * 100).toFixed(1) : 0;
-                const isOver = parseFloat(variance) > 0;
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan="11" style={{ textAlign: 'center', padding: '36px', color: '#64748B', fontSize: '13px' }}>
+                    No BOQ line items match the selected filter. Click <b>"+ Add BOQ Item"</b> to create one.
+                  </td>
+                </tr>
+              ) : (
+                filteredItems.map(b => {
+                  const estQty = parseFloat(b.estimated_qty) || 0;
+                  const actQty = parseFloat(b.actual_qty) || 0;
+                  const uRate = parseFloat(b.unit_rate) || 0;
+                  const estTotal = parseFloat(b.total_estimated) || (estQty * uRate);
+                  const isEditing = editingItemId === b.id;
+                  
+                  const actualQtyToUse = isEditing ? (parseFloat(editValues.actualQty) || 0) : actQty;
+                  const unitRateToUse = isEditing ? (parseFloat(editValues.unitRate) || 0) : uRate;
+                  const actualTotal = actualQtyToUse * unitRateToUse;
+                  
+                  const variance = estTotal > 0 ? (((actualTotal - estTotal) / estTotal) * 100).toFixed(1) : '0.0';
+                  const isOver = parseFloat(variance) > 0;
 
-                return (
-                  <tr key={b.id}>
-                    <td>
-                      <div className="table-cell-title">{b.item}</div>
-                      <div className="table-cell-sub">{b.id} • {b.site}</div>
-                    </td>
-                    <td>
-                      <span className="trade-pill" style={{ fontSize: '11px', fontWeight: 600 }}>
-                        {b.category}
-                      </span>
-                    </td>
-                    <td><b>{b.unit}</b></td>
-                    <td><b>{b.estQty.toLocaleString('en-IN')}</b></td>
-                    <td>
-                      {isEditing ? (
-                        <input 
-                          type="number" 
-                          value={editValues.actualQty} 
-                          onChange={e => setEditValues({ ...editValues, actualQty: e.target.value })}
-                          style={{
-                            width: '80px',
-                            padding: '4px 6px',
-                            borderRadius: '6px',
-                            border: '1px solid #2563EB',
-                            fontSize: '12px',
-                            fontWeight: 700
-                          }}
-                        />
-                      ) : (
-                        <b style={{ color: '#0F172A' }}>{b.actualQty.toLocaleString('en-IN')}</b>
-                      )}
-                    </td>
-                    <td>₹{b.estRate.toLocaleString('en-IN')}</td>
-                    <td>
-                      {isEditing ? (
-                        <input 
-                          type="number" 
-                          value={editValues.actualRate} 
-                          onChange={e => setEditValues({ ...editValues, actualRate: e.target.value })}
-                          style={{
-                            width: '80px',
-                            padding: '4px 6px',
-                            borderRadius: '6px',
-                            border: '1px solid #2563EB',
-                            fontSize: '12px',
-                            fontWeight: 700
-                          }}
-                        />
-                      ) : (
-                        <span>₹{b.actualRate.toLocaleString('en-IN')}</span>
-                      )}
-                    </td>
-                    <td>₹{(estTotal / 100000).toFixed(2)} L</td>
-                    <td><b>₹{(actualTotal / 100000).toFixed(2)} L</b></td>
-                    <td>
-                      <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`}>
-                        {isOver ? `+${variance}%` : `${variance}%`}
-                      </span>
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                          <button 
-                            onClick={() => handleSaveEdit(b.id)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              background: '#10B981',
-                              color: '#fff',
-                              cursor: 'pointer'
-                            }}
-                            title="Save Changes"
-                          >
-                            <Check size={13} />
-                          </button>
-                          <button 
-                            onClick={() => setEditingItemId(null)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              background: '#EF4444',
-                              color: '#fff',
-                              cursor: 'pointer'
-                            }}
-                            title="Cancel"
-                          >
-                            <X size={13} />
-                          </button>
+                  return (
+                    <tr key={b.id}>
+                      <td>
+                        <div className="table-cell-title" style={{ fontWeight: 700, color: '#0F172A', fontSize: '13px' }}>
+                          {b.description}
                         </div>
-                      ) : (
-                        <button 
-                          onClick={() => handleStartEdit(b)}
-                          className="glass-pill"
-                          style={{
-                            padding: '4px 10px',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            color: '#2563EB',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            cursor: 'pointer'
-                          }}
-                          title="Quick update actual consumption"
-                        >
-                          <Edit2 size={12} />
-                          <span>Update</span>
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+                        <div className="table-cell-sub" style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                          <span style={{ fontWeight: 700, color: '#2563EB' }}>{b.item_code || `#BOQ-${b.id}`}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
+                          {b.project_name || 'Active Site'}
+                        </div>
+                      </td>
+                      <td>
+                        <span className="glass-pill" style={{ fontSize: '11px', fontWeight: 700, color: '#475569', background: '#F1F5F9', border: '1px solid #E2E8F0', padding: '3px 10px' }}>
+                          {b.category || 'General'}
+                        </span>
+                      </td>
+                      <td><b>{b.unit}</b></td>
+                      <td><b>{estQty.toLocaleString('en-IN')}</b></td>
+                      <td>
+                        {isEditing ? (
+                          <input 
+                            type="number" 
+                            step="any"
+                            value={editValues.actualQty} 
+                            onChange={e => setEditValues({ ...editValues, actualQty: e.target.value })}
+                            style={{
+                              width: '85px',
+                              padding: '5px 8px',
+                              borderRadius: '8px',
+                              border: '1.5px solid #2563EB',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              outline: 'none'
+                            }}
+                          />
+                        ) : (
+                          <b style={{ color: '#0F172A' }}>{actQty.toLocaleString('en-IN')}</b>
+                        )}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <input 
+                            type="number" 
+                            step="any"
+                            value={editValues.unitRate} 
+                            onChange={e => setEditValues({ ...editValues, unitRate: e.target.value })}
+                            style={{
+                              width: '85px',
+                              padding: '5px 8px',
+                              borderRadius: '8px',
+                              border: '1.5px solid #2563EB',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              outline: 'none'
+                            }}
+                          />
+                        ) : (
+                          <span>₹{uRate.toLocaleString('en-IN')}</span>
+                        )}
+                      </td>
+                      <td>₹{(estTotal / 100000).toFixed(2)} L</td>
+                      <td><b>₹{(actualTotal / 100000).toFixed(2)} L</b></td>
+                      <td>
+                        <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`} style={{
+                          padding: '3px 8px',
+                          borderRadius: '8px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          background: isOver ? '#FEF2F2' : '#ECFDF5',
+                          color: isOver ? '#DC2626' : '#15803D',
+                          border: isOver ? '1px solid #FECACA' : '1px solid #A7F3D0'
+                        }}>
+                          {isOver ? `+${variance}%` : `${variance}%`} ({b.status || 'ON_TRACK'})
+                        </span>
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button 
+                              type="button"
+                              onClick={() => handleSaveEdit(b)}
+                              style={{
+                                padding: '5px 8px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: '#10B981',
+                                color: '#fff',
+                                cursor: 'pointer'
+                              }}
+                              title="Save Changes to MySQL"
+                            >
+                              <Check size={14} />
+                            </button>
+                            <button 
+                              type="button"
+                              onClick={() => setEditingItemId(null)}
+                              style={{
+                                padding: '5px 8px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: '#EF4444',
+                                color: '#fff',
+                                cursor: 'pointer'
+                              }}
+                              title="Cancel"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button 
+                              type="button"
+                              onClick={() => handleStartEdit(b)}
+                              className="glass-pill"
+                              style={{
+                                padding: '5px 10px',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                color: '#2563EB',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                cursor: 'pointer',
+                                background: '#EFF6FF',
+                                border: '1px solid #BFDBFE'
+                              }}
+                              title="Quick update actual consumption"
+                            >
+                              <Edit2 size={12} />
+                              <span>Update</span>
+                            </button>
+
+                            <button 
+                              type="button"
+                              onClick={() => handleDelete(b.id, b.item_code)}
+                              style={{
+                                padding: '5px 8px',
+                                borderRadius: '8px',
+                                border: '1px solid #FEE2E2',
+                                background: '#FEF2F2',
+                                color: '#EF4444',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center'
+                              }}
+                              title="Delete BOQ line item"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

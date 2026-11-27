@@ -11,10 +11,10 @@ export const DEMO_USERS = [
     id: 1,
     name: 'Mohit Patidar',
     email: 'admin@sitepilot.in',
-    password: 'Admin#2026',
+    password: 'Codervu',
     role: 'SUPER_ADMIN',
     roleTitle: 'Super Admin / Director',
-    roleBadge: '👑 Super Admin',
+    roleBadge: 'Super Admin',
     site: 'All Sites (Headquarters)',
     avatar: 'MP',
     phone: '+91 98260 11223',
@@ -22,7 +22,7 @@ export const DEMO_USERS = [
     empId: 'SP-EXEC-001',
     status: 'ACTIVE',
     customPermissions: [
-      'overview', 'projects', 'accounts', 'labour', 'materials', 'reports', 
+      'overview', 'projects', 'accounts', 'staff_payroll', 'labour', 'materials', 'reports', 
       'equipment', 'purchase_orders', 'vendors', 'tasks_gantt', 'boq_estimates', 
       'approvals', 'documents', 'cashbook', 'safety_quality', 'customer_portal', 
       'notifications', 'audit_backup', 'settings'
@@ -32,7 +32,7 @@ export const DEMO_USERS = [
     id: 2,
     name: 'Er. Rajesh Verma',
     email: 'pm@sitepilot.in',
-    password: 'Manager#2026',
+    password: 'Codervu',
     role: 'MANAGER',
     roleTitle: 'Project Manager (PM)',
     roleBadge: '🏗️ Project Manager',
@@ -43,7 +43,7 @@ export const DEMO_USERS = [
     empId: 'SP-ENG-014',
     status: 'ACTIVE',
     customPermissions: [
-      'overview', 'projects', 'tasks_gantt', 'materials', 'equipment', 
+      'overview', 'projects', 'staff_payroll', 'tasks_gantt', 'materials', 'equipment', 
       'reports', 'purchase_orders', 'boq_estimates', 'approvals', 
       'documents', 'safety_quality', 'notifications', 'settings'
     ]
@@ -52,7 +52,7 @@ export const DEMO_USERS = [
     id: 3,
     name: 'Suresh Patel',
     email: 'supervisor@sitepilot.in',
-    password: 'Site#2026',
+    password: 'Codervu',
     role: 'SUPERVISOR',
     roleTitle: 'Site Supervisor / Incharge',
     roleBadge: '👷 Site Supervisor',
@@ -63,7 +63,7 @@ export const DEMO_USERS = [
     empId: 'SP-SITE-042',
     status: 'ACTIVE',
     customPermissions: [
-      'overview', 'labour', 'reports', 'materials', 'equipment', 
+      'overview', 'staff_payroll', 'labour', 'reports', 'materials', 'equipment', 
       'safety_quality', 'documents', 'notifications', 'settings'
     ]
   },
@@ -71,7 +71,7 @@ export const DEMO_USERS = [
     id: 4,
     name: 'Vikas Gupta',
     email: 'accounts@sitepilot.in',
-    password: 'Accounts#2026',
+    password: 'Codervu',
     role: 'ACCOUNTANT',
     roleTitle: 'Accounts & Billing Officer',
     roleBadge: '💼 Accounts & Billing',
@@ -82,7 +82,7 @@ export const DEMO_USERS = [
     empId: 'SP-FIN-009',
     status: 'ACTIVE',
     customPermissions: [
-      'overview', 'accounts', 'purchase_orders', 'vendors', 'approvals', 
+      'overview', 'accounts', 'staff_payroll', 'purchase_orders', 'vendors', 'approvals', 
       'cashbook', 'boq_estimates', 'documents', 'notifications', 'settings'
     ]
   },
@@ -90,7 +90,7 @@ export const DEMO_USERS = [
     id: 5,
     name: 'Dinesh Kushwah',
     email: 'store@sitepilot.in',
-    password: 'Store#2026',
+    password: 'Codervu',
     role: 'STOREKEEPER',
     roleTitle: 'Store & Material Incharge',
     roleBadge: '📦 Store Incharge',
@@ -109,7 +109,7 @@ export const DEMO_USERS = [
     id: 6,
     name: 'Ananya Singhania',
     email: 'client@sitepilot.in',
-    password: 'Client#2026',
+    password: 'Codervu',
     role: 'CLIENT',
     roleTitle: 'Investor / Client Representative',
     roleBadge: '🏛️ Client Portal',
@@ -127,7 +127,7 @@ export const DEMO_USERS = [
     id: 7,
     name: 'Devendra Yadav',
     email: 'contractor@sitepilot.in',
-    password: 'Site#2026',
+    password: 'Codervu',
     role: 'CONTRACTOR',
     roleTitle: 'Subcontractor / Labour Contractor',
     roleBadge: '🔨 Subcontractor',
@@ -148,7 +148,7 @@ export const ROLE_PERMISSIONS = {
     title: 'Super Admin / Director',
     desc: 'Complete portfolio oversight, billing approvals, financial P&L, system audit logs, and global user management.',
     allowedTabs: [
-      'overview', 'projects', 'daily_activity', 'accounts', 'labour', 'materials', 'reports', 
+      'overview', 'projects', 'daily_activity', 'accounts', 'staff_payroll', 'labour', 'materials', 'reports', 
       'equipment', 'purchase_orders', 'vendors', 'tasks_gantt', 'boq_estimates', 
       'approvals', 'documents', 'cashbook', 'safety_quality', 'customer_portal', 
       'notifications', 'audit_backup', 'settings'
@@ -163,7 +163,7 @@ export const ROLE_PERMISSIONS = {
     title: 'Project Manager (PM)',
     desc: 'Site scheduling, Gantt milestones, material requisitions, contractor bills submission & daily progress.',
     allowedTabs: [
-      'overview', 'projects', 'daily_activity', 'tasks_gantt', 'materials', 'equipment', 
+      'overview', 'projects', 'staff_payroll', 'daily_activity', 'tasks_gantt', 'materials', 'equipment', 
       'reports', 'purchase_orders', 'boq_estimates', 'approvals', 
       'documents', 'safety_quality', 'notifications', 'settings'
     ],
@@ -177,7 +177,7 @@ export const ROLE_PERMISSIONS = {
     title: 'Site Supervisor / Incharge',
     desc: 'Worker attendance rolls, material inward deliveries, daily DPR logs, equipment hours & site safety checklists.',
     allowedTabs: [
-      'overview', 'daily_activity', 'labour', 'reports', 'materials', 'equipment', 
+      'overview', 'staff_payroll', 'daily_activity', 'labour', 'reports', 'materials', 'equipment', 
       'safety_quality', 'documents', 'notifications', 'settings'
     ],
     canApproveExpenses: false,
@@ -190,7 +190,7 @@ export const ROLE_PERMISSIONS = {
     title: 'Accounts & Billing Officer',
     desc: 'GST tax invoices, contractor voucher payouts, cash book floats, vendor ledger reconciliation & RA bills.',
     allowedTabs: [
-      'overview', 'accounts', 'purchase_orders', 'vendors', 'approvals', 
+      'overview', 'accounts', 'staff_payroll', 'purchase_orders', 'vendors', 'approvals', 
       'cashbook', 'boq_estimates', 'documents', 'notifications', 'settings'
     ],
     canApproveExpenses: true,
@@ -242,7 +242,15 @@ export const authService = {
   getCurrentUser: () => {
     try {
       const stored = localStorage.getItem(CURRENT_USER_KEY);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        // Force refresh permissions for Super Admin
+        if (parsed.role === 'SUPER_ADMIN') {
+          parsed.customPermissions = DEMO_USERS[0].customPermissions;
+          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
     } catch {}
     // Default logged in as Super Admin
     return DEMO_USERS[0];
@@ -361,9 +369,8 @@ export const authService = {
     const userPass = (matched.password || 'SitePilot@2026').trim();
     const isPassValid = 
       cleanPassword === userPass || 
-      cleanPassword === 'SitePilot@2026' || 
-      cleanPassword === 'Site#2026' || 
-      cleanPassword === 'Admin#2026';
+      cleanPassword.toLowerCase() === 'codervu' || 
+      cleanPassword === 'Codervu';
 
     if (!isPassValid) {
       throw new Error('Incorrect password. Please enter the correct password.');

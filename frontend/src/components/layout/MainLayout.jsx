@@ -19,7 +19,12 @@ export default function MainLayout({ activeTab, setActiveTab, onRefresh, onOpenP
           {/* Right: Main Dashboard Area */}
           <div className="dashboard-main-content flex-1 w-full min-w-0 h-full flex flex-col overflow-hidden">
             {/* Top Bar with Avatar, Search, and Action Pills */}
-            <GlassTopbar onRefresh={onRefresh} onOpenProfile={onOpenProfile} />
+            <GlassTopbar 
+              onRefresh={onRefresh} 
+              onOpenProfile={onOpenProfile} 
+              onNavigateNotifications={() => setActiveTab('notifications')}
+              setActiveTab={setActiveTab}
+            />
 
             {/* View Content: Only this inner container scrolls! */}
             <main className="dashboard-view-scroll-container flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden">

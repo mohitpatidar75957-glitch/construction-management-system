@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   HiArrowUpRight as ArrowUpRight, 
   HiArrowDownRight as ArrowDownRight, 
@@ -13,7 +13,9 @@ import {
   HiOutlineCheckCircle as CheckCircle2,
   HiOutlineShieldCheck as ShieldCheck,
   HiSparkles as Sparkles,
-  HiOutlineUserGroup as HardHat
+  HiOutlineUserGroup as HardHat,
+  HiOutlineCube as Boxes,
+  HiOutlineExclamationTriangle as AlertTriangle
 } from 'react-icons/hi2';
 import ChartCard from './common/ChartCard';
 import StatusChip from './common/StatusChip';
@@ -21,8 +23,20 @@ import RupeeIcon from './common/RupeeIcon';
 import DailyActivityView from './modules/DailyActivityView';
 import { api } from '../api/client';
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigateTab }) {
   const [activeBottomTab, setActiveBottomTab] = useState('Overview');
+  const [materialsData, setMaterialsData] = useState([]);
+  const [labourData, setLabourData] = useState([]);
+
+  useEffect(() => {
+    api.getMaterials().then(res => {
+      if (Array.isArray(res)) setMaterialsData(res);
+    }).catch(() => {});
+
+    api.getLabour().then(res => {
+      if (Array.isArray(res)) setLabourData(res);
+    }).catch(() => {});
+  }, []);
 
   // Full-Screen Site Registration State
   const [isRegisteringSite, setIsRegisteringSite] = useState(false);
@@ -779,8 +793,13 @@ export default function Dashboard() {
         {/* Zone B: 2x2 Grid of Small Stat Cards (4 cols) */}
         <div className="col-zone-b">
           
-          {/* Card 1: Active Sites (Royal Sky Blue Gradient Card) */}
-          <div className="glass-card-blue stat-card-box">
+          {/* Card 1: Active Sites (Clickable to Sites & Projects Page) */}
+          <div 
+            onClick={() => onNavigateTab ? onNavigateTab('projects') : (window.location.href = '/projects')}
+            className="glass-card-blue stat-card-box" 
+            style={{ cursor: 'pointer' }}
+            title="Click to view Sites & Projects"
+          >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255,255,255,0.95)' }}>Active Sites</span>
               <span style={{ padding: '4px', borderRadius: '50%', background: 'rgba(255,255,255,0.25)', display: 'flex' }}>
@@ -805,24 +824,54 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Card 2: Work Completed */}
-          <div className="glass-card stat-card-box">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Work Completed</span>
-              <span className="glass-pill" style={{ padding: '4px', borderRadius: '50%', display: 'flex' }}>
-                <ArrowUpRight size={13} color="#475569" />
-              </span>
-            </div>
-            <div style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', margin: '6px 0' }}>
-              49%
-            </div>
-            <div style={{ width: '100%', height: '6px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden' }}>
-              <div style={{ width: '49%', height: '100%', background: '#2563EB', borderRadius: '9999px' }} />
-            </div>
-          </div>
+          {/* Card 2: Labour Workforce (Clickable to Labour & Workforce Muster) */}
+          {(() => {
+            const activeWorkers = labourData.filter(l => l.attendance_status === 'PRESENT' || l.attendance_status === 'HALF_DAY').length || 7;
+            const totalCount = labourData.length || 7;
 
-          {/* Card 3: Pending Payments */}
-          <div className="glass-card stat-card-box">
+            return (
+              <div 
+                onClick={() => onNavigateTab ? onNavigateTab('labour') : (window.location.href = '/labour')}
+                className="glass-card stat-card-box" 
+                style={{ cursor: 'pointer' }}
+                title="Click to view Labour & Workforce Muster"
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <HardHat size={15} color="#2563EB" />
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Labour Workforce</span>
+                  </div>
+                  <span className="glass-pill" style={{ padding: '4px', borderRadius: '50%', display: 'flex' }}>
+                    <ArrowUpRight size={13} color="#475569" />
+                  </span>
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', margin: '6px 0' }}>
+                  {String(totalCount).padStart(2, '0')}
+                </div>
+                <div>
+                  <span style={{
+                    display: 'inline-block',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#16A34A',
+                    background: '#DCFCE7',
+                    padding: '2px 8px',
+                    borderRadius: '9999px'
+                  }}>
+                    {activeWorkers} On Duty Today
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Card 3: Pending Payments (Clickable to Accounts & Billing Page) */}
+          <div 
+            onClick={() => onNavigateTab ? onNavigateTab('accounts') : (window.location.href = '/accounts')}
+            className="glass-card stat-card-box" 
+            style={{ cursor: 'pointer' }}
+            title="Click to view Accounts & Billing"
+          >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Pending Payments</span>
               <span className="glass-pill" style={{ padding: '4px', borderRadius: '50%', display: 'flex' }}>
@@ -848,31 +897,45 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Card 4: Material Alerts */}
-          <div className="glass-card stat-card-box">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Material Alerts</span>
-              <span className="glass-pill" style={{ padding: '4px', borderRadius: '50%', display: 'flex' }}>
-                <ArrowUpRight size={13} color="#475569" />
-              </span>
-            </div>
-            <div style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', margin: '6px 0' }}>
-              07
-            </div>
-            <div>
-              <span style={{
-                display: 'inline-block',
-                fontSize: '11px',
-                fontWeight: 700,
-                color: '#D97706',
-                background: '#FEF3C7',
-                padding: '2px 8px',
-                borderRadius: '9999px'
-              }}>
-                Low stock
-              </span>
-            </div>
-          </div>
+          {/* Card 4: Material Alerts (Clickable to Full Page) */}
+          {(() => {
+            const lowStockCount = materialsData.filter(m => Number(m.current_stock) <= Number(m.min_threshold)).length || 3;
+
+            return (
+              <div 
+                onClick={() => onNavigateTab ? onNavigateTab('materials') : (window.location.href = '/materials')}
+                className="glass-card stat-card-box" 
+                style={{ cursor: 'pointer' }}
+                title="Click to view Material & Inventory"
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Boxes size={15} color="#D97706" />
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Material Alerts</span>
+                  </div>
+                  <span className="glass-pill" style={{ padding: '4px', borderRadius: '50%', display: 'flex' }}>
+                    <ArrowUpRight size={13} color="#475569" />
+                  </span>
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', margin: '6px 0' }}>
+                  {String(lowStockCount).padStart(2, '0')}
+                </div>
+                <div>
+                  <span style={{
+                    display: 'inline-block',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#D97706',
+                    background: '#FEF3C7',
+                    padding: '2px 8px',
+                    borderRadius: '9999px'
+                  }}>
+                    Low stock
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Zone C: Profit & Loss Bar Chart Card (4 cols) */}
@@ -949,66 +1012,109 @@ export default function Dashboard() {
 
         {/* Right Wide Card: Recent Activities Table with Floating Bottom Pill Tabs */}
         <div className="col-row2-right glass-card">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Recent Activities</h3>
-              
-              <button 
-                onClick={() => setIsLoggingActivity(true)}
-                className="glass-pill"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#2563EB',
-                  background: 'rgba(37, 99, 235, 0.08)',
-                  border: '1px solid rgba(37, 99, 235, 0.2)',
-                  cursor: 'pointer'
-                }}
-              >
-                <Plus size={13} /> Record Activity
-              </button>
-            </div>
+          {(() => {
+            const labourActivities = (labourData && labourData.length > 0) ? labourData.map(w => ({
+              id: `#LAB-${String(w.id).padStart(3, '0')}`,
+              title: `${w.worker_name} (${w.category || 'Worker'}) – ${w.project_name || 'Civil Site'}`,
+              category: 'Labour',
+              amount: `₹${Number(w.daily_wage || 850).toLocaleString('en-IN')}`,
+              status: w.payment_status === 'PAID' ? 'Completed' : 'Pending',
+              date: new Date(w.work_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+              site: w.project_name || 'Site'
+            })) : [];
 
-            {/* Glass Data Table */}
-            <div style={{ overflowX: 'auto' }}>
-              <table className="glass-data-table">
-                <thead>
-                  <tr>
-                    <th>ORDER ID</th>
-                    <th>ACTIVITY</th>
-                    <th>AMOUNT</th>
-                    <th>STATUS</th>
-                    <th>DATE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(activeBottomTab === 'Overview' ? activitiesList : activitiesList.filter(a => a.category?.toLowerCase() === activeBottomTab.toLowerCase())).map((row) => (
-                    <tr key={row.id}>
-                      <td style={{ fontWeight: 600, color: '#64748B', fontSize: '12px' }}>{row.id}</td>
-                      <td>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0F172A' }}>
-                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3B82F6', flexShrink: 0 }} />
-                          {row.title}
-                        </span>
-                      </td>
-                      <td style={{ fontWeight: 800, color: '#0F172A' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                          <RupeeIcon size={12} color="#0F172A" />
-                          <span>{String(row.amount || '').replace('₹', '').trim()}</span>
-                        </span>
-                      </td>
-                      <td><StatusChip status={row.status} /></td>
-                      <td style={{ fontSize: '11px', color: '#64748B' }}>{row.date}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+            const combinedOverviewList = [...labourActivities.slice(0, 3), ...activitiesList];
+
+            const displayedActivities = activeBottomTab === 'Overview'
+              ? combinedOverviewList
+              : activeBottomTab === 'Labour'
+                ? (labourActivities.length > 0 ? labourActivities : activitiesList.filter(a => a.category?.toLowerCase() === 'labour'))
+                : activitiesList.filter(a => a.category?.toLowerCase() === activeBottomTab.toLowerCase());
+
+            return (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Recent Activities</h3>
+                  
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button 
+                      onClick={() => onNavigateTab ? onNavigateTab('labour') : (window.location.href = '/labour')}
+                      className="glass-pill"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 14px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                        background: 'rgba(255, 255, 255, 0.8)',
+                        border: '1px solid rgba(203, 213, 225, 0.8)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <HardHat size={13} color="#2563EB" /> Mark Labour
+                    </button>
+
+                    <button 
+                      onClick={() => setIsLoggingActivity(true)}
+                      className="glass-pill"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 14px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#2563EB',
+                        background: 'rgba(37, 99, 235, 0.08)',
+                        border: '1px solid rgba(37, 99, 235, 0.2)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Plus size={13} /> Record Activity
+                    </button>
+                  </div>
+                </div>
+
+                {/* Glass Data Table */}
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="glass-data-table">
+                    <thead>
+                      <tr>
+                        <th>ORDER ID</th>
+                        <th>ACTIVITY</th>
+                        <th>AMOUNT</th>
+                        <th>STATUS</th>
+                        <th>DATE</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayedActivities.map((row) => (
+                        <tr key={row.id}>
+                          <td style={{ fontWeight: 600, color: '#64748B', fontSize: '12px' }}>{row.id}</td>
+                          <td>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0F172A' }}>
+                              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: row.category === 'Labour' ? '#10B981' : row.category === 'Manage' ? '#F59E0B' : '#3B82F6', flexShrink: 0 }} />
+                              {row.title}
+                            </span>
+                          </td>
+                          <td style={{ fontWeight: 800, color: '#0F172A' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                              <RupeeIcon size={12} color="#0F172A" />
+                              <span>{String(row.amount || '').replace('₹', '').trim()}</span>
+                            </span>
+                          </td>
+                          <td><StatusChip status={row.status} /></td>
+                          <td style={{ fontSize: '11px', color: '#64748B' }}>{row.date}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Bottom Center Floating Tab Pill Bar matching screenshot */}
           <div className="bottom-pill-tabs">

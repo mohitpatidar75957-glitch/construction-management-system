@@ -56,6 +56,62 @@ export const DEFAULT_PROJECTS = [
     completion_date: '2026-11-30',
     status: 'IN_PROGRESS',
     progress_percent: 90
+  },
+  {
+    id: 5,
+    project_name: 'Palm Residency (Phase 1)',
+    project_code: 'PRJ-PALM-05',
+    site_location: 'Bicholi Mardana, Indore',
+    client_name: 'Palm Greens Real Estate',
+    contractor_name: 'Om Construction & Shuttering Gang',
+    budget: 182000000,
+    spent: 95000000,
+    start_date: '2025-02-15',
+    completion_date: '2027-08-30',
+    status: 'IN_PROGRESS',
+    progress_percent: 55
+  },
+  {
+    id: 6,
+    project_name: 'Skyline Tower (Tower B)',
+    project_code: 'PRJ-TWR-06',
+    site_location: 'Vijay Nagar, Indore',
+    client_name: 'Skyline Infra Corp',
+    contractor_name: 'Verma Shuttering Works',
+    budget: 215000000,
+    spent: 110000000,
+    start_date: '2025-03-01',
+    completion_date: '2027-12-15',
+    status: 'IN_PROGRESS',
+    progress_percent: 50
+  },
+  {
+    id: 7,
+    project_name: 'Green Avenue Luxury Villas',
+    project_code: 'PRJ-GRN-07',
+    site_location: 'Rau-Pithampur Road, Indore',
+    client_name: 'Avenue Housing Group',
+    contractor_name: 'Bhopal Manpower Agency',
+    budget: 133000000,
+    spent: 72000000,
+    start_date: '2025-04-10',
+    completion_date: '2027-06-30',
+    status: 'IN_PROGRESS',
+    progress_percent: 65
+  },
+  {
+    id: 8,
+    project_name: 'Marina Villas Waterfront',
+    project_code: 'PRJ-MAR-08',
+    site_location: 'Kolar Dam Road, Bhopal',
+    client_name: 'Marina Habitat Developers',
+    contractor_name: 'Malwa Infrastructure Ltd',
+    budget: 154000000,
+    spent: 81000000,
+    start_date: '2025-05-20',
+    completion_date: '2027-10-31',
+    status: 'IN_PROGRESS',
+    progress_percent: 40
   }
 ];
 
@@ -70,13 +126,22 @@ export const DEFAULT_MATERIALS = [
 ];
 
 export const DEFAULT_LABOUR = [
-  { id: 1, project_id: 1, worker_name: 'Rameshwar Patel', category: 'MASON', contractor_agency: 'Devendra Labour Supply', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PAID', project_name: 'Skyline Commercial Hub (Project A)' },
-  { id: 2, project_id: 1, worker_name: 'Santosh Kumar', category: 'BAR_BENDER', contractor_agency: 'Devendra Labour Supply', daily_wage: 800, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PENDING', project_name: 'Skyline Commercial Hub (Project A)' },
-  { id: 3, project_id: 1, worker_name: 'Dilip Yadav', category: 'CARPENTER', contractor_agency: 'Verma Shuttering Works', daily_wage: 780, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PAID', project_name: 'Skyline Commercial Hub (Project A)' },
-  { id: 4, project_id: 2, worker_name: 'Mukesh Bheel', category: 'GENERAL_LABOUR', contractor_agency: 'Bhopal Manpower Agency', daily_wage: 550, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PENDING', project_name: 'Grand Horizon Enclave (Project B)' },
-  { id: 5, project_id: 2, worker_name: 'Imran Khan', category: 'ELECTRICIAN', contractor_agency: 'Bright Electric Works', daily_wage: 900, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PAID', project_name: 'Grand Horizon Enclave (Project B)' },
-  { id: 6, project_id: 3, worker_name: 'Gopal Verma', category: 'BAR_BENDER', contractor_agency: 'Ujjain Civil Contractors', daily_wage: 820, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PENDING', project_name: 'Mahakal Metro Package (Project C)' },
-  { id: 7, project_id: 4, worker_name: 'Surendra Singh', category: 'MASON', contractor_agency: 'Dewas Labour Force', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-16', payment_status: 'PAID', project_name: 'Chamunda Industrial Park (Project D)' }
+  { id: 1, project_id: 1, worker_name: 'Rameshwar Patel', category: 'MASON', contractor_agency: 'Devendra Labour Supply', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826011234', aadhaar_no: '4589 1234 5678', address: 'Gram Palda, Indore, MP', project_name: 'Skyline Commercial Hub (Project A)' },
+  { id: 2, project_id: 1, worker_name: 'Santosh Kumar', category: 'BAR_BENDER', contractor_agency: 'Devendra Labour Supply', daily_wage: 800, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826022345', aadhaar_no: '7823 4567 8901', address: 'Musakhedi, Indore, MP', project_name: 'Skyline Commercial Hub (Project A)' },
+  { id: 3, project_id: 1, worker_name: 'Dilip Yadav', category: 'CARPENTER', contractor_agency: 'Verma Shuttering Works', daily_wage: 780, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826033456', aadhaar_no: '3456 7890 1234', address: 'Banganga, Indore, MP', project_name: 'Skyline Commercial Hub (Project A)' },
+  { id: 4, project_id: 2, worker_name: 'Mukesh Bheel', category: 'GENERAL_LABOUR', contractor_agency: 'Bhopal Manpower Agency', daily_wage: 550, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755044567', aadhaar_no: '5678 9012 3456', address: 'Berasia Road, Bhopal, MP', project_name: 'Grand Horizon Enclave (Project B)' },
+  { id: 5, project_id: 2, worker_name: 'Imran Khan', category: 'ELECTRICIAN', contractor_agency: 'Bright Electric Works', daily_wage: 900, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755055678', aadhaar_no: '8901 2345 6789', address: 'Karond, Bhopal, MP', project_name: 'Grand Horizon Enclave (Project B)' },
+  { id: 6, project_id: 3, worker_name: 'Gopal Verma', category: 'BAR_BENDER', contractor_agency: 'Ujjain Civil Contractors', daily_wage: 820, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9926066789', aadhaar_no: '2345 6789 0123', address: 'Nanakheda, Ujjain, MP', project_name: 'Mahakal Metro Package (Project C)' },
+  { id: 7, project_id: 4, worker_name: 'Surendra Singh', category: 'MASON', contractor_agency: 'Dewas Labour Force', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9827077890', aadhaar_no: '6789 0123 4567', address: 'Bhopal Bypass, Dewas, MP', project_name: 'Chamunda Industrial Park (Project D)' },
+  { id: 8, project_id: 5, worker_name: 'Kailash Chouhan', category: 'MASON', contractor_agency: 'Om Construction & Shuttering Gang', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826088901', aadhaar_no: '1234 5678 9012', address: 'Bicholi Mardana, Indore, MP', project_name: 'Palm Residency (Phase 1)' },
+  { id: 9, project_id: 5, worker_name: 'Mahesh Solanki', category: 'CARPENTER', contractor_agency: 'Om Construction & Shuttering Gang', daily_wage: 800, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826099012', aadhaar_no: '9012 3456 7890', address: 'Kanadia Road, Indore, MP', project_name: 'Palm Residency (Phase 1)' },
+  { id: 10, project_id: 5, worker_name: 'Dinesh Bairagi', category: 'GENERAL_LABOUR', contractor_agency: 'Om Construction & Shuttering Gang', daily_wage: 600, attendance_status: 'HALF_DAY', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826010123', aadhaar_no: '4321 8765 2109', address: 'Niranjanpur, Indore, MP', project_name: 'Palm Residency (Phase 1)' },
+  { id: 11, project_id: 6, worker_name: 'Vikram Rajput', category: 'BAR_BENDER', contractor_agency: 'Verma Shuttering Works', daily_wage: 880, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826011235', aadhaar_no: '8765 4321 0987', address: 'Vijay Nagar, Indore, MP', project_name: 'Skyline Tower (Tower B)' },
+  { id: 12, project_id: 6, worker_name: 'Raju Dhakad', category: 'GENERAL_LABOUR', contractor_agency: 'Verma Shuttering Works', daily_wage: 600, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9826012346', aadhaar_no: '3210 9876 5432', address: 'Sukhlia, Indore, MP', project_name: 'Skyline Tower (Tower B)' },
+  { id: 13, project_id: 7, worker_name: 'Suresh Malviya', category: 'ELECTRICIAN', contractor_agency: 'Bhopal Manpower Agency', daily_wage: 920, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755013457', aadhaar_no: '6543 2109 8765', address: 'Bawadiya Kalan, Bhopal, MP', project_name: 'Green Avenue Luxury Villas' },
+  { id: 14, project_id: 7, worker_name: 'Arjun Baghel', category: 'PLUMBER', contractor_agency: 'Bhopal Manpower Agency', daily_wage: 850, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755014568', aadhaar_no: '0987 6543 2109', address: 'Shahpura, Bhopal, MP', project_name: 'Green Avenue Luxury Villas' },
+  { id: 15, project_id: 8, worker_name: 'Prakash Mandloi', category: 'MASON', contractor_agency: 'Malwa Infrastructure Ltd', daily_wage: 860, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755015679', aadhaar_no: '5432 1098 7654', address: 'Kolar Road, Bhopal, MP', project_name: 'Marina Villas Waterfront' },
+  { id: 16, project_id: 8, worker_name: 'Sunil Sen', category: 'CARPENTER', contractor_agency: 'Malwa Infrastructure Ltd', daily_wage: 800, attendance_status: 'PRESENT', work_date: '2026-11-26', payment_status: 'PENDING', phone: '9755016780', aadhaar_no: '1098 7654 3210', address: 'Chuna Bhatti, Bhopal, MP', project_name: 'Marina Villas Waterfront' }
 ];
 
 export const DEFAULT_EQUIPMENT = [
@@ -752,6 +817,24 @@ export const api = {
     return { success: true };
   }),
 
+  consumeMaterial: (id, data) => safeFetch(`${API_BASE}/materials/${id}/consume`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => {
+    const list = getStored('sitepilot_materials', DEFAULT_MATERIALS);
+    const updated = list.map(m => {
+      if (String(m.id) === String(id)) {
+        const qty = Number(data.quantity) || 0;
+        const newStock = Math.max(0, (Number(m.current_stock) || 0) - qty);
+        return { ...m, current_stock: newStock };
+      }
+      return m;
+    });
+    setStored('sitepilot_materials', updated);
+    return { success: true };
+  }),
+
   // Labour
   getLabour: (projectId) => safeFetch(`${API_BASE}/labour${projectId ? `?projectId=${projectId}` : ''}`, {}, () => {
     const list = getStored('sitepilot_labour', DEFAULT_LABOUR);
@@ -799,6 +882,74 @@ export const api = {
     return { success: true };
   }),
 
+  updateLabourAttendance: (id, status) => safeFetch(`${API_BASE}/labour/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ attendance_status: status })
+  }, () => {
+    const list = getStored('sitepilot_labour', DEFAULT_LABOUR);
+    const updated = list.map(l => {
+      if (String(l.id) === String(id)) {
+        return { ...l, attendance_status: status };
+      }
+      return l;
+    });
+    setStored('sitepilot_labour', updated);
+    return { success: true };
+  }),
+
+  updateLabour: (id, data) => safeFetch(`${API_BASE}/labour/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => {
+    const list = getStored('sitepilot_labour', DEFAULT_LABOUR);
+    const updated = list.map(l => {
+      if (String(l.id) === String(id)) {
+        return { ...l, ...data };
+      }
+      return l;
+    });
+    setStored('sitepilot_labour', updated);
+    return { success: true };
+  }),
+
+  deleteLabour: (id) => safeFetch(`${API_BASE}/labour/${id}`, {
+    method: 'DELETE'
+  }, () => {
+    const list = getStored('sitepilot_labour', DEFAULT_LABOUR);
+    const updated = list.filter(l => String(l.id) !== String(id));
+    setStored('sitepilot_labour', updated);
+    return { success: true };
+  }),
+
+  // Labour Gang Register & Daily Muster (Group B Point 4)
+  getLabourGangs: (projectId = '') => safeFetch(`${API_BASE}/labour/gangs${projectId ? `?projectId=${projectId}` : ''}`, {}, () => ({
+    gangs: [],
+    stats: { total_gangs: 0, total_gang_strength: 0, total_masons: 0, total_helpers: 0, total_bar_benders: 0, total_carpenters: 0 },
+    todayMuster: []
+  })),
+
+  createLabourGang: (data) => safeFetch(`${API_BASE}/labour/gangs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Gang created locally' })),
+
+  recordGangDailyMuster: (data) => safeFetch(`${API_BASE}/labour/gangs/muster`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Muster recorded locally' })),
+
+  disburseGangMuster: (id) => safeFetch(`${API_BASE}/labour/gangs/muster/${id}/disburse`, {
+    method: 'POST'
+  }, () => ({ message: 'Disbursed locally' })),
+
+  deleteLabourGang: (id) => safeFetch(`${API_BASE}/labour/gangs/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
   // Equipment Fleet
   getEquipment: (projectId) => safeFetch(`${API_BASE}/equipment${projectId ? `?projectId=${projectId}` : ''}`, {}, () => {
     const list = getStored('sitepilot_equipment', DEFAULT_EQUIPMENT);
@@ -831,8 +982,150 @@ export const api = {
     return newEq;
   }),
 
+  // Diesel Issue & Hour Meter Tracker (Group B Point 6)
+  getDieselLogs: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/equipment/diesel${query ? `?${query}` : ''}`, {}, () => ({
+      logs: [],
+      stats: { total_slips: 0, total_diesel_litres: 0, total_fuel_cost: 0, total_hours_operated: 0, avg_economy_ltr_per_hr: 0 }
+    }));
+  },
+
+  createDieselLog: (data) => safeFetch(`${API_BASE}/equipment/diesel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Diesel issue slip recorded locally' })),
+
+  deleteDieselLog: (id) => safeFetch(`${API_BASE}/equipment/diesel/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
+  // Machinery Breakdown & Maintenance Logs (Group B Point 6)
+  getBreakdownLogs: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/equipment/breakdown${query ? `?${query}` : ''}`, {}, () => ({
+      breakdowns: [],
+      stats: { total_tickets: 0, active_under_repair: 0, resolved_operational: 0, total_downtime_hours: 0, total_repair_cost: 0 }
+    }));
+  },
+
+  createBreakdownLog: (data) => safeFetch(`${API_BASE}/equipment/breakdown`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Breakdown reported locally' })),
+
+  resolveBreakdownLog: (id, data) => safeFetch(`${API_BASE}/equipment/breakdown/${id}/resolve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Resolved locally' })),
+
+  deleteBreakdownLog: (id) => safeFetch(`${API_BASE}/equipment/breakdown/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
   // Accounts & Payments
   getAccounts: () => safeFetch(`${API_BASE}/accounts/overview`, {}, () => getStored('sitepilot_accounts', DEFAULT_ACCOUNTS)),
+
+  // Client Invoices & Tax Billing Engine (Group B Point 2)
+  getClientInvoices: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/accounts/invoices${query ? `?${query}` : ''}`, {}, () => ({
+      invoices: [],
+      stats: { total_invoices: 0, total_billed: 0, total_collected: 0, total_pending: 0, total_retention_held: 0, total_tds_deducted: 0, total_gst_liability: 0 }
+    }));
+  },
+
+  createClientInvoice: (data) => safeFetch(`${API_BASE}/accounts/invoices`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Client invoice recorded locally' })),
+
+  recordInvoicePayment: (id, data) => safeFetch(`${API_BASE}/accounts/invoices/${id}/payment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Payment recorded locally' })),
+
+  deleteClientInvoice: (id) => safeFetch(`${API_BASE}/accounts/invoices/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
+  // Retention Money & Security Deposits Register (Group B Point 3)
+  getRetentionDeposits: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/accounts/retention${query ? `?${query}` : ''}`, {}, () => ({
+      deposits: [],
+      stats: { total_records: 0, total_amount_held: 0, total_amount_released: 0, total_active_escrow: 0, client_retention_pending: 0, contractor_retention_held: 0, emd_bg_held: 0 }
+    }));
+  },
+
+  createRetentionDeposit: (data) => safeFetch(`${API_BASE}/accounts/retention`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Retention deposit registered locally' })),
+
+  releaseRetentionDeposit: (id, data) => safeFetch(`${API_BASE}/accounts/retention/${id}/release`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Retention release recorded locally' })),
+
+  deleteRetentionDeposit: (id) => safeFetch(`${API_BASE}/accounts/retention/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
+  // Subcontractor Measurement Book & RA Work Slips (Group B Point 5)
+  getSubcontractorMeasurements: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/accounts/measurements${query ? `?${query}` : ''}`, {}, () => ({
+      measurements: [],
+      stats: { total_sheets: 0, total_gross_measured: 0, total_net_payable: 0, total_settled: 0, pending_clearance: 0 }
+    }));
+  },
+
+  createSubcontractorMeasurement: (data) => safeFetch(`${API_BASE}/accounts/measurements`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ id: Date.now(), message: 'Measurement sheet certified locally' })),
+
+  settleSubcontractorMeasurement: (id, data) => safeFetch(`${API_BASE}/accounts/measurements/${id}/settle`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Measurement slip settled locally' })),
+
+  deleteSubcontractorMeasurement: (id) => safeFetch(`${API_BASE}/accounts/measurements/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Deleted locally' })),
+
+  // Petty Cash Imprest Register & Site Vouchers (Group B Point 7 / Master Plan Point 14)
+  getCashBookEntries: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return safeFetch(`${API_BASE}/accounts/cash-book${query ? `?${query}` : ''}`, {}, () => ({
+      entries: [],
+      stats: { total_inflow: 0, total_outflow: 0, net_balance: 0, voucher_count: 0, today_spend: 0 }
+    }));
+  },
+
+  createCashBookEntry: (data) => safeFetch(`${API_BASE}/accounts/cash-book`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Petty cash voucher created locally', id: Date.now() })),
+
+  verifyCashBookEntry: (id) => safeFetch(`${API_BASE}/accounts/cash-book/${id}/verify`, {
+    method: 'POST'
+  }, () => ({ message: 'Voucher verified locally' })),
+
+  deleteCashBookEntry: (id) => safeFetch(`${API_BASE}/accounts/cash-book/${id}`, {
+    method: 'DELETE'
+  }, () => ({ message: 'Cash book entry deleted locally' })),
 
   createTransaction: (data) => safeFetch(`${API_BASE}/accounts/transactions`, {
     method: 'POST',

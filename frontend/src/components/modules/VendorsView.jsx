@@ -336,12 +336,20 @@ export default function VendorsView() {
         {/* 2-Column Full Screen Form & Real-time Live Supplier Card */}
         <form onSubmit={handleSaveVendor} style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', 
+          gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', 
           gap: '24px', 
-          alignItems: 'start' 
+          alignItems: 'stretch',
+          width: '100%'
         }}>
           {/* Left Column: Form Controls */}
-          <div className="glass-card" style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div className="glass-card" style={{ 
+            padding: '28px 30px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            justifyContent: 'space-between', 
+            gap: '18px',
+            height: '100%' 
+          }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>FIRM / SUPPLIER TRADE NAME *</label>
@@ -521,9 +529,16 @@ export default function VendorsView() {
             </div>
           </div>
 
-          {/* Right Column: Live Supplier Card Preview & Aligned Action Buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Right Column: Live Supplier Card Preview & Unified Equal-Height Card with Buttons Inside */}
+          <div className="glass-card" style={{ 
+            padding: '28px 30px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            justifyContent: 'space-between', 
+            height: '100%',
+            gap: '20px'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Live Supplier Card Preview
@@ -546,33 +561,54 @@ export default function VendorsView() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '12px',
-                padding: '16px',
+                gap: '14px',
+                padding: '18px',
                 borderRadius: '16px',
                 background: 'rgba(255, 255, 255, 0.75)',
                 border: '1px solid rgba(226, 232, 240, 0.85)'
               }}>
                 <div>
                   <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Category</div>
-                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{vendorForm.category}</div>
+                  <div style={{ fontSize: '13px', color: '#0F172A', fontWeight: 700, marginTop: '3px' }}>{vendorForm.category}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Terms</div>
-                  <div style={{ fontSize: '12.5px', color: '#2563EB', fontWeight: 700, marginTop: '2px' }}>{vendorForm.payment_terms}</div>
+                  <div style={{ fontSize: '13px', color: '#2563EB', fontWeight: 700, marginTop: '3px' }}>{vendorForm.payment_terms}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Contact Person</div>
-                  <div style={{ fontSize: '12px', color: '#0F172A', fontWeight: 600, marginTop: '2px' }}>{vendorForm.contact_person || 'N/A'}</div>
+                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>{vendorForm.contact_person || 'N/A'}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Phone</div>
-                  <div style={{ fontSize: '12px', color: '#0F172A', fontWeight: 600, marginTop: '2px' }}>{vendorForm.contact || 'N/A'}</div>
+                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>{vendorForm.contact || 'N/A'}</div>
+                </div>
+              </div>
+
+              {/* Wholesale Rate Summary if entered */}
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.8)',
+                border: '1px solid rgba(226, 232, 240, 0.85)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}>
+                <div>
+                  <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Agreed Contract Price</div>
+                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 600, marginTop: '2px' }}>
+                    {vendorForm.rateItem || 'Wholesale Material Specification'}
+                  </div>
+                </div>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#16A34A' }}>
+                  ₹{vendorForm.ratePrice || '0'} <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>/ {vendorForm.rateUnit || 'Unit'}</span>
                 </div>
               </div>
 
               <div style={{
-                padding: '14px',
-                borderRadius: '12px',
+                padding: '14px 16px',
+                borderRadius: '14px',
                 background: 'rgba(241, 245, 249, 0.85)',
                 border: '1px solid rgba(226, 232, 240, 0.8)',
                 fontSize: '11.5px',
@@ -587,8 +623,14 @@ export default function VendorsView() {
               </div>
             </div>
 
-            {/* Action Buttons Aligned on the Right Side (Matching ProjectsView and Dashboard) */}
-            <div style={{ display: 'flex', gap: '12px', marginTop: 'auto' }}>
+            {/* Bottom Action Buttons Inside Right Glass Card - Equal Height Guaranteed */}
+            <div style={{ 
+              display: 'flex', 
+              gap: '12px', 
+              paddingTop: '18px', 
+              borderTop: '1px solid rgba(226, 232, 240, 0.8)',
+              marginTop: 'auto'
+            }}>
               <button 
                 type="button" 
                 className="btn-glass-outline" 

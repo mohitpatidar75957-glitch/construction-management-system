@@ -2016,10 +2016,22 @@ export default function ProjectsView() {
 
         {/* Row 3: Subtab Content Switcher */}
         {projectSubTab === 'OVERVIEW' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '22px', alignItems: 'start' }}>
+        <div style={{ 
+          display: 'grid', 
+          gridTemplateColumns: 'minmax(0, 1.18fr) minmax(0, 0.82fr)', 
+          gap: '22px', 
+          alignItems: 'stretch' 
+        }}>
           
           {/* Left Column: Scope Variations & Extra Work Orders (VO Management) */}
-          <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="glass-card" style={{ 
+            padding: '24px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            gap: '16px',
+            height: '100%',
+            boxSizing: 'border-box'
+          }}>
             
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
               <div>
@@ -2056,6 +2068,7 @@ export default function ProjectsView() {
             {/* List of Variations */}
             {variations.length === 0 ? (
               <div style={{
+                flex: 1,
                 padding: '36px 20px',
                 textAlign: 'center',
                 background: 'rgba(248, 250, 252, 0.6)',
@@ -2064,10 +2077,12 @@ export default function ProjectsView() {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '8px'
+                justifyContent: 'center',
+                gap: '10px',
+                minHeight: '280px'
               }}>
-                <FileText size={28} color="#94A3B8" />
-                <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#334155' }}>
+                <FileText size={32} color="#94A3B8" />
+                <span style={{ fontSize: '14px', fontWeight: 700, color: '#334155' }}>
                   No Scope Variations Recorded Yet
                 </span>
                 <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
@@ -2077,14 +2092,14 @@ export default function ProjectsView() {
                   type="button"
                   onClick={() => setShowVariationModal(true)}
                   className="btn-glass-pill"
-                  style={{ marginTop: '8px', padding: '7px 18px', fontSize: '12px', fontWeight: 700, color: '#0F172A' }}
+                  style={{ marginTop: '10px', padding: '8px 20px', fontSize: '12px', fontWeight: 700, color: '#0F172A' }}
                 >
-                  <Plus size={13} style={{ marginRight: '4px', display: 'inline' }} />
+                  <Plus size={14} style={{ marginRight: '6px', display: 'inline' }} />
                   Record First Scope Variation
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
                 {variations.map((v, idx) => (
                   <div 
                     key={v.id || idx}
@@ -2175,33 +2190,41 @@ export default function ProjectsView() {
             )}
           </div>
 
-          {/* Right Column: Project Specifications & Entities */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="glass-card" style={{ padding: '22px' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', margin: '0 0 14px 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <ShieldCheck size={16} color="#2563EB" />
-                Contract & Legal Entities
+          {/* Right Column: Unified Equal-Height Card matching Left Card */}
+          <div className="glass-card" style={{ 
+            padding: '24px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            justifyContent: 'space-between', 
+            gap: '18px',
+            height: '100%',
+            boxSizing: 'border-box'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldCheck size={18} color="#2563EB" />
+                <span>Contract & Legal Entities</span>
               </h3>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12px' }}>
-                <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.7)', borderRadius: '10px' }}>
-                  <span style={{ display: 'block', fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>CLIENT / DEVELOPER ENTITY</span>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{selectedProject.client_name || 'Skyline Real Estate'}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12px' }}>
+                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>CLIENT / DEVELOPER ENTITY</span>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.client_name || 'Skyline Real Estate'}</span>
                 </div>
 
-                <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.7)', borderRadius: '10px' }}>
-                  <span style={{ display: 'block', fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>GENERAL CONTRACTOR FIRM</span>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{selectedProject.contractor_name || 'Apex Civil Infratech'}</span>
+                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>GENERAL CONTRACTOR FIRM</span>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.contractor_name || 'Apex Civil Infratech'}</span>
                 </div>
 
-                <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.7)', borderRadius: '10px' }}>
-                  <span style={{ display: 'block', fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>SITE LOCATION (CITY & CORRIDOR)</span>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>{selectedProject.site_location}</span>
+                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE LOCATION (CITY & CORRIDOR)</span>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.site_location}</span>
                 </div>
 
-                <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.7)', borderRadius: '10px' }}>
-                  <span style={{ display: 'block', fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>SITE TELEMETRY STATUS</span>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#16A34A', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE TELEMETRY STATUS</span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#16A34A', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
                     <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#16A34A' }}></span>
                     Active Live GPS & IndexedDB Syncing
                   </span>
@@ -2209,10 +2232,16 @@ export default function ProjectsView() {
               </div>
             </div>
 
-            {/* Quick Helper Tip on Scope Changes */}
-            <div className="glass-card" style={{ padding: '18px', background: 'linear-gradient(135deg, rgba(254, 243, 199, 0.6), rgba(255, 255, 255, 0.7))', border: '1px solid rgba(253, 230, 138, 0.7)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                <Sparkles size={16} color="#D97706" />
+            {/* Quick Helper Tip on Scope Changes - Integrated seamlessly inside card at bottom */}
+            <div style={{ 
+              padding: '14px 16px', 
+              background: 'linear-gradient(135deg, rgba(254, 243, 199, 0.7), rgba(255, 255, 255, 0.85))', 
+              border: '1px solid rgba(253, 230, 138, 0.9)', 
+              borderRadius: '14px',
+              marginTop: 'auto'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                <Sparkles size={15} color="#D97706" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#92400E' }}>Construction VO Policy</span>
               </div>
               <p style={{ fontSize: '11.5px', color: '#78350F', margin: 0, lineHeight: 1.5 }}>
