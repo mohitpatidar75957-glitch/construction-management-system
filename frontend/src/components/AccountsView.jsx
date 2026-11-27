@@ -3997,8 +3997,310 @@ export default function AccountsView() {
         </div>
       </div>
 
-      {/* Modern 5-Way Sub-Tab Switcher */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px', borderBottom: '1px solid rgba(226, 232, 240, 0.7)', paddingBottom: '12px' }}>
+      {/* ======================================================= */}
+      {/* 2. 4 FINANCIAL KPI CARDS GRID (PLACED DIRECTLY UNDER HEADER) */}
+      {/* ======================================================= */}
+      {activeSubTab === 'invoices' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+  <div className="financial-kpi-grid">
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total RA Invoiced</span>
+                  <span className="fin-icon-pill icon-gold"><RupeeIcon size={18} color="#D97706" /></span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#0F172A" />
+                  <span>{((invoiceStats.total_billed || 0) / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Total billed across {invoiceStats.total_invoices || 0} RA certificates</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Collected Payments</span>
+                  <span className="fin-icon-pill icon-green"><ArrowUpRight size={18} /></span>
+                </div>
+                <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#16A34A" />
+                  <span>{((invoiceStats.total_collected || 0) / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Realized in contractor bank account</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Outstanding Receivables</span>
+                  <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
+                </div>
+                <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#E11D48" />
+                  <span>{((invoiceStats.total_pending || 0) / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Due from developers / govt departments</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Retention Money Held</span>
+                  <span className="fin-icon-pill icon-amber"><ShieldCheck size={18} /></span>
+                </div>
+                <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#D97706" />
+                  <span>{((invoiceStats.total_retention_held || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">DLP security deposit under Group B P3</div>
+              </div>
+            </div>
+  
+
+        </div>
+      )}
+
+      {activeSubTab === 'subcontractor_mb' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+  {/* 4 Financial Stat Cards for Subcontractor Measurements */}
+            <div className="financial-kpi-grid">
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total MB Measurement Slips</span>
+                  <span className="fin-icon-pill icon-gold"><ClipboardDocumentList size={18} color="#D97706" /></span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <span>{measurementsData.stats?.total_sheets || 0} Slips</span>
+                </div>
+                <div className="fin-sub">Field verified measurement books recorded</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Gross Measured Value</span>
+                  <span className="fin-icon-pill icon-green"><IndianRupee size={18} /></span>
+                </div>
+                <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#16A34A" />
+                  <span>{((measurementsData.stats?.total_gross_measured || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Pre-deduction certified physical work value</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Pending Subcontractor Payouts</span>
+                  <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
+                </div>
+                <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#E11D48" />
+                  <span>{((measurementsData.stats?.pending_clearance || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Certified work slips awaiting bank disbursement</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Settled & Expensed Payouts</span>
+                  <span className="fin-icon-pill icon-amber"><CheckCircle2 size={18} /></span>
+                </div>
+                <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#D97706" />
+                  <span>{((measurementsData.stats?.total_settled || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Posted into Accounts Expense ledger</div>
+              </div>
+            </div>
+        </div>
+      )}
+
+      {activeSubTab === 'retention' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+  {/* 4 Financial Stat Cards for Retention Register */}
+            <div className="financial-kpi-grid">
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total Escrow & Security Held</span>
+                  <span className="fin-icon-pill icon-gold"><LockClosed size={18} color="#D97706" /></span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#0F172A" />
+                  <span>{((retentionStats.total_amount_held || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Across {retentionStats.total_records || 0} contracts & BG instruments</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Active Pending In Escrow</span>
+                  <span className="fin-icon-pill icon-amber"><Clock size={18} /></span>
+                </div>
+                <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#D97706" />
+                  <span>{((retentionStats.total_active_escrow || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Locked until Defect Liability maturity</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Client Retention Due to Us</span>
+                  <span className="fin-icon-pill icon-rose"><Receipt size={18} /></span>
+                </div>
+                <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#E11D48" />
+                  <span>{((retentionStats.client_retention_pending || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Receivable upon issuance of completion certificate</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Released Funds (Completed DLP)</span>
+                  <span className="fin-icon-pill icon-green"><CheckCircle2 size={18} /></span>
+                </div>
+                <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#16A34A" />
+                  <span>{((retentionStats.total_amount_released || 0) / 100000).toFixed(2)} L</span>
+                </div>
+                <div className="fin-sub">Successfully returned or recovered</div>
+              </div>
+            </div>
+  
+
+        </div>
+      )}
+
+      {activeSubTab === 'petty_cash' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+  {/* KPI Summary Cards */}
+            <div className="financial-kpi-grid">
+              {/* Card 1: Cash in Hand / Float Balance */}
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Site Cash-in-Hand (Imprest Float)</span>
+                  <span className="fin-icon-pill icon-gold">
+                    <Banknotes size={18} color="#D97706" />
+                  </span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#0F172A" />
+                  <span>{(cashBookData.stats?.net_balance || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="fin-sub">
+                  {(cashBookData.stats?.net_balance || 0) < 5000 ? (
+                    <span style={{ color: '#DC2626', fontWeight: 700 }}>⚠️ Low Imprest Float - Request Refill</span>
+                  ) : (
+                    <span style={{ color: '#059669', fontWeight: 700 }}>✅ Healthy Working Float on Site</span>
+                  )}
+                </div>
+              </div>
+  
+              {/* Card 2: Total Float Inflow */}
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">HO Imprest Sanctions Received</span>
+                  <span className="fin-icon-pill" style={{ background: 'rgba(5, 150, 105, 0.12)', color: '#059669' }}>
+                    <TrendingUp size={18} color="#059669" />
+                  </span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#059669' }}>
+                  <RupeeIcon size={20} color="#059669" />
+                  <span>{(cashBookData.stats?.total_inflow || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="fin-sub">Central accounts bank replenishments</div>
+              </div>
+  
+              {/* Card 3: Total Outflow */}
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total Site Vouchers Disbursed</span>
+                  <span className="fin-icon-pill" style={{ background: 'rgba(220, 38, 38, 0.12)', color: '#DC2626' }}>
+                    <TrendingDown size={18} color="#DC2626" />
+                  </span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#991B1B' }}>
+                  <RupeeIcon size={20} color="#991B1B" />
+                  <span>{(cashBookData.stats?.total_outflow || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="fin-sub">{cashBookData.stats?.voucher_count || 0} field vouchers settled</div>
+              </div>
+  
+              {/* Card 4: Today's Spend */}
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Today's Site Cash Expenses</span>
+                  <span className="fin-icon-pill icon-blue">
+                    <Receipt size={18} color="#2563EB" />
+                  </span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#2563EB' }}>
+                  <RupeeIcon size={20} color="#2563EB" />
+                  <span>{(cashBookData.stats?.today_spend || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="fin-sub">Site refreshments & local hardware</div>
+              </div>
+            </div>
+        </div>
+      )}
+
+      {activeSubTab === 'ledger' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+  <div className="financial-kpi-grid">
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total Contract Value</span>
+                  <span className="fin-icon-pill icon-gold"><RupeeIcon size={18} color="#D97706" /></span>
+                </div>
+                <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#0F172A" />
+                  <span>{(summary.totalContractValue / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Cumulative portfolio commitment</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Customer Receipts Received</span>
+                  <span className="fin-icon-pill icon-green"><ArrowUpRight size={18} /></span>
+                </div>
+                <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#16A34A" />
+                  <span>{(summary.totalCustomerReceived / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Milestone payments collected</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Pending Client Receivables</span>
+                  <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
+                </div>
+                <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#E11D48" />
+                  <span>{(summary.pendingCustomerPayments / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Balance payment pending from buyers</div>
+              </div>
+  
+              <div className="dubai-card fin-stat-card">
+                <div className="fin-card-top">
+                  <span className="fin-label">Total Site Expenses Incurred</span>
+                  <span className="fin-icon-pill icon-amber"><Receipt size={18} /></span>
+                </div>
+                <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <RupeeIcon size={20} color="#D97706" />
+                  <span>{(summary.totalActualExpenses / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-sub">Material, Labour & Contractor payouts</div>
+              </div>
+            </div>
+  
+
+        </div>
+      )}
+
+      {/* ======================================================= */}
+      {/* 3. MODERN 5-WAY SUB-TAB SWITCHER (PLACED BELOW KPI CARDS) */}
+      {/* ======================================================= */}
+{/* Modern 5-Way Sub-Tab Switcher */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px', marginBottom: '20px', borderBottom: '1px solid rgba(226, 232, 240, 0.7)', paddingBottom: '12px' }}>
         <button
           type="button"
           onClick={() => setActiveSubTab('invoices')}
@@ -4156,57 +4458,7 @@ export default function AccountsView() {
       {/* ======================================================= */}
       {activeSubTab === 'invoices' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="financial-kpi-grid">
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total RA Invoiced</span>
-                <span className="fin-icon-pill icon-gold"><RupeeIcon size={18} color="#D97706" /></span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#0F172A" />
-                <span>{((invoiceStats.total_billed || 0) / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Total billed across {invoiceStats.total_invoices || 0} RA certificates</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Collected Payments</span>
-                <span className="fin-icon-pill icon-green"><ArrowUpRight size={18} /></span>
-              </div>
-              <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#16A34A" />
-                <span>{((invoiceStats.total_collected || 0) / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Realized in contractor bank account</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Outstanding Receivables</span>
-                <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
-              </div>
-              <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#E11D48" />
-                <span>{((invoiceStats.total_pending || 0) / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Due from developers / govt departments</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Retention Money Held</span>
-                <span className="fin-icon-pill icon-amber"><ShieldCheck size={18} /></span>
-              </div>
-              <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#D97706" />
-                <span>{((invoiceStats.total_retention_held || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">DLP security deposit under Group B P3</div>
-            </div>
-          </div>
-
-          <div className="category-breakdown-row" style={{ marginTop: '-6px' }}>
+          <div className="category-breakdown-row" style={{ marginTop: '0px', marginBottom: '4px' }}>
             <div className="breakdown-pill">
               <span className="pill-dot dot-cyan"></span>
               <span>GST Liability (18%): <b>₹{((invoiceStats.total_gst_liability || 0) / 100000).toFixed(2)} L</b></span>
@@ -4220,7 +4472,6 @@ export default function AccountsView() {
               <span>Active Contracts: <b>{sitePL.length} Sites Invoiced</b></span>
             </div>
           </div>
-
           <div className="dubai-card clear-table-card">
             <div className="table-header-bar">
               <div className="table-title-group">
@@ -4415,60 +4666,10 @@ export default function AccountsView() {
       {/* ======================================================= */}
       {activeSubTab === 'subcontractor_mb' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* 4 Financial Stat Cards for Subcontractor Measurements */}
-          <div className="financial-kpi-grid">
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total MB Measurement Slips</span>
-                <span className="fin-icon-pill icon-gold"><ClipboardDocumentList size={18} color="#D97706" /></span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <span>{measurementsData.stats?.total_sheets || 0} Slips</span>
-              </div>
-              <div className="fin-sub">Field verified measurement books recorded</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Gross Measured Value</span>
-                <span className="fin-icon-pill icon-green"><IndianRupee size={18} /></span>
-              </div>
-              <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#16A34A" />
-                <span>{((measurementsData.stats?.total_gross_measured || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Pre-deduction certified physical work value</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Pending Subcontractor Payouts</span>
-                <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
-              </div>
-              <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#E11D48" />
-                <span>{((measurementsData.stats?.pending_clearance || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Certified work slips awaiting bank disbursement</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Settled & Expensed Payouts</span>
-                <span className="fin-icon-pill icon-amber"><CheckCircle2 size={18} /></span>
-              </div>
-              <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#D97706" />
-                <span>{((measurementsData.stats?.total_settled || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Posted into Accounts Expense ledger</div>
-            </div>
-          </div>
-
           {/* Subcontractor Measurement Book Table Card */}
           <div className="dubai-card clear-table-card">
-            <div className="table-header-group">
-              <div className="table-title-group">
+            <div className="table-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', width: '100%', marginBottom: '16px' }}>
+              <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <ClipboardDocumentList size={20} className="gold-text" />
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
@@ -4480,8 +4681,8 @@ export default function AccountsView() {
                 </div>
               </div>
 
-              <div className="table-actions-right">
-                <div style={{ display: 'flex', gap: '6px' }}>
+              <div className="table-actions-right" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   {['ALL', 'CERTIFIED', 'PASSED_FOR_PAYMENT', 'SETTLED'].map(st => (
                     <button
                       key={st}
@@ -4722,59 +4923,8 @@ export default function AccountsView() {
       {/* ======================================================= */}
       {activeSubTab === 'retention' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* 4 Financial Stat Cards for Retention Register */}
-          <div className="financial-kpi-grid">
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total Escrow & Security Held</span>
-                <span className="fin-icon-pill icon-gold"><LockClosed size={18} color="#D97706" /></span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#0F172A" />
-                <span>{((retentionStats.total_amount_held || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Across {retentionStats.total_records || 0} contracts & BG instruments</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Active Pending In Escrow</span>
-                <span className="fin-icon-pill icon-amber"><Clock size={18} /></span>
-              </div>
-              <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#D97706" />
-                <span>{((retentionStats.total_active_escrow || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Locked until Defect Liability maturity</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Client Retention Due to Us</span>
-                <span className="fin-icon-pill icon-rose"><Receipt size={18} /></span>
-              </div>
-              <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#E11D48" />
-                <span>{((retentionStats.client_retention_pending || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Receivable upon issuance of completion certificate</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Released Funds (Completed DLP)</span>
-                <span className="fin-icon-pill icon-green"><CheckCircle2 size={18} /></span>
-              </div>
-              <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#16A34A" />
-                <span>{((retentionStats.total_amount_released || 0) / 100000).toFixed(2)} L</span>
-              </div>
-              <div className="fin-sub">Successfully returned or recovered</div>
-            </div>
-          </div>
-
           {/* Retention Breakdown Pills */}
-          <div className="category-breakdown-row" style={{ marginTop: '-6px' }}>
+          <div className="category-breakdown-row" style={{ marginTop: '0px', marginBottom: '4px' }}>
             <div className="breakdown-pill">
               <span className="pill-dot dot-cyan"></span>
               <span>Client Retention: <b>₹{((retentionStats.client_retention_pending || 0) / 100000).toFixed(2)} L</b></span>
@@ -4788,7 +4938,6 @@ export default function AccountsView() {
               <span>EMD & Performance BG: <b>₹{((retentionStats.emd_bg_held || 0) / 100000).toFixed(2)} L</b></span>
             </div>
           </div>
-
           {/* Retention Data Table */}
           <div className="dubai-card clear-table-card">
             <div className="table-header-bar">
@@ -4982,75 +5131,6 @@ export default function AccountsView() {
       {/* ======================================================= */}
       {activeSubTab === 'petty_cash' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* KPI Summary Cards */}
-          <div className="financial-kpi-grid">
-            {/* Card 1: Cash in Hand / Float Balance */}
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Site Cash-in-Hand (Imprest Float)</span>
-                <span className="fin-icon-pill icon-gold">
-                  <Banknotes size={18} color="#D97706" />
-                </span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#0F172A" />
-                <span>{(cashBookData.stats?.net_balance || 0).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="fin-sub">
-                {(cashBookData.stats?.net_balance || 0) < 5000 ? (
-                  <span style={{ color: '#DC2626', fontWeight: 700 }}>⚠️ Low Imprest Float - Request Refill</span>
-                ) : (
-                  <span style={{ color: '#059669', fontWeight: 700 }}>✅ Healthy Working Float on Site</span>
-                )}
-              </div>
-            </div>
-
-            {/* Card 2: Total Float Inflow */}
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">HO Imprest Sanctions Received</span>
-                <span className="fin-icon-pill" style={{ background: 'rgba(5, 150, 105, 0.12)', color: '#059669' }}>
-                  <TrendingUp size={18} color="#059669" />
-                </span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#059669' }}>
-                <RupeeIcon size={20} color="#059669" />
-                <span>{(cashBookData.stats?.total_inflow || 0).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="fin-sub">Central accounts bank replenishments</div>
-            </div>
-
-            {/* Card 3: Total Outflow */}
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total Site Vouchers Disbursed</span>
-                <span className="fin-icon-pill" style={{ background: 'rgba(220, 38, 38, 0.12)', color: '#DC2626' }}>
-                  <TrendingDown size={18} color="#DC2626" />
-                </span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#991B1B' }}>
-                <RupeeIcon size={20} color="#991B1B" />
-                <span>{(cashBookData.stats?.total_outflow || 0).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="fin-sub">{cashBookData.stats?.voucher_count || 0} field vouchers settled</div>
-            </div>
-
-            {/* Card 4: Today's Spend */}
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Today's Site Cash Expenses</span>
-                <span className="fin-icon-pill icon-blue">
-                  <Receipt size={18} color="#2563EB" />
-                </span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#2563EB' }}>
-                <RupeeIcon size={20} color="#2563EB" />
-                <span>{(cashBookData.stats?.today_spend || 0).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="fin-sub">Site refreshments & local hardware</div>
-            </div>
-          </div>
-
           {/* Table Container with Filters */}
           <div className="glass-card" style={{ padding: '24px' }}>
             {/* Filter Bar */}
@@ -5132,7 +5212,7 @@ export default function AccountsView() {
                   }}
                 >
                   <Plus size={15} />
-                  <span>+ Record Voucher</span>
+                  <span>Record Voucher</span>
                 </button>
               </div>
             </div>
@@ -5299,57 +5379,7 @@ export default function AccountsView() {
       {/* ======================================================= */}
       {activeSubTab === 'ledger' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="financial-kpi-grid">
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total Contract Value</span>
-                <span className="fin-icon-pill icon-gold"><RupeeIcon size={18} color="#D97706" /></span>
-              </div>
-              <div className="fin-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#0F172A" />
-                <span>{(summary.totalContractValue / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Cumulative portfolio commitment</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Customer Receipts Received</span>
-                <span className="fin-icon-pill icon-green"><ArrowUpRight size={18} /></span>
-              </div>
-              <div className="fin-val text-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#16A34A" />
-                <span>{(summary.totalCustomerReceived / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Milestone payments collected</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Pending Client Receivables</span>
-                <span className="fin-icon-pill icon-rose"><Clock size={18} /></span>
-              </div>
-              <div className="fin-val text-rose" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#E11D48" />
-                <span>{(summary.pendingCustomerPayments / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Balance payment pending from buyers</div>
-            </div>
-
-            <div className="dubai-card fin-stat-card">
-              <div className="fin-card-top">
-                <span className="fin-label">Total Site Expenses Incurred</span>
-                <span className="fin-icon-pill icon-amber"><Receipt size={18} /></span>
-              </div>
-              <div className="fin-val text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <RupeeIcon size={20} color="#D97706" />
-                <span>{(summary.totalActualExpenses / 10000000).toFixed(2)} Cr</span>
-              </div>
-              <div className="fin-sub">Material, Labour & Contractor payouts</div>
-            </div>
-          </div>
-
-          <div className="category-breakdown-row">
+          <div className="category-breakdown-row" style={{ marginTop: '0px', marginBottom: '4px' }}>
             <div className="breakdown-pill">
               <span className="pill-dot dot-cyan"></span>
               <span>Materials: <b>₹{(summary.breakdown.material / 100000).toFixed(2)} L</b></span>
@@ -5367,7 +5397,6 @@ export default function AccountsView() {
               <span>Equipment & Fuel: <b>₹{(summary.breakdown.equipment / 100000).toFixed(2)} L</b></span>
             </div>
           </div>
-
           <div className="dubai-card clear-table-card">
             <div className="table-header-bar">
               <div className="table-title-group">

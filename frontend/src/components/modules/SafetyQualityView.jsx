@@ -1075,7 +1075,7 @@ export default function SafetyQualityView() {
           <h2 className="module-title" style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
             Site Safety Inspections <span className="amp">&</span> Quality Snag List
           </h2>
-          <p className="module-subtitle" style={{ fontSize: '13px', color: '#64748B', marginTop: '4px' }}>
+          <p className="module-subtitle">
             Daily OSHA site safety audits, PPE compliance scoring, finishing snag punch-lists <span className="amp">&</span> trade rectification workflows
           </p>
         </div>

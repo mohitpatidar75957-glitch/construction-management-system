@@ -2232,84 +2232,7 @@ export default function LabourView() {
         </div>
       )}
 
-      {/* Sub-Tab Navigation Switcher */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        padding: '6px',
-        background: 'rgba(255, 255, 255, 0.65)',
-        backdropFilter: 'blur(10px)',
-        border: '1px solid rgba(255, 255, 255, 0.8)',
-        borderRadius: '16px',
-        width: 'fit-content',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.03)',
-        marginBottom: '16px'
-      }}>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('workers')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '12px',
-            border: 'none',
-            fontSize: '12.5px',
-            fontWeight: activeSubTab === 'workers' ? 800 : 600,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            background: activeSubTab === 'workers' ? '#0F172A' : 'transparent',
-            color: activeSubTab === 'workers' ? '#FFFFFF' : '#64748B',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <HardHat size={15} />
-          <span>Individual Worker Muster</span>
-          <span style={{
-            fontSize: '11px',
-            padding: '2px 7px',
-            borderRadius: '9999px',
-            background: activeSubTab === 'workers' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(15, 23, 42, 0.08)',
-            color: activeSubTab === 'workers' ? '#FFFFFF' : '#475569'
-          }}>
-            {labour.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('gangs')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '12px',
-            border: 'none',
-            fontSize: '12.5px',
-            fontWeight: activeSubTab === 'gangs' ? 800 : 600,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            background: activeSubTab === 'gangs' ? '#0F172A' : 'transparent',
-            color: activeSubTab === 'gangs' ? '#FFFFFF' : '#64748B',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <Users size={15} />
-          <span>Contractor Gang Register & Daily Muster</span>
-          <span style={{
-            fontSize: '11px',
-            padding: '2px 7px',
-            borderRadius: '9999px',
-            background: activeSubTab === 'gangs' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(15, 23, 42, 0.08)',
-            color: activeSubTab === 'gangs' ? '#FFFFFF' : '#475569'
-          }}>
-            {gangsData.gangs?.length || 0} Gangs
-          </span>
-        </button>
-      </div>
-
-      {/* Action Header */}
+      {/* 1. Action Header (Title on left, Add Button on top RIGHT) */}
       <div className="module-header-row">
         <div>
           <h2 className="module-title">
@@ -2338,7 +2261,7 @@ export default function LabourView() {
         )}
       </div>
 
-      {/* 4 Workforce KPI Cards */}
+      {/* 2. 4 Workforce KPI Cards */}
       {activeSubTab === 'workers' ? (
         <div className="financial-kpi-grid">
           <div className="dubai-card fin-stat-card">
@@ -2429,6 +2352,83 @@ export default function LabourView() {
           </div>
         </div>
       )}
+
+      {/* 3. Sub-Tab Switcher (Placed below 7-Day week KPI cards) */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '6px',
+        background: 'rgba(255, 255, 255, 0.85)',
+        border: '1px solid rgba(255, 255, 255, 0.9)',
+        borderRadius: '16px',
+        width: 'fit-content',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.03)',
+        marginTop: '8px',
+        marginBottom: '20px'
+      }}>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('workers')}
+          style={{
+            padding: '8px 18px',
+            borderRadius: '12px',
+            border: 'none',
+            fontSize: '12.5px',
+            fontWeight: activeSubTab === 'workers' ? 800 : 600,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            background: activeSubTab === 'workers' ? '#0F172A' : 'transparent',
+            color: activeSubTab === 'workers' ? '#FFFFFF' : '#64748B',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <HardHat size={15} />
+          <span>Individual Worker Muster</span>
+          <span style={{
+            fontSize: '11px',
+            padding: '2px 7px',
+            borderRadius: '9999px',
+            background: activeSubTab === 'workers' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(15, 23, 42, 0.08)',
+            color: activeSubTab === 'workers' ? '#FFFFFF' : '#475569'
+          }}>
+            {labour.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('gangs')}
+          style={{
+            padding: '8px 18px',
+            borderRadius: '12px',
+            border: 'none',
+            fontSize: '12.5px',
+            fontWeight: activeSubTab === 'gangs' ? 800 : 600,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            background: activeSubTab === 'gangs' ? '#0F172A' : 'transparent',
+            color: activeSubTab === 'gangs' ? '#FFFFFF' : '#64748B',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <Users size={15} />
+          <span>Contractor Gang Register & Daily Muster</span>
+          <span style={{
+            fontSize: '11px',
+            padding: '2px 7px',
+            borderRadius: '9999px',
+            background: activeSubTab === 'gangs' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(15, 23, 42, 0.08)',
+            color: activeSubTab === 'gangs' ? '#FFFFFF' : '#475569'
+          }}>
+            {gangsData.gangs?.length || 0} Gangs
+          </span>
+        </button>
+      </div>
 
       {/* Main Tables Switcher: Workers 7-Day Muster vs Contractor Gangs */}
       {activeSubTab === 'workers' ? (

@@ -239,7 +239,7 @@ export default function DailyActivityView({ onBack }) {
             <h1 className="module-title" style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
               Daily Site Activity <span className="amp">&</span> Progress Telemetry (DSR)
             </h1>
-            <p className="module-subtitle" style={{ fontSize: '12.5px', color: '#64748B', margin: '3px 0 0' }}>
+            <p className="module-subtitle">
               Field engineer muster logs, work zone progress, material consumption <span className="amp">&</span> milestone sign-off
             </p>
           </div>

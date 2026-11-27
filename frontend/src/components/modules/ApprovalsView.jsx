@@ -729,7 +729,7 @@ export default function ApprovalsView() {
           <h2 className="module-title" style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
             Expense Approval Workflow <span className="amp">&</span> Audit Sign-Off
           </h2>
-          <p className="module-subtitle" style={{ fontSize: '13px', color: '#64748B', marginTop: '4px' }}>
+          <p className="module-subtitle">
             Site manager requisitions, contractor bills <span className="amp">&</span> material vouchers waiting Executive Owner authorization
           </p>
         </div>
