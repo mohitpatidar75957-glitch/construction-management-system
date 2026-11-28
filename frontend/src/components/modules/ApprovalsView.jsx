@@ -22,6 +22,8 @@ import {
   ExternalLink
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
+import { auditService } from '../../services/auditService';
 
 const fallbackProjects = [
   { id: 1, project_name: 'Palm Residency (Phase 1)', site_location: 'Indore' },
@@ -105,6 +107,11 @@ export default function ApprovalsView() {
         approvedAt: `${new Date().toLocaleDateString('en-IN')} by Mohit Patidar (Owner)`
       } : r));
 
+      const targetReq = requests.find(r => r.id === id);
+      auditService.log(
+        `${newStatus === 'APPROVED' ? 'Authorized & Approved' : 'Rejected'} Requisition #${id} (${targetReq?.title || 'Expense Request'} - ₹${Number(targetReq?.amount || 0).toLocaleString('en-IN')})`
+      );
+
       showFeedback(
         newStatus === 'APPROVED' 
           ? `Requisition ${id} authorized and released for disbursement!` 
@@ -123,6 +130,7 @@ export default function ApprovalsView() {
     try {
       await api.delete(`/modules/approvals/${id}`);
       setRequests(prev => prev.filter(r => r.id !== id));
+      auditService.log(`Removed & Deleted Approval Requisition #${id}`);
       showFeedback(`Requisition ${id} removed.`);
     } catch (err) {
       console.error('Failed to delete approval:', err);
@@ -155,6 +163,9 @@ export default function ApprovalsView() {
       const created = res?.data || res;
 
       setRequests(prev => [created, ...prev]);
+      auditService.log(
+        `Submitted New Requisition #${created.id || 'NEW'} for ${payload.title} (₹${Number(payload.amount).toLocaleString('en-IN')})`
+      );
       showFeedback(`Requisition ${created.id || 'created'} submitted for Executive Approval!`, 'success');
       setShowAddModal(false);
 
@@ -315,53 +326,50 @@ export default function ApprovalsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   CONSTRUCTION PROJECT SITE *
                 </label>
-                <select
+                <FiveItemSelect
                   value={form.project_id}
-                  onChange={(e) => setForm({ ...form, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setForm({ ...form, project_id: val })}
+                  options={projects.map(p => ({
+                    value: p.id,
+                    label: `${p.project_name} (${p.site_location || 'Site'})`
+                  }))}
+                  placeholder="Select Project Site"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Site'})</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   REQUISITION TYPE *
                 </label>
-                <select
+                <FiveItemSelect
                   value={form.request_type}
-                  onChange={(e) => setForm({ ...form, request_type: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setForm({ ...form, request_type: val })}
+                  options={[
+                    { value: 'Contractor RA Bill', label: 'Contractor Running Bill (RA)' },
+                    { value: 'Emergency Site Fuel', label: 'Emergency Diesel / Fuel (JCB & Pump)' },
+                    { value: 'Material Procurement', label: 'Bulk Material Procurement (PO)' },
+                    { value: 'Subcontractor Advance', label: 'Subcontractor Spot Advance' },
+                    { value: 'Machinery Repair', label: 'Plant & Machinery Urgent Repair' },
+                    { value: 'Site Safety PPE', label: 'Emergency PPE & Safety Gear' }
+                  ]}
+                  placeholder="Select Type"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="Contractor RA Bill">Contractor Running Bill (RA)</option>
-                  <option value="Emergency Site Fuel">Emergency Diesel / Fuel (JCB & Pump)</option>
-                  <option value="Material Procurement">Bulk Material Procurement (PO)</option>
-                  <option value="Subcontractor Advance">Subcontractor Spot Advance</option>
-                  <option value="Machinery Repair">Plant & Machinery Urgent Repair</option>
-                  <option value="Site Safety PPE">Emergency PPE & Safety Gear</option>
-                </select>
+                />
               </div>
             </div>
 
@@ -414,26 +422,26 @@ export default function ApprovalsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   URGENCY / PRIORITY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={form.priority}
-                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setForm({ ...form, priority: val })}
+                  options={[
+                    { value: 'LOW', label: 'Low Priority (Standard Cycle)' },
+                    { value: 'MEDIUM', label: 'Medium Priority (Within 48h)' },
+                    { value: 'HIGH', label: 'High Priority (Immediate Next Day)' },
+                    { value: 'CRITICAL', label: 'Critical (Immediate Work Stop Risk)' }
+                  ]}
+                  placeholder="Select Priority"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 700,
-                    color: form.priority === 'CRITICAL' ? '#DC2626' : form.priority === 'HIGH' ? '#D97706' : '#2563EB',
-                    outline: 'none'
+                    padding: '0 14px',
+                    color: form.priority === 'CRITICAL' ? '#DC2626' : form.priority === 'HIGH' ? '#D97706' : '#2563EB'
                   }}
-                >
-                  <option value="LOW">Low Priority (Standard Cycle)</option>
-                  <option value="MEDIUM">Medium Priority (Within 48h)</option>
-                  <option value="HIGH">High Priority (Immediate Next Day)</option>
-                  <option value="CRITICAL">Critical (Immediate Work Stop Risk)</option>
-                </select>
+                />
               </div>
             </div>
 
@@ -736,27 +744,24 @@ export default function ApprovalsView() {
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Site Filter */}
-          <select 
-            className="select-filter-dubai"
-            value={selectedSiteId}
-            onChange={e => setSelectedSiteId(e.target.value)}
-            style={{
-              padding: '9px 14px',
-              borderRadius: '12px',
-              border: '1.5px solid #CBD5E1',
-              background: '#FFFFFF',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              color: '#0F172A',
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          >
-            <option value="ALL">All Active Sites ({projects.length})</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.project_name}</option>
-            ))}
-          </select>
+          <div style={{ width: '230px' }}>
+            <FiveItemSelect 
+              value={selectedSiteId}
+              onChange={val => setSelectedSiteId(val)}
+              options={[
+                { value: 'ALL', label: `All Active Sites (${projects.length})` },
+                ...projects.map(p => ({ value: p.id, label: p.project_name }))
+              ]}
+              buttonStyle={{
+                height: '38px',
+                borderRadius: '12px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                border: '1.5px solid #CBD5E1',
+                padding: '0 14px'
+              }}
+            />
+          </div>
 
           {/* New Requisition Button */}
           <button 
@@ -957,7 +962,7 @@ export default function ApprovalsView() {
               <div 
                 key={req.id} 
                 style={{ 
-                  padding: '20px 24px', 
+                  padding: '18px 22px', 
                   borderRadius: '16px', 
                   background: req.status === 'PENDING' ? '#FFFFFF' : req.status === 'APPROVED' ? '#F8FAFC' : '#FEF2F2', 
                   border: req.status === 'PENDING' ? '1.5px solid #CBD5E1' : req.status === 'APPROVED' ? '1px solid #E2E8F0' : '1px solid #FECACA',
@@ -966,10 +971,11 @@ export default function ApprovalsView() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
-                  gap: '16px'
+                  gap: '16px',
+                  boxSizing: 'border-box'
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '650px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 300px', minWidth: '240px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{ 
                       padding: '3px 10px', 
@@ -1011,48 +1017,50 @@ export default function ApprovalsView() {
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-                  <div style={{ textAlign: 'right' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <span style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Amount Requested</span>
-                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap' }}>
                       ₹{req.amount.toLocaleString('en-IN')}
                     </div>
                   </div>
 
                   {req.status === 'PENDING' ? (
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap' }}>
                       <button 
                         onClick={() => handleAction(req.id, 'APPROVED')}
                         style={{
-                          padding: '10px 20px',
-                          borderRadius: '12px',
+                          padding: '9px 16px',
+                          borderRadius: '10px',
                           border: 'none',
                           background: '#0F172A',
                           color: '#FFFFFF',
-                          fontSize: '12.5px',
+                          fontSize: '12px',
                           fontWeight: 800,
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '6px',
-                          boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+                          boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)',
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        <CheckCircle2 size={15} color="#10B981" />
+                        <CheckCircle2 size={14} color="#10B981" />
                         <span>Approve & Release</span>
                       </button>
 
                       <button 
                         onClick={() => handleAction(req.id, 'REJECTED')}
                         style={{
-                          padding: '10px 16px',
-                          borderRadius: '12px',
+                          padding: '9px 14px',
+                          borderRadius: '10px',
                           border: '1.5px solid #FECACA',
                           background: '#FEF2F2',
                           color: '#DC2626',
-                          fontSize: '12.5px',
+                          fontSize: '12px',
                           fontWeight: 700,
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
                         }}
                       >
                         Reject

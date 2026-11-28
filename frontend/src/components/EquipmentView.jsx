@@ -17,6 +17,7 @@ import {
   HiOutlineClipboardDocumentList as ClipboardDocumentList
 } from 'react-icons/hi2';
 import RupeeIcon from './common/RupeeIcon';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function EquipmentView() {
   const [activeSubTab, setActiveSubTab] = useState('fleet'); // 'fleet', 'diesel', 'breakdown'
@@ -327,26 +328,15 @@ export default function EquipmentView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   TARGET PLANT / MACHINERY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={dieselForm.equipment_id}
-                  onChange={e => setDieselForm({ ...dieselForm, equipment_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    color: '#0F172A'
-                  }}
-                >
-                  {equipment.map(eq => (
-                    <option key={eq.id} value={eq.id}>
-                      {eq.equipment_name} ({eq.model_no || 'Plant'})
-                    </option>
-                  ))}
-                </select>
+                  onChange={val => setDieselForm({ ...dieselForm, equipment_id: val })}
+                  options={equipment.map(eq => ({
+                    value: eq.id,
+                    label: `${eq.equipment_name} (${eq.model_no || 'Plant'})`
+                  }))}
+                  placeholder="-- Select Machinery --"
+                />
               </div>
 
               <div className="form-group">
@@ -707,26 +697,15 @@ export default function EquipmentView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   FAILED MACHINERY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={breakdownForm.equipment_id}
-                  onChange={e => setBreakdownForm({ ...breakdownForm, equipment_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    color: '#0F172A'
-                  }}
-                >
-                  {equipment.map(eq => (
-                    <option key={eq.id} value={eq.id}>
-                      {eq.equipment_name} ({eq.model_no || 'Plant'})
-                    </option>
-                  ))}
-                </select>
+                  onChange={val => setBreakdownForm({ ...breakdownForm, equipment_id: val })}
+                  options={equipment.map(eq => ({
+                    value: eq.id,
+                    label: `${eq.equipment_name} (${eq.model_no || 'Plant'})`
+                  }))}
+                  placeholder="-- Select Machinery --"
+                />
               </div>
 
               <div className="form-group">
@@ -747,34 +726,36 @@ export default function EquipmentView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#DC2626' }}>
                   ISSUE / FAILURE CATEGORY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={breakdownForm.issue_category}
-                  onChange={e => setBreakdownForm({ ...breakdownForm, issue_category: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #DC2626', fontSize: '12.5px', fontWeight: 600, color: '#0F172A' }}
-                >
-                  <option value="Hydraulic System Failure">Hydraulic System Failure</option>
-                  <option value="Engine Overheating / Coolant Leak">Engine Overheating / Coolant Leak</option>
-                  <option value="Transmission & Gearbox">Transmission & Gearbox</option>
-                  <option value="Electrical / Sensor Fault">Electrical / Sensor Fault</option>
-                  <option value="Wire Rope & Winch Mechanism">Wire Rope & Winch Mechanism</option>
-                  <option value="Braking & Steering Fault">Braking & Steering Fault</option>
-                  <option value="Routine Scheduled Overhaul">Routine Scheduled Overhaul</option>
-                </select>
+                  onChange={val => setBreakdownForm({ ...breakdownForm, issue_category: val })}
+                  options={[
+                    'Hydraulic System Failure',
+                    'Engine Overheating / Coolant Leak',
+                    'Transmission & Gearbox',
+                    'Electrical / Sensor Fault',
+                    'Wire Rope & Winch Mechanism',
+                    'Braking & Steering Fault',
+                    'Routine Scheduled Overhaul'
+                  ]}
+                  placeholder="Select Failure Category"
+                />
               </div>
 
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   SEVERITY LEVEL *
                 </label>
-                <select
+                <FiveItemSelect
                   value={breakdownForm.severity_level}
-                  onChange={e => setBreakdownForm({ ...breakdownForm, severity_level: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
-                >
-                  <option value="CRITICAL_STOPPAGE">Critical Stoppage (Site Work Halted)</option>
-                  <option value="MAJOR_FAULT">Major Fault (Emergency Repair)</option>
-                  <option value="MINOR_ADJUSTMENT">Minor Adjustment (Partially Usable)</option>
-                </select>
+                  onChange={val => setBreakdownForm({ ...breakdownForm, severity_level: val })}
+                  options={[
+                    { value: 'CRITICAL_STOPPAGE', label: 'Critical Stoppage (Site Work Halted)' },
+                    { value: 'MAJOR_FAULT', label: 'Major Fault (Emergency Repair)' },
+                    { value: 'MINOR_ADJUSTMENT', label: 'Minor Adjustment (Partially Usable)' }
+                  ]}
+                  placeholder="Select Severity"
+                />
               </div>
             </div>
 
@@ -1289,29 +1270,30 @@ export default function EquipmentView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   FLEET OWNERSHIP
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={formData.ownership} 
-                  onChange={e => setFormData({ ...formData, ownership: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
-                >
-                  <option value="RENTED">Rented / Leased Plant</option>
-                  <option value="OWNED">Company Asset (Owned)</option>
-                </select>
+                  onChange={val => setFormData({ ...formData, ownership: val })}
+                  options={[
+                    { value: 'RENTED', label: 'Rented / Leased Plant' },
+                    { value: 'OWNED', label: 'Company Asset (Owned)' }
+                  ]}
+                  placeholder="Select Ownership"
+                />
               </div>
 
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   ALLOCATED CONSTRUCTION SITE
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={formData.project_id} 
-                  onChange={e => setFormData({ ...formData, project_id: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name}</option>
-                  ))}
-                </select>
+                  onChange={val => setFormData({ ...formData, project_id: val })}
+                  options={projects.map(p => ({
+                    value: p.id,
+                    label: p.project_name
+                  }))}
+                  placeholder="Select Site"
+                />
               </div>
             </div>
 
@@ -1360,15 +1342,16 @@ export default function EquipmentView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   STATUS
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={formData.status} 
-                  onChange={e => setFormData({ ...formData, status: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
-                >
-                  <option value="OPERATIONAL">Operational & Active</option>
-                  <option value="MAINTENANCE">Under Maintenance</option>
-                  <option value="IDLE">Standby / Idle</option>
-                </select>
+                  onChange={val => setFormData({ ...formData, status: val })}
+                  options={[
+                    { value: 'OPERATIONAL', label: 'Operational & Active' },
+                    { value: 'MAINTENANCE', label: 'Under Maintenance' },
+                    { value: 'IDLE', label: 'Standby / Idle' }
+                  ]}
+                  placeholder="Select Status"
+                />
               </div>
             </div>
           </div>

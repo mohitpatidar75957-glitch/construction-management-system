@@ -16,6 +16,7 @@ import {
   HiOutlineTruck as Truck
 } from 'react-icons/hi2';
 import RupeeIcon from './common/RupeeIcon';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function MaterialsView() {
   const [materials, setMaterials] = useState(DEFAULT_MATERIALS);
@@ -276,25 +277,12 @@ export default function MaterialsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   DELIVERY SITE
                 </label>
-                <select 
-                  value={formData.project_id} 
-                  onChange={e => setFormData({ ...formData, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name}</option>
-                  ))}
-                </select>
+                <FiveItemSelect
+                  value={formData.project_id}
+                  onChange={val => setFormData({ ...formData, project_id: val })}
+                  options={projects.map(p => ({ value: p.id, label: p.project_name }))}
+                  placeholder="Select Delivery Site"
+                />
               </div>
             </div>
 
@@ -304,28 +292,19 @@ export default function MaterialsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   MEASUREMENT UNIT
                 </label>
-                <select 
-                  value={formData.unit} 
-                  onChange={e => setFormData({ ...formData, unit: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="Bags">Bags</option>
-                  <option value="Tons">Tons</option>
-                  <option value="Pieces">Pieces</option>
-                  <option value="Brass">Brass</option>
-                  <option value="Coils">Coils</option>
-                  <option value="Liters">Liters</option>
-                </select>
+                <FiveItemSelect
+                  value={formData.unit}
+                  onChange={val => setFormData({ ...formData, unit: val })}
+                  options={[
+                    { value: 'Bags', label: 'Bags' },
+                    { value: 'Tons', label: 'Tons' },
+                    { value: 'Pieces', label: 'Pieces' },
+                    { value: 'Brass', label: 'Brass' },
+                    { value: 'Coils', label: 'Coils' },
+                    { value: 'Liters', label: 'Liters' }
+                  ]}
+                  placeholder="Select Unit"
+                />
               </div>
 
               <div className="form-group">
@@ -678,27 +657,15 @@ export default function MaterialsView() {
               <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '8px' }}>
                 MATERIAL COMMODITY / INVENTORY SKU *
               </label>
-              <select
+              <FiveItemSelect
                 value={consumeMaterialId}
-                onChange={e => setConsumeMaterialId(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(203, 213, 225, 0.8)',
-                  background: 'rgba(255, 255, 255, 0.85)',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  color: '#0F172A',
-                  outline: 'none'
-                }}
-              >
-                {materials.map(m => (
-                  <option key={m.id} value={m.id}>
-                    {m.material_name} — In Stock: {m.current_stock} {m.unit} ({m.project_name})
-                  </option>
-                ))}
-              </select>
+                onChange={val => setConsumeMaterialId(val)}
+                options={materials.map(m => ({
+                  value: m.id,
+                  label: `${m.material_name} — In Stock: ${m.current_stock} ${m.unit} (${m.project_name})`
+                }))}
+                placeholder="-- Select Material SKU --"
+              />
             </div>
 
             {/* Delivery Site & Work Zone */}
@@ -1081,16 +1048,21 @@ export default function MaterialsView() {
           {/* Filter by Site */}
           <div className="table-actions-right">
             <Filter size={14} color="#64748B" />
-            <select 
-              className="select-filter-dubai"
-              value={selectedSiteFilter} 
-              onChange={e => setSelectedSiteFilter(e.target.value)}
-            >
-              <option value="">All Sites & Depots</option>
-              {projects.map(p => (
-                <option key={p.id} value={p.id}>{p.project_name}</option>
-              ))}
-            </select>
+            <FiveItemSelect
+              value={selectedSiteFilter}
+              onChange={val => setSelectedSiteFilter(val)}
+              options={[
+                { value: '', label: 'All Sites & Depots' },
+                ...projects.map(p => ({ value: String(p.id), label: p.project_name }))
+              ]}
+              placeholder="All Sites & Depots"
+              style={{ width: '220px' }}
+              buttonStyle={{
+                padding: '6px 12px',
+                borderRadius: '9999px',
+                fontSize: '11.5px'
+              }}
+            />
           </div>
         </div>
 

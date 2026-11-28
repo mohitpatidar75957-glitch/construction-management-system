@@ -27,6 +27,8 @@ import {
   CreditCard
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
+import { auditService } from '../../services/auditService';
 
 export default function CashBookView() {
   const [entries, setEntries] = useState([]);
@@ -182,6 +184,9 @@ export default function CashBookView() {
 
       const res = await api.post('/modules/cashbook', payload);
       if (res.status === 201 || res.status === 200) {
+        auditService.log(
+          `Recorded Site Cash Voucher #${generatedVoucher} (${payload.type === 'INFLOW' ? 'Cash Inflow' : 'Expense Outflow'} ₹${amt.toLocaleString('en-IN')} - ${payload.recipient_payer})`
+        );
         showFeedback(`Cash Voucher ${generatedVoucher} for ₹${amt.toLocaleString('en-IN')} recorded successfully!`);
         setShowAdd(false);
         setForm({
@@ -216,6 +221,7 @@ export default function CashBookView() {
     }
     try {
       await api.delete(`/modules/cashbook/${id}`);
+      auditService.log(`Deleted Site Cash Voucher #${voucherNo || id}`);
       showFeedback(`Voucher ${voucherNo || id} deleted successfully.`);
       loadData();
     } catch (err) {
@@ -394,53 +400,52 @@ export default function CashBookView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   CONSTRUCTION PROJECT SITE *
                 </label>
-                <select
-                  required
+                <FiveItemSelect
                   value={form.project_id}
-                  onChange={e => setForm({ ...form, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={val => setForm({ ...form, project_id: val })}
+                  options={[
+                    { value: '', label: 'Select Project Site...' },
+                    ...projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Active Site'})`
+                    }))
+                  ]}
+                  placeholder="Select Project Site..."
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '10px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="">Select Project Site...</option>
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Active Site'})</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   PAYMENT MODE *
                 </label>
-                <select
+                <FiveItemSelect
                   value={form.payment_mode}
-                  onChange={e => setForm({ ...form, payment_mode: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={val => setForm({ ...form, payment_mode: val })}
+                  options={[
+                    { value: 'CASH', label: 'Cash (Physical Safe)' },
+                    { value: 'UPI', label: 'UPI / QR Scan' },
+                    { value: 'CHEQUE', label: 'Cheque' },
+                    { value: 'BANK_TRANSFER', label: 'Bank Transfer / NEFT' }
+                  ]}
+                  placeholder="Select Payment Mode"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '10px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     color: '#1D4ED8',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="CASH">Cash (Physical Safe)</option>
-                  <option value="UPI">UPI / QR Scan</option>
-                  <option value="CHEQUE">Cheque</option>
-                  <option value="BANK_TRANSFER">Bank Transfer / NEFT</option>
-                </select>
+                />
               </div>
             </div>
 
@@ -450,30 +455,29 @@ export default function CashBookView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   EXPENSE CATEGORY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={form.category}
-                  onChange={e => setForm({ ...form, category: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={val => setForm({ ...form, category: val })}
+                  options={[
+                    { value: 'Hardware & Consumables', label: 'Hardware & Consumables' },
+                    { value: 'Labour Welfare & Water', label: 'Labour Welfare & Water Tanker' },
+                    { value: 'Plant & Equipment', label: 'Plant & Equipment / JCB Diesel' },
+                    { value: 'Safety Gears (PPE)', label: 'Emergency Site PPE & Safety' },
+                    { value: 'Labour Spot Advance', label: 'Subcontractor Spot Advance' },
+                    { value: 'Freight & Courier', label: 'Courier & Site Cartage' },
+                    { value: 'HO Imprest Transfer', label: 'HO Imprest Cash Top-up' },
+                    { value: 'Miscellaneous Site Expense', label: 'Miscellaneous Site Expense' }
+                  ]}
+                  placeholder="Select Category"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '10px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="Hardware & Consumables">Hardware & Consumables</option>
-                  <option value="Labour Welfare & Water">Labour Welfare & Water Tanker</option>
-                  <option value="Plant & Equipment">Plant & Equipment / JCB Diesel</option>
-                  <option value="Safety Gears (PPE)">Emergency Site PPE & Safety</option>
-                  <option value="Labour Spot Advance">Subcontractor Spot Advance</option>
-                  <option value="Freight & Courier">Courier & Site Cartage</option>
-                  <option value="HO Imprest Transfer">HO Imprest Cash Top-up</option>
-                  <option value="Miscellaneous Site Expense">Miscellaneous Site Expense</option>
-                </select>
+                />
               </div>
 
               <div>
@@ -750,7 +754,7 @@ export default function CashBookView() {
               {/* Disbursed Amount Box */}
               <div style={{ padding: '14px 18px', borderRadius: '14px', background: form.type === 'INFLOW' ? '#ECFDF5' : '#F1F5F9', border: form.type === 'INFLOW' ? '1px solid #A7F3D0' : '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '12px', color: '#475569', fontWeight: 700 }}>Voucher Liability Amount</span>
-                <span style={{ fontSize: '24px', fontWeight: 900, color: form.type === 'INFLOW' ? '#15803D' : '#0F172A' }}>
+                <span style={{ fontSize: '24px', fontWeight: 900, color: form.type === 'INFLOW' ? '#15803D' : '#0F172A', whiteSpace: 'nowrap' }}>
                   {form.type === 'INFLOW' ? '+' : '−'} ₹{enteredAmount.toLocaleString('en-IN')}
                 </span>
               </div>
@@ -1010,28 +1014,26 @@ export default function CashBookView() {
             </div>
 
             {/* Site Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Filter size={14} color="#64748B" />
-              <select 
+            <div style={{ width: '210px' }}>
+              <FiveItemSelect
                 value={selectedSiteId}
-                onChange={e => setSelectedSiteId(e.target.value)}
-                style={{
-                  padding: '6px 12px',
+                onChange={val => setSelectedSiteId(val)}
+                icon={<Filter size={13} color="#64748B" />}
+                options={[
+                  { value: 'ALL', label: 'All Active Sites' },
+                  ...projects.map(p => ({ value: p.id, label: p.project_name }))
+                ]}
+                placeholder="All Active Sites"
+                buttonStyle={{
+                  height: '34px',
                   borderRadius: '9999px',
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
                   fontSize: '12px',
                   fontWeight: 600,
                   color: '#334155',
-                  outline: 'none',
-                  cursor: 'pointer'
+                  padding: '0 12px'
                 }}
-              >
-                <option value="ALL">All Active Sites</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.id}>{p.project_name}</option>
-                ))}
-              </select>
+              />
             </div>
           </div>
         </div>
@@ -1056,8 +1058,8 @@ export default function CashBookView() {
                   <th>Expense Description</th>
                   <th>Site Project</th>
                   <th>Beneficiary / Payee</th>
-                  <th>Amount</th>
-                  <th>Closing Balance</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Amount</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Closing Balance</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -1130,17 +1132,20 @@ export default function CashBookView() {
                           {e.recipient_payer || '—'}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span style={{ 
                           fontWeight: 800, 
                           color: isInflow ? '#15803D' : '#0F172A',
-                          fontSize: '13px' 
+                          fontSize: '13px',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center'
                         }}>
-                          {isInflow ? '+ ' : '− '} ₹{Number(e.amount).toLocaleString('en-IN')}
+                          {isInflow ? '+ ' : '− '}₹{Number(e.amount).toLocaleString('en-IN')}
                         </span>
                       </td>
-                      <td>
-                        <b style={{ color: '#2563EB', fontSize: '13px' }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <b style={{ color: '#2563EB', fontSize: '13px', whiteSpace: 'nowrap' }}>
                           ₹{Number(e.closing_balance).toLocaleString('en-IN')}
                         </b>
                       </td>

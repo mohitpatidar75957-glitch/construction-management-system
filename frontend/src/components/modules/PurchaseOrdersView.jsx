@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function PurchaseOrdersView() {
   const [orders, setOrders] = useState([]);
@@ -274,34 +275,30 @@ export default function PurchaseOrdersView() {
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
                   DELIVERY PROJECT SITE *
                 </label>
-                <select 
-                  required
+                <FiveItemSelect 
                   value={form.project_id} 
-                  onChange={e => setForm({ ...form, project_id: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontWeight: 600, color: '#0F172A', background: '#FFFFFF', outline: 'none' }}
-                >
-                  <option value="">Select Project Site...</option>
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Active Site'})</option>
-                  ))}
-                </select>
+                  onChange={val => setForm({ ...form, project_id: val })}
+                  options={projects.map(p => ({
+                    value: p.id,
+                    label: `${p.project_name} (${p.site_location || 'Active Site'})`
+                  }))}
+                  placeholder="Select Project Site..."
+                />
               </div>
 
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
                   SUPPLIER / VENDOR *
                 </label>
-                <select 
-                  required
+                <FiveItemSelect 
                   value={form.vendor_id} 
-                  onChange={e => setForm({ ...form, vendor_id: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontWeight: 600, color: '#0F172A', background: '#FFFFFF', outline: 'none' }}
-                >
-                  <option value="">Select Vendor...</option>
-                  {vendors.map(v => (
-                    <option key={v.id} value={v.id}>{v.vendor_name} ({v.category})</option>
-                  ))}
-                </select>
+                  onChange={val => setForm({ ...form, vendor_id: val })}
+                  options={vendors.map(v => ({
+                    value: v.id,
+                    label: `${v.vendor_name} (${v.category})`
+                  }))}
+                  placeholder="Select Vendor..."
+                />
               </div>
             </div>
 
@@ -431,7 +428,7 @@ export default function PurchaseOrdersView() {
               }}
             >
               <Plus size={18} />
-              <span>+ Create & Dispatch Purchase Order</span>
+              <span>Create & Dispatch Purchase Order</span>
             </button>
           </div>
         </form>

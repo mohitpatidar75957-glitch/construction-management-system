@@ -17,6 +17,7 @@ import {
   HiOutlineShieldCheck as ShieldCheck,
   HiOutlineMapPin as MapPin
 } from 'react-icons/hi2';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function ReportsView() {
   const [dashboardData, setDashboardData] = useState(DEFAULT_DASHBOARD);
@@ -165,25 +166,15 @@ export default function ReportsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION SITE
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={dprForm.project_id} 
-                  onChange={e => setDprForm({ ...dprForm, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name} ({p.site_location})</option>
-                  ))}
-                </select>
+                  onChange={val => setDprForm({ ...dprForm, project_id: val })}
+                  options={projects.map(p => ({
+                    value: p.id,
+                    label: `${p.project_name} (${p.site_location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">

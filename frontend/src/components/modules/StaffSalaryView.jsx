@@ -32,6 +32,7 @@ import {
   Send,
   X
 } from 'lucide-react';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function StaffSalaryView() {
   const { user, isSuperAdmin } = useAuth();
@@ -574,43 +575,42 @@ export default function StaffSalaryView() {
                     <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>
                       Designation / Role *
                     </label>
-                    <select 
+                    <FiveItemSelect 
                       value={staffForm.role} 
-                      onChange={e => setStaffForm({ ...staffForm, role: e.target.value })} 
-                      style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }}
-                    >
-                      <option value="SITE_MANAGER">Site Manager</option>
-                      <option value="PROJECT_MANAGER">Project Manager</option>
-                      <option value="SITE_ENGINEER">Site Engineer</option>
-                      <option value="ACCOUNTANT">Site Accountant</option>
-                      <option value="SUPERVISOR">Supervisor</option>
-                      <option value="SAFETY_OFFICER">Safety Officer</option>
-                      <option value="QA_QC_ENGINEER">QA/QC Engineer</option>
-                    </select>
+                      onChange={val => setStaffForm({ ...staffForm, role: val })} 
+                      options={[
+                        { value: 'SITE_MANAGER', label: 'Site Manager' },
+                        { value: 'PROJECT_MANAGER', label: 'Project Manager' },
+                        { value: 'SITE_ENGINEER', label: 'Site Engineer' },
+                        { value: 'ACCOUNTANT', label: 'Site Accountant' },
+                        { value: 'SUPERVISOR', label: 'Supervisor' },
+                        { value: 'SAFETY_OFFICER', label: 'Safety Officer' },
+                        { value: 'QA_QC_ENGINEER', label: 'QA/QC Engineer' }
+                      ]}
+                      placeholder="Select Role"
+                    />
                   </div>
 
                   <div>
                     <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>
                       Deployed Site *
                     </label>
-                    <select 
+                    <FiveItemSelect 
                       value={staffForm.project_id} 
-                      onChange={e => setStaffForm({ ...staffForm, project_id: e.target.value })} 
-                      style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }}
-                    >
-                      {projects.length > 0 ? (
-                        projects.map(p => (
-                          <option key={p.id} value={p.id}>{p.project_name || `Project #${p.id}`}</option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="1">Skyline Commercial Hub (Project A)</option>
-                          <option value="2">Grand Horizon Enclave (Project B)</option>
-                          <option value="3">Crown Heights Tower (Project C)</option>
-                          <option value="4">Chamunda Industrial Park (Project D)</option>
-                        </>
-                      )}
-                    </select>
+                      onChange={val => setStaffForm({ ...staffForm, project_id: val })} 
+                      options={projects.length > 0 ? (
+                        projects.map(p => ({
+                          value: p.id,
+                          label: p.project_name || `Project #${p.id}`
+                        }))
+                      ) : [
+                        { value: '1', label: 'Skyline Commercial Hub (Project A)' },
+                        { value: '2', label: 'Grand Horizon Enclave (Project B)' },
+                        { value: '3', label: 'Crown Heights Tower (Project C)' },
+                        { value: '4', label: 'Chamunda Industrial Park (Project D)' }
+                      ]}
+                      placeholder="Select Deployed Site"
+                    />
                   </div>
                 </div>
 
@@ -978,13 +978,18 @@ export default function StaffSalaryView() {
                   </div>
                   <div>
                     <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>Disbursement Channel</label>
-                    <select value={payForm.payment_mode} onChange={e => setPayForm({ ...payForm, payment_mode: e.target.value })} style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }}>
-                      <option value="BANK_TRANSFER">Direct Bank Transfer</option>
-                      <option value="NEFT">NEFT Settlement</option>
-                      <option value="RTGS">RTGS Immediate</option>
-                      <option value="UPI">Corporate UPI</option>
-                      <option value="CHEQUE">Company Cheque</option>
-                    </select>
+                    <FiveItemSelect 
+                      value={payForm.payment_mode} 
+                      onChange={val => setPayForm({ ...payForm, payment_mode: val })} 
+                      options={[
+                        { value: 'BANK_TRANSFER', label: 'Direct Bank Transfer' },
+                        { value: 'NEFT', label: 'NEFT Settlement' },
+                        { value: 'RTGS', label: 'RTGS Immediate' },
+                        { value: 'UPI', label: 'Corporate UPI' },
+                        { value: 'CHEQUE', label: 'Company Cheque' }
+                      ]}
+                      placeholder="Select Channel"
+                    />
                   </div>
                 </div>
 
@@ -1286,7 +1291,7 @@ export default function StaffSalaryView() {
                 }}
               >
                 <Palmtree size={15} />
-                <span>+ Declare Site Holiday</span>
+                <span>Declare Site Holiday</span>
               </button>
             ) : (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#F1F5F9', padding: '7px 14px', borderRadius: '9999px', fontSize: '12px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -2039,7 +2044,7 @@ export default function StaffSalaryView() {
                   }}
                 >
                   <Palmtree size={14} color="#8B5CF6" />
-                  <span>+ Declare Holiday</span>
+                  <span>Declare Holiday</span>
                 </button>
               )}
             </div>

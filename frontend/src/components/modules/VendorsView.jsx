@@ -25,6 +25,7 @@ import {
   Download
 } from 'lucide-react';
 import { api, DEFAULT_VENDORS } from '../../api/client';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function VendorsView() {
   const [vendors, setVendors] = useState([]);
@@ -365,19 +366,20 @@ export default function VendorsView() {
 
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>COMMODITY CATEGORY *</label>
-                <select
+                <FiveItemSelect
                   value={vendorForm.category}
-                  onChange={(e) => setVendorForm({ ...vendorForm, category: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(203, 213, 225, 0.85)', background: '#ffffff', fontSize: '12.5px', outline: 'none' }}
-                >
-                  <option value="Cement & Concrete">Cement & Ready-Mix Concrete</option>
-                  <option value="TMT & Structural Steel">TMT Steel, Rebar & Structural Angles</option>
-                  <option value="Sand & Crushed Aggregates">Sand, Crushed Blue Metal & Aggregates</option>
-                  <option value="Electrical & Conduits">Electrical Wires, Cables & Conduits</option>
-                  <option value="Plumbing & Sanitary">Plumbing Pipes, Valves & Sanitaryware</option>
-                  <option value="Bricks & Flyash Blocks">Bricks, AAC Blocks & Flyash</option>
-                  <option value="Hardware & Tools">Hardware, Fasteners & Safety Gear</option>
-                </select>
+                  onChange={(val) => setVendorForm({ ...vendorForm, category: val })}
+                  options={[
+                    { value: 'Cement & Concrete', label: 'Cement & Ready-Mix Concrete' },
+                    { value: 'TMT & Structural Steel', label: 'TMT Steel, Rebar & Structural Angles' },
+                    { value: 'Sand & Crushed Aggregates', label: 'Sand, Crushed Blue Metal & Aggregates' },
+                    { value: 'Electrical & Conduits', label: 'Electrical Wires, Cables & Conduits' },
+                    { value: 'Plumbing & Sanitary', label: 'Plumbing Pipes, Valves & Sanitaryware' },
+                    { value: 'Bricks & Flyash Blocks', label: 'Bricks, AAC Blocks & Flyash' },
+                    { value: 'Hardware & Tools', label: 'Hardware, Fasteners & Safety Gear' }
+                  ]}
+                  placeholder="Select Commodity"
+                />
               </div>
             </div>
 
@@ -444,17 +446,18 @@ export default function VendorsView() {
 
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>CREDIT / PAYMENT TERMS</label>
-                <select
+                <FiveItemSelect
                   value={vendorForm.payment_terms}
-                  onChange={(e) => setVendorForm({ ...vendorForm, payment_terms: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(203, 213, 225, 0.85)', background: '#ffffff', fontSize: '12.5px', outline: 'none', cursor: 'pointer' }}
-                >
-                  <option value="Advance on Dispatch">Advance on Dispatch (100% Pre-paid)</option>
-                  <option value="Weekly Billing">Weekly Consolidated Billing</option>
-                  <option value="Net 15 Days">Net 15 Days Credit</option>
-                  <option value="Net 30 Days">Net 30 Days Credit (Standard)</option>
-                  <option value="Net 45 Days">Net 45 Days Credit</option>
-                </select>
+                  onChange={(val) => setVendorForm({ ...vendorForm, payment_terms: val })}
+                  options={[
+                    { value: 'Advance on Dispatch', label: 'Advance on Dispatch (100% Pre-paid)' },
+                    { value: 'Weekly Billing', label: 'Weekly Consolidated Billing' },
+                    { value: 'Net 15 Days', label: 'Net 15 Days Credit' },
+                    { value: 'Net 30 Days', label: 'Net 30 Days Credit (Standard)' },
+                    { value: 'Net 45 Days', label: 'Net 45 Days Credit' }
+                  ]}
+                  placeholder="Select Credit / Payment Terms..."
+                />
               </div>
             </div>
 
@@ -785,45 +788,52 @@ export default function VendorsView() {
         {/* Search & Balance Status Filter */}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={14} style={{ position: 'absolute', left: '12px', color: '#64748B' }} />
+            <Search size={14} style={{ position: 'absolute', left: '12px', color: '#64748B', pointerEvents: 'none' }} />
             <input
               type="text"
               placeholder="Search vendor, GSTIN, location..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
-                padding: '8px 14px 8px 34px',
+                height: '38px',
+                padding: '0 14px 0 34px',
                 borderRadius: '12px',
-                border: '1px solid rgba(203, 213, 225, 0.8)',
-                background: 'rgba(255, 255, 255, 0.8)',
-                fontSize: '12px',
+                border: '1px solid rgba(203, 213, 225, 0.85)',
+                background: 'rgba(255, 255, 255, 0.85)',
+                fontSize: '12.5px',
+                fontWeight: 500,
                 color: '#0F172A',
                 outline: 'none',
-                width: '230px'
+                width: '230px',
+                boxSizing: 'border-box',
+                transition: 'all 0.15s ease'
               }}
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Filter size={14} color="#64748B" />
-            <select
+          <div style={{ width: '200px' }}>
+            <FiveItemSelect
               value={balanceFilter}
-              onChange={(e) => setBalanceFilter(e.target.value)}
-              style={{
-                padding: '8px 12px',
+              onChange={(val) => setBalanceFilter(val)}
+              options={[
+                { value: 'ALL', label: 'All Balances' },
+                { value: 'PENDING', label: 'Has Outstanding Payables' },
+                { value: 'SETTLED', label: 'Fully Settled / Zero' }
+              ]}
+              style={{ width: '100%' }}
+              buttonStyle={{
+                height: '38px',
+                padding: '0 12px 0 12px',
                 borderRadius: '12px',
-                border: '1px solid rgba(203, 213, 225, 0.8)',
-                background: 'rgba(255, 255, 255, 0.8)',
-                fontSize: '12px',
+                border: '1px solid rgba(203, 213, 225, 0.85)',
+                background: 'rgba(255, 255, 255, 0.85)',
+                fontSize: '12.5px',
+                fontWeight: 600,
                 color: '#0F172A',
-                outline: 'none',
-                cursor: 'pointer'
+                boxSizing: 'border-box'
               }}
-            >
-              <option value="ALL">All Balances</option>
-              <option value="PENDING">Has Outstanding Payables</option>
-              <option value="SETTLED">Fully Settled / Zero Balance</option>
-            </select>
+              icon={<Filter size={14} color="#64748B" style={{ flexShrink: 0 }} />}
+            />
           </div>
         </div>
       </div>
@@ -1097,16 +1107,18 @@ export default function VendorsView() {
 
                 <div className="form-group">
                   <label>Payment Mode *</label>
-                  <select
+                  <FiveItemSelect
                     value={paymentForm.mode}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, mode: e.target.value })}
-                  >
-                    <option value="RTGS">RTGS Bank Transfer</option>
-                    <option value="NEFT">NEFT Transfer</option>
-                    <option value="IMPS">IMPS Immediate Payout</option>
-                    <option value="CHEQUE">Bank Cheque</option>
-                    <option value="CASH">Site Petty Cash</option>
-                  </select>
+                    onChange={(val) => setPaymentForm({ ...paymentForm, mode: val })}
+                    options={[
+                      { value: 'RTGS', label: 'RTGS Bank Transfer' },
+                      { value: 'NEFT', label: 'NEFT Transfer' },
+                      { value: 'IMPS', label: 'IMPS Immediate Payout' },
+                      { value: 'CHEQUE', label: 'Bank Cheque' },
+                      { value: 'CASH', label: 'Site Petty Cash' }
+                    ]}
+                    placeholder="Select Payment Mode..."
+                  />
                 </div>
               </div>
 

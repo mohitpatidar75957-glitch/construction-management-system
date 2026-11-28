@@ -20,6 +20,7 @@ import {
 import ChartCard from './common/ChartCard';
 import StatusChip from './common/StatusChip';
 import RupeeIcon from './common/RupeeIcon';
+import FiveItemSelect from './common/FiveItemSelect';
 import DailyActivityView from './modules/DailyActivityView';
 import { api } from '../api/client';
 
@@ -27,6 +28,8 @@ export default function Dashboard({ onNavigateTab }) {
   const [activeBottomTab, setActiveBottomTab] = useState('Overview');
   const [materialsData, setMaterialsData] = useState([]);
   const [labourData, setLabourData] = useState([]);
+  const [projectsData, setProjectsData] = useState([]);
+  const [accountsData, setAccountsData] = useState(null);
 
   useEffect(() => {
     api.getMaterials().then(res => {
@@ -36,7 +39,42 @@ export default function Dashboard({ onNavigateTab }) {
     api.getLabour().then(res => {
       if (Array.isArray(res)) setLabourData(res);
     }).catch(() => {});
+
+    api.getProjects().then(res => {
+      if (Array.isArray(res)) setProjectsData(res);
+    }).catch(() => {});
+
+    api.getAccounts().then(res => {
+      if (res) setAccountsData(res);
+    }).catch(() => {});
   }, []);
+
+  // Indian Currency Formatter in Crores & Lakhs (e.g. "1 Cr 20 Lakh", "119 Cr 90 Lakh", "38.5 Lakh")
+  const formatCrLakh = (amount) => {
+    const val = Number(amount) || 0;
+    if (val === 0) return '0';
+
+    const crores = Math.floor(val / 10000000);
+    const remainder = val % 10000000;
+    const lakhs = Math.floor(remainder / 100000);
+
+    if (crores > 0) {
+      if (lakhs > 0) {
+        return `${crores} Cr ${lakhs} Lakh`;
+      }
+      return `${crores} Cr`;
+    }
+
+    if (lakhs > 0) {
+      const thousands = Math.floor((remainder % 100000) / 1000);
+      if (thousands > 0) {
+        return `${lakhs}.${Math.round(thousands / 10)} Lakh`;
+      }
+      return `${lakhs} Lakh`;
+    }
+
+    return val.toLocaleString('en-IN');
+  };
 
   // Full-Screen Site Registration State
   const [isRegisteringSite, setIsRegisteringSite] = useState(false);
@@ -513,26 +551,17 @@ export default function Dashboard({ onNavigateTab }) {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   PORTFOLIO STAGE / STATUS
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={newSiteForm.status} 
-                  onChange={e => setNewSiteForm({ ...newSiteForm, status: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="IN_PROGRESS">In Progress (Active Site)</option>
-                  <option value="PLANNING">Planning & Architectural Stage</option>
-                  <option value="ON_HOLD">Delayed / On Hold</option>
-                  <option value="COMPLETED">Successfully Completed</option>
-                </select>
+                  onChange={val => setNewSiteForm({ ...newSiteForm, status: val })}
+                  options={[
+                    { value: 'IN_PROGRESS', label: 'In Progress (Active Site)' },
+                    { value: 'PLANNING', label: 'Planning & Architectural Stage' },
+                    { value: 'ON_HOLD', label: 'Delayed / On Hold' },
+                    { value: 'COMPLETED', label: 'Successfully Completed' }
+                  ]}
+                  placeholder="Select Status"
+                />
               </div>
 
               <div className="form-group">
@@ -710,7 +739,11 @@ export default function Dashboard({ onNavigateTab }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '8px 0 16px 0', flexWrap: 'wrap' }}>
               <h2 style={{ fontSize: '30px', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                 <RupeeIcon size={25} color="#0F172A" />
-                <span>53,00,00,000</span>
+                <span>
+                  {projectsData.length > 0 
+                    ? formatCrLakh(projectsData.reduce((acc, p) => acc + (Number(p.budget) || 0), 0))
+                    : '53 Cr'}
+                </span>
               </h2>
               <span style={{
                 display: 'inline-flex',
@@ -747,45 +780,42 @@ export default function Dashboard({ onNavigateTab }) {
             </div>
           </div>
 
-          {/* Sub-row: Sites | Total 4 & 3 Mini Cards */}
+          {/* Sub-row: Sites | Total and Mini Cards */}
           <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.7)', paddingTop: '14px' }}>
             <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', marginBottom: '10px' }}>
-              Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total 4
+              Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total {projectsData.length || 4}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-              {/* Palm Residency */}
-              <div className="mini-wallet-card">
-                <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Palm Residency</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#0F172A', margin: '3px 0' }}>
-                  <RupeeIcon size={12} color="#0F172A" /> 18.2 Cr
-                </span>
-                <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 6px', borderRadius: '9999px' }}>
-                  +4.2%
-                </span>
-              </div>
+              {(projectsData.length > 0 ? projectsData.slice(0, 3) : [
+                { id: 'p1', project_name: 'Palm Residency', budget: 182000000, progress_percent: 45 },
+                { id: 'p2', project_name: 'Skyline Tower', budget: 215000000, progress_percent: 45 },
+                { id: 'p3', project_name: 'Green Avenue', budget: 133000000, progress_percent: 45 },
+              ]).map((p, idx) => {
+                const shortName = (p.project_name || 'Site').split(' (')[0];
+                const crVal = ((Number(p.budget) || 0) / 10000000).toFixed(1);
+                const progressVal = p.progress_percent !== undefined ? p.progress_percent : 45;
 
-              {/* Skyline Tower */}
-              <div className="mini-wallet-card">
-                <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Skyline Tower</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#0F172A', margin: '3px 0' }}>
-                  <RupeeIcon size={12} color="#0F172A" /> 21.5 Cr
-                </span>
-                <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 6px', borderRadius: '9999px' }}>
-                  +2.1%
-                </span>
-              </div>
-
-              {/* Green Avenue */}
-              <div className="mini-wallet-card">
-                <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Green Avenue</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#0F172A', margin: '3px 0' }}>
-                  <RupeeIcon size={12} color="#0F172A" /> 13.3 Cr
-                </span>
-                <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, color: '#DC2626', background: '#FEE2E2', padding: '1px 6px', borderRadius: '9999px' }}>
-                  -1.4%
-                </span>
-              </div>
+                return (
+                  <div 
+                    key={p.id || idx} 
+                    className="mini-wallet-card" 
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => onNavigateTab ? onNavigateTab('projects') : (window.location.href = '/projects')}
+                    title={`${p.project_name} - Click to view site`}
+                  >
+                    <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {shortName}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#0F172A', margin: '3px 0' }}>
+                      <RupeeIcon size={12} color="#0F172A" /> {crVal} Cr
+                    </span>
+                    <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 6px', borderRadius: '9999px' }}>
+                      {progressVal}% done
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -807,7 +837,9 @@ export default function Dashboard({ onNavigateTab }) {
               </span>
             </div>
             <div style={{ fontSize: '28px', fontWeight: 800, color: '#ffffff', margin: '6px 0' }}>
-              03
+              {projectsData.length > 0 
+                ? String(projectsData.filter(p => p.status !== 'COMPLETED').length).padStart(2, '0')
+                : '03'}
             </div>
             <div>
               <span style={{
@@ -880,7 +912,11 @@ export default function Dashboard({ onNavigateTab }) {
             </div>
             <div style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: '6px 0', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
               <RupeeIcon size={19} color="#0F172A" />
-              <span>38.5 L</span>
+              <span>
+                {accountsData?.summary?.pendingCustomerPayments
+                  ? formatCrLakh(accountsData.summary.pendingCustomerPayments)
+                  : '38.5 Lakh'}
+              </span>
             </div>
             <div>
               <span style={{
@@ -975,36 +1011,97 @@ export default function Dashboard({ onNavigateTab }) {
           </div>
 
           {/* Bottom: Site Locations Map */}
-          <div className="glass-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>Site Locations</span>
+          <div className="glass-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: '360px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(37, 99, 235, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <MapPin size={16} color="#2563EB" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>Active Site Locations</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>Live GPS telemetry & regional clusters</div>
+                </div>
+              </div>
               <button 
-                onClick={() => alert('Viewing all active site coordinates')}
-                style={{ background: 'none', border: 'none', fontSize: '12px', fontWeight: 700, color: '#2563EB', cursor: 'pointer' }}
+                onClick={() => onNavigateTab ? onNavigateTab('projects') : (window.location.href = '/projects')}
+                style={{ background: 'none', border: 'none', fontSize: '12px', fontWeight: 700, color: '#2563EB', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
               >
-                View all
+                <span>View all</span>
+                <ArrowUpRight size={14} />
               </button>
             </div>
 
-            {/* Blueprint Grid Map matching screenshot */}
-            <div className="site-locations-map">
+            {/* Blueprint Grid Map */}
+            <div className="site-locations-map" style={{ flex: 1, minHeight: '230px', position: 'relative' }}>
               <div className="map-corridor-diagonal" />
-              
+              <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+                <line x1="26%" y1="28%" x2="58%" y2="28%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
+                <line x1="26%" y1="28%" x2="33%" y2="68%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
+                <line x1="58%" y1="28%" x2="72%" y2="58%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
+                <line x1="33%" y1="68%" x2="72%" y2="58%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
+              </svg>
+
               {/* Pins on the Map */}
-              <div className="map-pin-pill" style={{ top: '22%', left: '20%' }}>
-                <span className="map-pin-dot" /> Indore
+              <div className="map-pin-pill" style={{ top: '22%', left: '16%' }} title="Indore: Skyline Commercial Hub & Residential Tower">
+                <span className="map-pin-dot" style={{ background: '#10B981', boxShadow: '0 0 8px #10B981' }} />
+                <span>Indore</span>
+                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>2 Sites</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '22%', right: '16%' }}>
-                <span className="map-pin-dot" /> Dewas
+              <div className="map-pin-pill" style={{ top: '22%', right: '16%' }} title="Dewas: Industrial Logistics Warehouse">
+                <span className="map-pin-dot" style={{ background: '#38BDF8', boxShadow: '0 0 8px #38BDF8' }} />
+                <span>Dewas</span>
+                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>Active</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '65%', left: '28%' }}>
-                <span className="map-pin-dot" /> Ujjain
+              <div className="map-pin-pill" style={{ top: '65%', left: '22%' }} title="Ujjain: Smart Highway & Bridge Project">
+                <span className="map-pin-dot" style={{ background: '#8B5CF6', boxShadow: '0 0 8px #8B5CF6' }} />
+                <span>Ujjain</span>
+                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>Civil</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '55%', left: '50%' }}>
-                <span className="map-pin-dot" style={{ background: '#F59E0B' }} /> Bhopal
+              <div className="map-pin-pill" style={{ top: '55%', right: '18%' }} title="Bhopal: Regional Administrative Hub">
+                <span className="map-pin-dot" style={{ background: '#F59E0B', boxShadow: '0 0 8px #F59E0B' }} />
+                <span>Bhopal</span>
+                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>HQ Site</span>
+              </div>
+
+              {/* Live GPS badge in bottom corner */}
+              <div style={{
+                position: 'absolute',
+                bottom: '10px',
+                right: '12px',
+                fontSize: '9.5px',
+                color: '#64748B',
+                background: 'rgba(255, 255, 255, 0.88)',
+                backdropFilter: 'blur(4px)',
+                padding: '3px 8px',
+                borderRadius: '6px',
+                border: '1px solid rgba(226, 232, 240, 0.9)',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
+              }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981', display: 'inline-block' }}></span>
+                <span>GPS Telemetry: 22.7196° N, 75.8577° E</span>
+              </div>
+            </div>
+
+            {/* Bottom 3 Micro-Telemetry Badges */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>ACTIVE SITES</div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>4 Projects</div>
+              </div>
+              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>WORKFORCE</div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#16A34A', marginTop: '2px' }}>100% On-Site</div>
+              </div>
+              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>CLUSTER</div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#2563EB', marginTop: '2px' }}>Central MP</div>
               </div>
             </div>
           </div>
@@ -1079,34 +1176,34 @@ export default function Dashboard({ onNavigateTab }) {
 
                 {/* Glass Data Table */}
                 <div style={{ overflowX: 'auto' }}>
-                  <table className="glass-data-table">
+                  <table className="glass-data-table" style={{ width: '100%', minWidth: '620px' }}>
                     <thead>
                       <tr>
-                        <th>ORDER ID</th>
-                        <th>ACTIVITY</th>
-                        <th>AMOUNT</th>
-                        <th>STATUS</th>
-                        <th>DATE</th>
+                        <th style={{ whiteSpace: 'nowrap', width: '16%' }}>ORDER ID</th>
+                        <th style={{ width: '38%' }}>ACTIVITY</th>
+                        <th style={{ whiteSpace: 'nowrap', width: '15%' }}>AMOUNT</th>
+                        <th style={{ whiteSpace: 'nowrap', width: '15%' }}>STATUS</th>
+                        <th style={{ whiteSpace: 'nowrap', width: '16%' }}>DATE</th>
                       </tr>
                     </thead>
                     <tbody>
                       {displayedActivities.map((row) => (
                         <tr key={row.id}>
-                          <td style={{ fontWeight: 600, color: '#64748B', fontSize: '12px' }}>{row.id}</td>
+                          <td style={{ fontWeight: 700, color: '#475569', fontSize: '12px', whiteSpace: 'nowrap' }}>{row.id}</td>
                           <td>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0F172A' }}>
                               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: row.category === 'Labour' ? '#10B981' : row.category === 'Manage' ? '#F59E0B' : '#3B82F6', flexShrink: 0 }} />
                               {row.title}
                             </span>
                           </td>
-                          <td style={{ fontWeight: 800, color: '#0F172A' }}>
+                          <td style={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                               <RupeeIcon size={12} color="#0F172A" />
                               <span>{String(row.amount || '').replace('₹', '').trim()}</span>
                             </span>
                           </td>
-                          <td><StatusChip status={row.status} /></td>
-                          <td style={{ fontSize: '11px', color: '#64748B' }}>{row.date}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><StatusChip status={row.status} /></td>
+                          <td style={{ fontSize: '11.5px', color: '#64748B', whiteSpace: 'nowrap', fontWeight: 600 }}>{row.date}</td>
                         </tr>
                       ))}
                     </tbody>

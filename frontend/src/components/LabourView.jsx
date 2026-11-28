@@ -24,6 +24,7 @@ import {
   HiOutlineXMark as CloseIcon
 } from 'react-icons/hi2';
 import RupeeIcon from './common/RupeeIcon';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function LabourView() {
   const [activeSubTab, setActiveSubTab] = useState('workers'); // 'workers' (Individual Muster) or 'gangs' (Gang Register & Muster)
@@ -694,23 +695,12 @@ export default function LabourView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   DEPLOYED SITE *
                 </label>
-                <select 
-                  value={gangForm.project_id} 
-                  onChange={e => setGangForm({ ...gangForm, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    color: '#0F172A'
-                  }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name}</option>
-                  ))}
-                </select>
+                <FiveItemSelect
+                  value={gangForm.project_id}
+                  onChange={val => setGangForm({ ...gangForm, project_id: val })}
+                  options={projects.map(p => ({ value: p.id, label: p.project_name }))}
+                  placeholder="Select Deployed Site"
+                />
               </div>
             </div>
 
@@ -1033,15 +1023,16 @@ export default function LabourView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   SHIFT SCHEDULE
                 </label>
-                <select 
+                <FiveItemSelect
                   value={musterForm.shift_timing}
-                  onChange={e => setMusterForm({ ...musterForm, shift_timing: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
-                >
-                  <option value="DAY_SHIFT">Day Shift (8:00 AM - 6:00 PM)</option>
-                  <option value="NIGHT_SHIFT">Night Concreting Shift (8:00 PM - 5:00 AM)</option>
-                  <option value="OVERTIME">Extended Overtime</option>
-                </select>
+                  onChange={val => setMusterForm({ ...musterForm, shift_timing: val })}
+                  options={[
+                    { value: 'DAY_SHIFT', label: 'Day Shift (8:00 AM - 6:00 PM)' },
+                    { value: 'NIGHT_SHIFT', label: 'Night Concreting Shift (8:00 PM - 5:00 AM)' },
+                    { value: 'OVERTIME', label: 'Extended Overtime' }
+                  ]}
+                  placeholder="Select Shift"
+                />
               </div>
             </div>
 
@@ -1347,25 +1338,12 @@ export default function LabourView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                     TRADE CLASSIFICATION *
                   </label>
-                  <select 
-                    value={editWorker.category} 
-                    onChange={e => setEditWorker({ ...editWorker, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.95)',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {trades.map(t => (
-                      <option key={t.id} value={t.id}>{t.label}</option>
-                    ))}
-                  </select>
+                  <FiveItemSelect
+                    value={editWorker.category}
+                    onChange={val => setEditWorker({ ...editWorker, category: val })}
+                    options={trades.map(t => ({ value: t.id, label: t.label }))}
+                    placeholder="Select Trade"
+                  />
                 </div>
               </div>
 
@@ -1376,25 +1354,12 @@ export default function LabourView() {
                     <Building2 size={13} color="#2563EB" />
                     <span>DEPLOYED SITE (1 OF 8 SITES) *</span>
                   </label>
-                  <select 
-                    value={editWorker.project_id} 
-                    onChange={e => setEditWorker({ ...editWorker, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #2563EB',
-                      background: 'rgba(255, 255, 255, 0.95)',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.project_name}</option>
-                    ))}
-                  </select>
+                  <FiveItemSelect
+                    value={editWorker.project_id}
+                    onChange={val => setEditWorker({ ...editWorker, project_id: val })}
+                    options={projects.map(p => ({ value: p.id, label: p.project_name }))}
+                    placeholder="Select Deployed Site"
+                  />
                 </div>
 
                 <div className="form-group">
@@ -1854,25 +1819,12 @@ export default function LabourView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                     TRADE CLASSIFICATION *
                   </label>
-                  <select 
-                    value={formData.category} 
-                    onChange={e => setFormData({ ...formData, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.95)',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {trades.map(t => (
-                      <option key={t.id} value={t.id}>{t.label}</option>
-                    ))}
-                  </select>
+                  <FiveItemSelect
+                    value={formData.category}
+                    onChange={val => setFormData({ ...formData, category: val })}
+                    options={trades.map(t => ({ value: t.id, label: t.label }))}
+                    placeholder="Select Trade"
+                  />
                 </div>
               </div>
 
@@ -1883,25 +1835,12 @@ export default function LabourView() {
                     <Building2 size={13} color="#2563EB" />
                     <span>DEPLOYED SITE (1 OF 8 SITES) *</span>
                   </label>
-                  <select 
-                    value={formData.project_id} 
-                    onChange={e => setFormData({ ...formData, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #2563EB',
-                      background: 'rgba(255, 255, 255, 0.95)',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.project_name}</option>
-                    ))}
-                  </select>
+                  <FiveItemSelect
+                    value={formData.project_id}
+                    onChange={val => setFormData({ ...formData, project_id: val })}
+                    options={projects.map(p => ({ value: p.id, label: p.project_name }))}
+                    placeholder="Select Deployed Site"
+                  />
                 </div>
 
                 <div className="form-group">
@@ -2456,19 +2395,24 @@ export default function LabourView() {
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <Filter size={14} color="#64748B" style={{ flexShrink: 0 }} />
-            <select 
-              className="select-filter-dubai"
-              value={selectedProjectFilter} 
-              onChange={e => setSelectedProjectFilter(e.target.value)}
-              style={{ maxWidth: '260px' }}
-            >
-              <option value="">All 8 Construction Sites ({labour.length} Workers)</option>
-              {projects.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.project_name} {p.site_location ? `(${p.site_location})` : ''}
-                </option>
-              ))}
-            </select>
+            <FiveItemSelect
+              value={selectedProjectFilter}
+              onChange={val => setSelectedProjectFilter(val)}
+              options={[
+                { value: '', label: `All 8 Construction Sites (${labour.length} Workers)` },
+                ...projects.map(p => ({
+                  value: String(p.id),
+                  label: `${p.project_name} ${p.site_location ? `(${p.site_location})` : ''}`
+                }))
+              ]}
+              placeholder="All Construction Sites"
+              style={{ width: '280px' }}
+              buttonStyle={{
+                padding: '6px 12px',
+                borderRadius: '9999px',
+                fontSize: '11.5px'
+              }}
+            />
           </div>
         </div>
 
@@ -2897,17 +2841,24 @@ export default function LabourView() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <Filter size={14} color="#64748B" />
-                <select 
-                  className="select-filter-dubai"
-                  value={selectedProjectFilter} 
-                  onChange={e => setSelectedProjectFilter(e.target.value)}
-                  style={{ maxWidth: '240px' }}
-                >
-                  <option value="">All Sites ({gangsData.gangs?.length || 0} Gangs)</option>
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name}</option>
-                  ))}
-                </select>
+                <FiveItemSelect
+                  value={selectedProjectFilter}
+                  onChange={val => setSelectedProjectFilter(val)}
+                  options={[
+                    { value: '', label: `All Sites (${gangsData.gangs?.length || 0} Gangs)` },
+                    ...projects.map(p => ({
+                      value: String(p.id),
+                      label: p.project_name
+                    }))
+                  ]}
+                  placeholder="All Sites"
+                  style={{ width: '240px' }}
+                  buttonStyle={{
+                    padding: '6px 12px',
+                    borderRadius: '9999px',
+                    fontSize: '11.5px'
+                  }}
+                />
                 <button
                   type="button"
                   onClick={() => setShowGangModal(true)}

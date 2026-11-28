@@ -35,7 +35,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'MANAGER',
     roleTitle: 'Project Manager (PM)',
-    roleBadge: '🏗️ Project Manager',
+    roleBadge: 'Project Manager',
     site: 'Skyline Commercial Hub',
     avatar: 'RV',
     phone: '+91 98260 22334',
@@ -55,7 +55,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'SUPERVISOR',
     roleTitle: 'Site Supervisor / Incharge',
-    roleBadge: '👷 Site Supervisor',
+    roleBadge: 'Site Supervisor',
     site: 'Grand Horizon Enclave',
     avatar: 'SP',
     phone: '+91 98260 33445',
@@ -74,7 +74,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'ACCOUNTANT',
     roleTitle: 'Accounts & Billing Officer',
-    roleBadge: '💼 Accounts & Billing',
+    roleBadge: 'Accounts & Billing',
     site: 'Central Finance Division',
     avatar: 'VG',
     phone: '+91 98260 44556',
@@ -93,7 +93,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'STOREKEEPER',
     roleTitle: 'Store & Material Incharge',
-    roleBadge: '📦 Store Incharge',
+    roleBadge: 'Store Incharge',
     site: 'Central Logistics Depot',
     avatar: 'DK',
     phone: '+91 98260 55667',
@@ -112,7 +112,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'CLIENT',
     roleTitle: 'Investor / Client Representative',
-    roleBadge: '🏛️ Client Portal',
+    roleBadge: 'Client Portal',
     site: 'Skyline Towers (Unit 402)',
     avatar: 'AS',
     phone: '+91 98260 66778',
@@ -130,7 +130,7 @@ export const DEMO_USERS = [
     password: 'Codervu',
     role: 'CONTRACTOR',
     roleTitle: 'Subcontractor / Labour Contractor',
-    roleBadge: '🔨 Subcontractor',
+    roleBadge: 'Subcontractor',
     site: 'Skyline Commercial Hub',
     avatar: 'DY',
     phone: '+91 98260 77889',
@@ -263,11 +263,15 @@ export const authService = {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map(u => {
+            const cleanBadge = (u.roleBadge || u.role || '')
+              .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
+              .replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '')
+              .trim();
             if (!u.password) {
               const matchedDemo = DEMO_USERS.find(d => d.email.toLowerCase() === u.email.toLowerCase());
-              return { ...u, password: matchedDemo?.password || 'SitePilot@2026' };
+              return { ...u, roleBadge: cleanBadge, password: matchedDemo?.password || 'SitePilot@2026' };
             }
-            return u;
+            return { ...u, roleBadge: cleanBadge };
           });
         }
       }

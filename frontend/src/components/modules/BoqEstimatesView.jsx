@@ -24,6 +24,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function BoqEstimatesView() {
   const [projects, setProjects] = useState([]);
@@ -348,58 +349,36 @@ export default function BoqEstimatesView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
-                  <select
-                    required
+                  <FiveItemSelect
                     value={newItem.project_id}
-                    onChange={e => setNewItem({ ...newItem, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.project_name} ({p.site_location || 'Active Site'})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setNewItem({ ...newItem, project_id: val })}
+                    options={projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Active Site'})`
+                    }))}
+                    placeholder="Select Project Site..."
+                  />
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     TRADE CATEGORY *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={newItem.category}
-                    onChange={e => setNewItem({ ...newItem, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="Concrete">Concrete & RMC</option>
-                    <option value="Steel">Reinforcement Steel (TMT)</option>
-                    <option value="Masonry">Masonry & AAC Blocks</option>
-                    <option value="Finishing">Plaster & Flooring</option>
-                    <option value="Shuttering">Shuttering & Formwork</option>
-                    <option value="MEP">Electrical & Plumbing</option>
-                    <option value="Earthwork">Earthwork & Excavation</option>
-                    <option value="General">General / Consumables</option>
-                  </select>
+                    onChange={val => setNewItem({ ...newItem, category: val })}
+                    options={[
+                      { value: 'Concrete', label: 'Concrete & RMC' },
+                      { value: 'Steel', label: 'Reinforcement Steel (TMT)' },
+                      { value: 'Masonry', label: 'Masonry & AAC Blocks' },
+                      { value: 'Finishing', label: 'Plaster & Flooring' },
+                      { value: 'Shuttering', label: 'Shuttering & Formwork' },
+                      { value: 'MEP', label: 'Electrical & Plumbing' },
+                      { value: 'Earthwork', label: 'Earthwork & Excavation' },
+                      { value: 'General', label: 'General / Consumables' }
+                    ]}
+                    placeholder="Select Trade Category..."
+                  />
                 </div>
               </div>
 
@@ -408,29 +387,20 @@ export default function BoqEstimatesView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     UNIT OF MEASURE *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={newItem.unit}
-                    onChange={e => setNewItem({ ...newItem, unit: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="Cu.M">Cu.M (m³)</option>
-                    <option value="Tons">Tons (MT)</option>
-                    <option value="Sq.M">Sq.M (m²)</option>
-                    <option value="R.Ft">R.Ft (Feet)</option>
-                    <option value="Bags">Bags (50kg)</option>
-                    <option value="Nos">Nos (Units)</option>
-                    <option value="Ltr">Litres (L)</option>
-                  </select>
+                    onChange={val => setNewItem({ ...newItem, unit: val })}
+                    options={[
+                      { value: 'Cu.M', label: 'Cu.M (m³)' },
+                      { value: 'Tons', label: 'Tons (MT)' },
+                      { value: 'Sq.M', label: 'Sq.M (m²)' },
+                      { value: 'R.Ft', label: 'R.Ft (Feet)' },
+                      { value: 'Bags', label: 'Bags (50kg)' },
+                      { value: 'Nos', label: 'Nos (Units)' },
+                      { value: 'Ltr', label: 'Litres (L)' }
+                    ]}
+                    placeholder="Select Unit..."
+                  />
                 </div>
 
                 <div>
@@ -689,113 +659,42 @@ export default function BoqEstimatesView() {
   // Standard BOQ Matrix View
   return (
     <div className="module-view-container animate-fade-in">
-      <div className="module-header-row">
-        <div>
+      <div className="module-header-row" style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between', 
+        marginBottom: '20px', 
+        flexWrap: 'nowrap', 
+        gap: '16px', 
+        width: '100%' 
+      }}>
+        <div style={{ flex: '1 1 auto', minWidth: 0 }}>
           <h2 className="module-title">Bill of Quantities (BOQ) <span className="amp">&</span> Cost Estimates</h2>
           <p className="module-subtitle">Material quantity takeoff <span className="amp">&</span> tender rate estimates compared with actual site consumption and live cost variance</p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select 
-            className="select-filter-dubai"
-            value={selectedProject}
-            onChange={e => setSelectedProject(e.target.value)}
-            style={{
-              padding: '9px 14px',
-              borderRadius: '12px',
-              border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              color: '#0F172A',
-              outline: 'none'
-            }}
-          >
-            <option value="ALL_SITES">All Active Sites ({projects.length})</option>
-            {projects.map(p => (
-              <option key={p.id} value={String(p.id)}>{p.project_name}</option>
-            ))}
-          </select>
-
-          <button 
-            className="glass-pill" 
-            onClick={exportCSV}
-            style={{ 
-              padding: '9px 16px', 
-              fontSize: '12px', 
-              fontWeight: 700, 
-              color: '#0F172A',
-              background: '#FFFFFF',
-              border: '1px solid #CBD5E1',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            <Download size={14} />
-            <span>Export CSV</span>
-          </button>
-
-          <button 
-            className="glass-pill" 
-            onClick={() => window.print()}
-            style={{ 
-              padding: '9px 16px', 
-              fontSize: '12px', 
-              fontWeight: 700, 
-              color: '#0F172A',
-              background: '#FFFFFF',
-              border: '1px solid #CBD5E1',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            <Printer size={14} />
-            <span>Print BOQ</span>
-          </button>
-
-          <button 
-            type="button"
-            onClick={loadData}
-            className="glass-pill"
-            style={{
-              padding: '9px 14px',
-              borderRadius: '12px',
-              background: '#FFFFFF',
-              border: '1px solid #CBD5E1',
-              cursor: 'pointer'
-            }}
-            title="Refresh from MySQL"
-          >
-            <RefreshCw size={14} color="#64748B" />
-          </button>
-
-          <button 
-            className="btn-dubai-gold" 
-            onClick={() => setShowAdd(true)}
-            style={{
-              padding: '10px 20px',
-              borderRadius: '12px',
-              background: '#0F172A',
-              color: '#FFFFFF',
-              fontWeight: 800,
-              fontSize: '13px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              cursor: 'pointer',
-              border: 'none',
-              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
-            }}
-          >
-            <Plus size={16} />
-            <span>Add BOQ Item</span>
-          </button>
-        </div>
+        <button 
+          className="btn-dubai-gold" 
+          onClick={() => setShowAdd(true)}
+          style={{ 
+            flexShrink: 0, 
+            whiteSpace: 'nowrap',
+            padding: '11px 22px',
+            borderRadius: '9999px',
+            background: '#0F172A',
+            color: '#FFFFFF',
+            fontWeight: 800,
+            fontSize: '13px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: 'pointer',
+            border: 'none',
+            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+          }}
+        >
+          <Plus size={16} />
+          <span>Add BOQ Item</span>
+        </button>
       </div>
 
       {successMsg && (
@@ -869,8 +768,99 @@ export default function BoqEstimatesView() {
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+      {/* Top Action Bar: Sites Selector on Left, Export/Print/Refresh on Right */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
+        <div style={{ width: '230px' }}>
+          <FiveItemSelect 
+            value={selectedProject}
+            onChange={val => setSelectedProject(val)}
+            options={[
+              { value: 'ALL_SITES', label: `All Active Sites (${projects.length})` },
+              ...projects.map(p => ({
+                value: String(p.id),
+                label: p.project_name
+              }))
+            ]}
+            buttonStyle={{
+              height: '38px',
+              borderRadius: '12px',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              border: '1px solid #CBD5E1',
+              background: '#FFFFFF'
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button 
+            className="glass-pill" 
+            onClick={exportCSV}
+            style={{ 
+              height: '38px',
+              padding: '0 14px', 
+              fontSize: '12px', 
+              fontWeight: 700, 
+              color: '#0F172A',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer'
+            }}
+          >
+            <Download size={14} />
+            <span>Export CSV</span>
+          </button>
+
+          <button 
+            className="glass-pill" 
+            onClick={() => window.print()}
+            style={{ 
+              height: '38px',
+              padding: '0 14px', 
+              fontSize: '12px', 
+              fontWeight: 700, 
+              color: '#0F172A',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer'
+            }}
+          >
+            <Printer size={14} />
+            <span>Print BOQ</span>
+          </button>
+
+          <button 
+            type="button"
+            onClick={loadData}
+            className="glass-pill"
+            style={{
+              height: '38px',
+              width: '38px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '12px',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              cursor: 'pointer'
+            }}
+            title="Refresh from MySQL"
+          >
+            <RefreshCw size={14} color="#64748B" />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Bar: Trade Categories on Left, Search Input on Right (underneath Export/Print) */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {['ALL', 'Concrete', 'Steel', 'Masonry', 'Finishing', 'Shuttering', 'MEP'].map(cat => (
             <button
@@ -902,8 +892,10 @@ export default function BoqEstimatesView() {
           background: '#FFFFFF',
           border: '1px solid #CBD5E1',
           borderRadius: '12px',
-          padding: '8px 14px',
-          minWidth: '260px'
+          padding: '0 14px',
+          height: '38px',
+          minWidth: '260px',
+          boxSizing: 'border-box'
         }}>
           <Search size={14} color="#94A3B8" />
           <input 
@@ -950,7 +942,7 @@ export default function BoqEstimatesView() {
                 <th>Unit Rate</th>
                 <th>Estimated Total</th>
                 <th>Actual Incurred</th>
-                <th>Status & Variance</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Status & Variance</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -1042,10 +1034,13 @@ export default function BoqEstimatesView() {
                       </td>
                       <td>₹{(estTotal / 100000).toFixed(2)} L</td>
                       <td><b>₹{(actualTotal / 100000).toFixed(2)} L</b></td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`} style={{
-                          padding: '3px 8px',
-                          borderRadius: '8px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          whiteSpace: 'nowrap',
+                          padding: '4px 10px',
+                          borderRadius: '9999px',
                           fontSize: '11px',
                           fontWeight: 800,
                           background: isOver ? '#FEF2F2' : '#ECFDF5',

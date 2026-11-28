@@ -21,6 +21,7 @@ import {
   Activity
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 const fallbackProjects = [
   { id: 1, project_name: 'Palm Residency (Phase 1)', site_location: 'Indore' },
@@ -394,52 +395,49 @@ export default function SafetyQualityView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={auditForm.project_id}
-                    onChange={e => setAuditForm({ ...auditForm, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setAuditForm({ ...auditForm, project_id: val })}
+                    options={projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Site'})`
+                    }))}
+                    placeholder="Select Project Site"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                      padding: '0 14px'
                     }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Site'})</option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     AUDIT CATEGORY *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={auditForm.category}
-                    onChange={e => setAuditForm({ ...auditForm, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setAuditForm({ ...auditForm, category: val })}
+                    options={[
+                      { value: 'PPE_COMPLIANCE', label: 'PPE & Worker Safety' },
+                      { value: 'SCAFFOLDING', label: 'Scaffolding & Edge Guards' },
+                      { value: 'ELECTRICAL_SAFETY', label: 'Electrical DB & Earthing' },
+                      { value: 'EXCAVATION', label: 'Excavation & Trench Shoring' },
+                      { value: 'FIRE_SAFETY', label: 'Fire Extinguishers & Drills' }
+                    ]}
+                    placeholder="Select Category"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                      padding: '0 14px'
                     }}
-                  >
-                    <option value="PPE_COMPLIANCE">PPE & Worker Safety</option>
-                    <option value="SCAFFOLDING">Scaffolding & Edge Guards</option>
-                    <option value="ELECTRICAL_SAFETY">Electrical DB & Earthing</option>
-                    <option value="EXCAVATION">Excavation & Trench Shoring</option>
-                    <option value="FIRE_SAFETY">Fire Extinguishers & Drills</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -471,25 +469,25 @@ export default function SafetyQualityView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CLEARANCE STATUS *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={auditForm.status}
-                    onChange={e => setAuditForm({ ...auditForm, status: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setAuditForm({ ...auditForm, status: val })}
+                    options={[
+                      { value: 'PASSED', label: 'PASSED (Full Compliance)' },
+                      { value: 'MINOR_SNAG', label: 'MINOR SNAG (Action Required)' },
+                      { value: 'CRITICAL_HAZARD', label: 'CRITICAL HAZARD (Work Stop)' }
+                    ]}
+                    placeholder="Select Status"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 700,
-                      color: auditForm.status === 'PASSED' ? '#10B981' : auditForm.status === 'MINOR_SNAG' ? '#D97706' : '#DC2626',
-                      outline: 'none'
+                      padding: '0 14px',
+                      color: auditForm.status === 'PASSED' ? '#10B981' : auditForm.status === 'MINOR_SNAG' ? '#D97706' : '#DC2626'
                     }}
-                  >
-                    <option value="PASSED">PASSED (Full Compliance)</option>
-                    <option value="MINOR_SNAG">MINOR SNAG (Action Required)</option>
-                    <option value="CRITICAL_HAZARD">CRITICAL HAZARD (Work Stop)</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -737,25 +735,23 @@ export default function SafetyQualityView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={snagForm.project_id}
-                    onChange={e => setSnagForm({ ...snagForm, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setSnagForm({ ...snagForm, project_id: val })}
+                    options={projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Site'})`
+                    }))}
+                    placeholder="Select Project Site"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                      padding: '0 14px'
                     }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.project_name} ({p.site_location || 'Site'})</option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
@@ -787,54 +783,53 @@ export default function SafetyQualityView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     TRADE RESPONSIBLE *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={snagForm.trade}
-                    onChange={e => setSnagForm({ ...snagForm, trade: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setSnagForm({ ...snagForm, trade: val })}
+                    options={[
+                      { value: 'Masonry / Tiling', label: 'Masonry / Tiling' },
+                      { value: 'Finishing / Paint', label: 'Finishing / Painting' },
+                      { value: 'Stone Work', label: 'Stone Work & Granite' },
+                      { value: 'Concrete Finishing', label: 'Concrete & Honeycombing' },
+                      { value: 'Electrical', label: 'Electrical Fixtures' },
+                      { value: 'Plumbing', label: 'Plumbing & Sanitary' }
+                    ]}
+                    placeholder="Select Trade"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                      padding: '0 14px'
                     }}
-                  >
-                    <option value="Masonry / Tiling">Masonry / Tiling</option>
-                    <option value="Finishing / Paint">Finishing / Painting</option>
-                    <option value="Stone Work">Stone Work & Granite</option>
-                    <option value="Concrete Finishing">Concrete & Honeycombing</option>
-                    <option value="Electrical">Electrical Fixtures</option>
-                    <option value="Plumbing">Plumbing & Sanitary</option>
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     SEVERITY / PRIORITY *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={snagForm.severity_priority}
-                    onChange={e => setSnagForm({ ...snagForm, severity_priority: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
+                    onChange={val => setSnagForm({ ...snagForm, severity_priority: val })}
+                    options={[
+                      { value: 'CRITICAL', label: 'CRITICAL (Immediate Structural/Safety)' },
+                      { value: 'HIGH', label: 'HIGH (Must fix before handover)' },
+                      { value: 'MEDIUM', label: 'MEDIUM (Aesthetic finishing)' },
+                      { value: 'LOW', label: 'LOW (Minor touchup)' }
+                    ]}
+                    placeholder="Select Severity"
+                    buttonStyle={{
+                      height: '42px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 700,
-                      color: snagForm.severity_priority === 'CRITICAL' ? '#DC2626' : snagForm.severity_priority === 'HIGH' ? '#D97706' : '#2563EB',
-                      outline: 'none'
+                      padding: '0 14px',
+                      color: snagForm.severity_priority === 'CRITICAL' ? '#DC2626' : snagForm.severity_priority === 'HIGH' ? '#D97706' : '#2563EB'
                     }}
-                  >
-                    <option value="CRITICAL">CRITICAL (Immediate Structural/Safety)</option>
-                    <option value="HIGH">HIGH (Must fix before handover)</option>
-                    <option value="MEDIUM">MEDIUM (Aesthetic finishing)</option>
-                    <option value="LOW">LOW (Minor touchup)</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -1070,7 +1065,7 @@ export default function SafetyQualityView() {
       )}
 
       {/* Header bar */}
-      <div className="module-header-row" style={{ marginBottom: '22px' }}>
+      <div className="module-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '14px' }}>
         <div>
           <h2 className="module-title" style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
             Site Safety Inspections <span className="amp">&</span> Quality Snag List
@@ -1080,29 +1075,92 @@ export default function SafetyQualityView() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Site Filter */}
-          <select 
-            className="select-filter-dubai"
-            value={selectedSiteId}
-            onChange={e => setSelectedSiteId(e.target.value)}
+        <div>
+          {/* Add Button positioned at top-right */}
+          <button 
+            onClick={() => setShowAddModal(true)}
             style={{
-              padding: '9px 14px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '9px 18px',
               borderRadius: '12px',
-              border: '1.5px solid #CBD5E1',
-              background: '#FFFFFF',
+              border: 'none',
+              background: '#0F172A',
+              color: '#FFFFFF',
+              fontWeight: 800,
               fontSize: '12.5px',
-              fontWeight: 700,
-              color: '#0F172A',
-              outline: 'none',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
             }}
           >
-            <option value="ALL">All Active Sites ({projects.length})</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.project_name}</option>
-            ))}
-          </select>
+            <Plus size={16} />
+            <span>{activeTab === 'SAFETY' ? 'Conduct Audit' : 'Log New Snag'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards (niche wale box) */}
+      <div className="financial-kpi-grid" style={{ marginBottom: '20px' }}>
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Safe Man-Hours</span>
+            <span className="fin-icon-pill icon-green" style={{ background: '#ECFDF5', color: '#10B981', padding: '6px', borderRadius: '10px' }}><ShieldCheck size={18} /></span>
+          </div>
+          <div className="fin-val text-green" style={{ fontSize: '24px', fontWeight: 900, color: '#10B981', marginTop: '8px' }}>148,200 Hrs</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Zero lost-time injuries (LTI) streak</div>
+        </div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Audit Compliance</span>
+            <span className="fin-icon-pill icon-gold" style={{ background: '#EFF6FF', color: '#2563EB', padding: '6px', borderRadius: '10px' }}><CheckCircle2 size={18} /></span>
+          </div>
+          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{avgCompliance}%</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Average score on PPE & edge barrier audits</div>
+        </div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Open Quality Snags</span>
+            <span className="fin-icon-pill icon-rose" style={{ background: '#FEF2F2', color: '#EF4444', padding: '6px', borderRadius: '10px' }}><AlertTriangle size={18} /></span>
+          </div>
+          <div className="fin-val text-rose" style={{ fontSize: '24px', fontWeight: 900, color: '#EF4444', marginTop: '8px' }}>{openSnagsCount} Active</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Punch list items awaiting trade rectifications</div>
+        </div>
+
+        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Rectified & Cleared</span>
+            <span className="fin-icon-pill icon-amber" style={{ background: '#FFFBEB', color: '#D97706', padding: '6px', borderRadius: '10px' }}><HardHat size={18} /></span>
+          </div>
+          <div className="fin-val text-amber" style={{ fontSize: '24px', fontWeight: 900, color: '#D97706', marginTop: '8px' }}>{resolvedSnagsCount} Closed</div>
+          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Verified & signed off by site QA team</div>
+        </div>
+      </div>
+
+      {/* Filter and Tab Controls Bar (Placed below KPI boxes) */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {/* Site Filter using FiveItemSelect */}
+          <div style={{ width: '220px' }}>
+            <FiveItemSelect
+              value={selectedSiteId}
+              onChange={val => setSelectedSiteId(val)}
+              options={[
+                { value: 'ALL', label: `All Active Sites (${projects.length})` },
+                ...projects.map(p => ({ value: p.id, label: p.project_name }))
+              ]}
+              buttonStyle={{
+                height: '38px',
+                borderRadius: '12px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                border: '1.5px solid #CBD5E1',
+                padding: '0 14px'
+              }}
+            />
+          </div>
 
           {/* Tab Selector */}
           <div style={{ display: 'flex', gap: '6px', background: '#F1F5F9', padding: '4px', borderRadius: '12px' }}>
@@ -1139,67 +1197,6 @@ export default function SafetyQualityView() {
               📋 Quality Snags ({filteredSnags.length})
             </button>
           </div>
-
-          {/* Add Button */}
-          <button 
-            onClick={() => setShowAddModal(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '9px 18px',
-              borderRadius: '12px',
-              border: 'none',
-              background: '#0F172A',
-              color: '#FFFFFF',
-              fontWeight: 800,
-              fontSize: '12.5px',
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
-            }}
-          >
-            <Plus size={16} />
-            <span>{activeTab === 'SAFETY' ? 'Conduct Audit' : 'Log New Snag'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="financial-kpi-grid" style={{ marginBottom: '24px' }}>
-        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
-          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Safe Man-Hours</span>
-            <span className="fin-icon-pill icon-green" style={{ background: '#ECFDF5', color: '#10B981', padding: '6px', borderRadius: '10px' }}><ShieldCheck size={18} /></span>
-          </div>
-          <div className="fin-val text-green" style={{ fontSize: '24px', fontWeight: 900, color: '#10B981', marginTop: '8px' }}>148,200 Hrs</div>
-          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Zero lost-time injuries (LTI) streak</div>
-        </div>
-
-        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
-          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Audit Compliance</span>
-            <span className="fin-icon-pill icon-gold" style={{ background: '#EFF6FF', color: '#2563EB', padding: '6px', borderRadius: '10px' }}><CheckCircle2 size={18} /></span>
-          </div>
-          <div className="fin-val" style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{avgCompliance}%</div>
-          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Average score on PPE & edge barrier audits</div>
-        </div>
-
-        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
-          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Open Quality Snags</span>
-            <span className="fin-icon-pill icon-rose" style={{ background: '#FEF2F2', color: '#EF4444', padding: '6px', borderRadius: '10px' }}><AlertTriangle size={18} /></span>
-          </div>
-          <div className="fin-val text-rose" style={{ fontSize: '24px', fontWeight: 900, color: '#EF4444', marginTop: '8px' }}>{openSnagsCount} Active</div>
-          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Punch list items awaiting trade rectifications</div>
-        </div>
-
-        <div className="dubai-card fin-stat-card" style={{ background: '#FFFFFF', padding: '20px 22px', borderRadius: '18px', border: '1px solid #E2E8F0', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
-          <div className="fin-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="fin-label" style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B' }}>Rectified & Cleared</span>
-            <span className="fin-icon-pill icon-amber" style={{ background: '#FFFBEB', color: '#D97706', padding: '6px', borderRadius: '10px' }}><HardHat size={18} /></span>
-          </div>
-          <div className="fin-val text-amber" style={{ fontSize: '24px', fontWeight: 900, color: '#D97706', marginTop: '8px' }}>{resolvedSnagsCount} Closed</div>
-          <div className="fin-sub" style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Verified & signed off by site QA team</div>
         </div>
       </div>
 

@@ -20,9 +20,11 @@ import {
   Trash2,
   RefreshCw,
   Search,
-  Flag
+  Flag,
+  User
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function TaskGanttView() {
   const [projects, setProjects] = useState([]);
@@ -308,9 +310,9 @@ export default function TaskGanttView() {
             gap: '18px',
             height: '100%'
           }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                   MILESTONE / WORK PACKAGE TITLE *
                 </label>
                 <input 
@@ -321,11 +323,11 @@ export default function TaskGanttView() {
                   onChange={e => setNewMilestone({ ...newMilestone, name: e.target.value })}
                   style={{
                     width: '100%',
-                    padding: '11px 14px',
+                    padding: '12px 16px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
                     background: '#FFFFFF',
-                    fontSize: '13px',
+                    fontSize: '13.5px',
                     fontWeight: 600,
                     color: '#0F172A',
                     outline: 'none'
@@ -335,66 +337,52 @@ export default function TaskGanttView() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
-                  <select
-                    required
+                  <FiveItemSelect
                     value={newMilestone.project_id}
-                    onChange={e => setNewMilestone({ ...newMilestone, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                    onChange={val => setNewMilestone({ ...newMilestone, project_id: val })}
+                    options={projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Active Site'})`
+                    }))}
+                    placeholder="Select Project Site..."
+                    buttonStyle={{
+                      padding: '11px 16px',
+                      fontSize: '13px'
                     }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.project_name} ({p.site_location || 'Active Site'})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     CONSTRUCTION PHASE *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={newMilestone.phase}
-                    onChange={e => setNewMilestone({ ...newMilestone, phase: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
+                    onChange={val => setNewMilestone({ ...newMilestone, phase: val })}
+                    options={[
+                      { value: 'Foundation', label: 'Foundation & Earthwork' },
+                      { value: 'Substructure', label: 'Substructure & Raft' },
+                      { value: 'Superstructure', label: 'Superstructure & RCC Frame' },
+                      { value: 'Masonry', label: 'Brickwork & AAC Masonry' },
+                      { value: 'MEP Infrastructure', label: 'MEP Conduits & Plumbing' },
+                      { value: 'Finishing', label: 'Plaster & Flooring' },
+                      { value: 'Handover', label: 'Testing & Client Handover' }
+                    ]}
+                    placeholder="Select Phase..."
+                    buttonStyle={{
+                      padding: '11px 16px',
+                      fontSize: '13px'
                     }}
-                  >
-                    <option value="Foundation">Foundation & Earthwork</option>
-                    <option value="Substructure">Substructure & Raft</option>
-                    <option value="Superstructure">Superstructure & RCC Frame</option>
-                    <option value="Masonry">Brickwork & AAC Masonry</option>
-                    <option value="MEP Infrastructure">MEP Conduits & Plumbing</option>
-                    <option value="Finishing">Plaster & Flooring</option>
-                    <option value="Handover">Testing & Client Handover</option>
-                  </select>
+                  />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     START DATE *
                   </label>
                   <input 
@@ -404,11 +392,11 @@ export default function TaskGanttView() {
                     onChange={e => setNewMilestone({ ...newMilestone, start: e.target.value })}
                     style={{
                       width: '100%',
-                      padding: '10px 14px',
+                      padding: '11px 16px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
                       background: '#FFFFFF',
-                      fontSize: '12.5px',
+                      fontSize: '13px',
                       color: '#0F172A',
                       outline: 'none'
                     }}
@@ -416,7 +404,7 @@ export default function TaskGanttView() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     TARGET COMPLETION DATE *
                   </label>
                   <input 
@@ -426,11 +414,11 @@ export default function TaskGanttView() {
                     onChange={e => setNewMilestone({ ...newMilestone, end: e.target.value })}
                     style={{
                       width: '100%',
-                      padding: '10px 14px',
+                      padding: '11px 16px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
                       background: '#FFFFFF',
-                      fontSize: '12.5px',
+                      fontSize: '13px',
                       color: '#0F172A',
                       outline: 'none'
                     }}
@@ -440,7 +428,7 @@ export default function TaskGanttView() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     ASSIGNED CONTRACTOR / EXECUTION LEAD *
                   </label>
                   <input 
@@ -451,11 +439,11 @@ export default function TaskGanttView() {
                     onChange={e => setNewMilestone({ ...newMilestone, lead: e.target.value })}
                     style={{
                       width: '100%',
-                      padding: '11px 14px',
+                      padding: '11px 16px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
                       background: '#FFFFFF',
-                      fontSize: '12.5px',
+                      fontSize: '13px',
                       color: '#0F172A',
                       outline: 'none'
                     }}
@@ -463,35 +451,30 @@ export default function TaskGanttView() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     CRITICAL PRIORITY *
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={newMilestone.priority}
-                    onChange={e => setNewMilestone({ ...newMilestone, priority: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: newMilestone.priority === 'CRITICAL' ? '#DC2626' : newMilestone.priority === 'HIGH' ? '#D97706' : '#2563EB',
-                      outline: 'none'
+                    onChange={val => setNewMilestone({ ...newMilestone, priority: val })}
+                    options={[
+                      { value: 'LOW', label: 'Low Priority' },
+                      { value: 'MEDIUM', label: 'Medium Priority' },
+                      { value: 'HIGH', label: 'High Priority' },
+                      { value: 'CRITICAL', label: 'Critical Path Priority' }
+                    ]}
+                    placeholder="Select Priority..."
+                    buttonStyle={{
+                      padding: '11px 16px',
+                      fontSize: '13px'
                     }}
-                  >
-                    <option value="LOW">Low Priority</option>
-                    <option value="MEDIUM">Medium Priority</option>
-                    <option value="HIGH">High Priority</option>
-                    <option value="CRITICAL">Critical Path</option>
-                  </select>
+                  />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '0.6fr 1.4fr', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     WEIGHTAGE (%)
                   </label>
                   <input 
@@ -502,11 +485,11 @@ export default function TaskGanttView() {
                     onChange={e => setNewMilestone({ ...newMilestone, weight: e.target.value })}
                     style={{
                       width: '100%',
-                      padding: '11px 14px',
+                      padding: '11px 16px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
                       background: '#FFFFFF',
-                      fontSize: '12.5px',
+                      fontSize: '13px',
                       fontWeight: 700,
                       color: '#0F172A',
                       outline: 'none'
@@ -515,7 +498,7 @@ export default function TaskGanttView() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '7px' }}>
                     LINKED BILLING STAGE TRIGGER (OPTIONAL)
                   </label>
                   <input 
@@ -525,11 +508,11 @@ export default function TaskGanttView() {
                     onChange={e => setNewMilestone({ ...newMilestone, demandTrigger: e.target.value })}
                     style={{
                       width: '100%',
-                      padding: '11px 14px',
+                      padding: '11px 16px',
                       borderRadius: '12px',
                       border: '1.5px solid #CBD5E1',
                       background: '#FFFFFF',
-                      fontSize: '12.5px',
+                      fontSize: '13px',
                       color: '#0F172A',
                       outline: 'none'
                     }}
@@ -539,16 +522,18 @@ export default function TaskGanttView() {
             </div>
 
             <div style={{
-              padding: '12px 14px',
-              borderRadius: '12px',
+              padding: '16px 18px',
+              borderRadius: '14px',
               background: '#F1F5F9',
-              fontSize: '11.5px',
+              fontSize: '12.5px',
               color: '#475569',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: '10px',
+              lineHeight: 1.5,
+              marginTop: '10px'
             }}>
-              <ShieldCheck size={16} color="#2563EB" style={{ flexShrink: 0 }} />
+              <ShieldCheck size={18} color="#2563EB" style={{ flexShrink: 0 }} />
               <span>Milestones automatically update the Critical Path delay score and sync with Customer Demand Note invoicing.</span>
             </div>
           </div>
@@ -563,62 +548,114 @@ export default function TaskGanttView() {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            gap: '20px',
+            gap: '18px',
             height: '100%'
           }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Milestone Gantt Preview
                 </span>
-                <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '11px', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                <span className="glass-pill" style={{ padding: '5px 12px', fontSize: '12px', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
                   TODO • {newMilestone.priority}
                 </span>
               </div>
 
               <div>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '12px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   {newMilestone.phase}
                 </span>
-                <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: '3px 0 6px 0' }}>
+                <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '4px 0 8px 0', lineHeight: 1.35 }}>
                   {newMilestone.name || 'Milestone Title Preview'}
                 </h3>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>
-                  Site: <b>{selectedProjObj?.project_name || 'Active Site'}</b> • Lead: <b>{newMilestone.lead || 'Site Engineering Team'}</b>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#F1F5F9',
+                    border: '1px solid #E2E8F0',
+                    padding: '5px 12px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A'
+                  }}>
+                    <Building2 size={14} color="#2563EB" style={{ flexShrink: 0 }} />
+                    <span style={{ color: '#475569', fontWeight: 600 }}>Site:</span>
+                    <span style={{ color: '#0F172A', fontWeight: 700 }}>{selectedProjObj?.project_name || 'Active Site'}</span>
+                  </div>
+
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    padding: '5px 12px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#0F172A'
+                  }}>
+                    <User size={14} color="#D97706" style={{ flexShrink: 0 }} />
+                    <span style={{ color: '#475569', fontWeight: 600 }}>Lead:</span>
+                    <span style={{ color: '#0F172A', fontWeight: 700 }}>{newMilestone.lead || 'Site Engineering Team'}</span>
+                  </div>
                 </div>
               </div>
 
               <div style={{
-                padding: '16px',
+                padding: '16px 18px',
                 borderRadius: '16px',
                 background: '#F8FAFC',
-                border: '1px solid rgba(226, 232, 240, 0.85)',
+                border: '1px solid rgba(226, 232, 240, 0.9)',
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '12px'
+                gap: '14px'
               }}>
                 <div>
-                  <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>SCHEDULE DURATION</div>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '3px' }}>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700, letterSpacing: '0.03em' }}>SCHEDULE DURATION</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', marginTop: '4px' }}>
                     {newMilestone.start} → {newMilestone.end}
                   </div>
                 </div>
 
                 <div>
-                  <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600 }}>PROJECT WEIGHTAGE</div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#2563EB', marginTop: '3px' }}>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700, letterSpacing: '0.03em' }}>PROJECT WEIGHTAGE</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#2563EB', marginTop: '3px' }}>
                     {newMilestone.weight || 15}% of Total Scope
                   </div>
                 </div>
               </div>
 
+              {/* Work Execution Window Track */}
+              <div style={{
+                padding: '12px 16px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #F0FDF4 0%, #F8FAFC 100%)',
+                border: '1px solid #DCFCE7'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#166534' }}>
+                    Planned Timeline Window
+                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#15803D' }}>
+                    {Math.max(1, Math.round((new Date(newMilestone.end) - new Date(newMilestone.start)) / (1000 * 60 * 60 * 24)))} Calendar Days
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '7px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, #10B981, #2563EB)', borderRadius: '9999px' }}></div>
+                </div>
+              </div>
+
               {newMilestone.demandTrigger ? (
-                <div style={{ padding: '12px 14px', borderRadius: '12px', background: '#F0FDF4', border: '1px solid #BBF7D0', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#15803D', fontWeight: 600 }}>
-                  <ShieldCheck size={16} />
-                  <span>Linked Trigger: {newMilestone.demandTrigger}</span>
+                <div style={{ padding: '14px 16px', borderRadius: '14px', background: '#F0FDF4', border: '1px solid #BBF7D0', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#15803D', fontWeight: 600 }}>
+                  <ShieldCheck size={18} />
+                  <span>Linked Trigger: <b>{newMilestone.demandTrigger}</b></span>
                 </div>
               ) : (
-                <div style={{ padding: '12px 14px', borderRadius: '12px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '11.5px', color: '#64748B' }}>
+                <div style={{ padding: '14px 16px', borderRadius: '14px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '12.5px', color: '#64748B', lineHeight: 1.5 }}>
                   Optional: Link a customer demand note trigger to automatically notify client accounts upon 100% completion.
                 </div>
               )}
@@ -627,7 +664,7 @@ export default function TaskGanttView() {
             {/* Action Buttons Inside the Card at Bottom */}
             <div style={{ 
               display: 'flex', 
-              gap: '12px', 
+              gap: '14px', 
               paddingTop: '18px', 
               borderTop: '1px solid rgba(226, 232, 240, 0.8)',
               marginTop: 'auto' 
@@ -637,9 +674,9 @@ export default function TaskGanttView() {
                 onClick={() => setShowAdd(false)}
                 className="glass-pill"
                 style={{
-                  padding: '12px 24px',
+                  padding: '13px 24px',
                   borderRadius: '9999px',
-                  fontSize: '13px',
+                  fontSize: '13.5px',
                   fontWeight: 700,
                   color: '#475569',
                   background: '#FFFFFF',
@@ -654,9 +691,9 @@ export default function TaskGanttView() {
                 type="submit" 
                 style={{
                   flex: 1,
-                  padding: '13px 26px',
+                  padding: '13px 24px',
                   borderRadius: '9999px',
-                  fontSize: '13px',
+                  fontSize: '13.5px',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -669,7 +706,7 @@ export default function TaskGanttView() {
                   boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
                 }}
               >
-                <Plus size={16} />
+                <Plus size={18} />
                 <span>Publish Milestone to Schedule</span>
               </button>
             </div>
@@ -688,26 +725,27 @@ export default function TaskGanttView() {
           <p className="module-subtitle">Milestone dependencies, critical path tracking, interactive work completion sliders <span className="amp">&</span> delay alerts</p>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select 
-            className="select-filter-dubai"
-            value={selectedSite}
-            onChange={e => setSelectedSite(e.target.value)}
-            style={{
-              padding: '9px 14px',
-              borderRadius: '12px',
-              border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              color: '#0F172A',
-              outline: 'none'
-            }}
-          >
-            <option value="ALL_SITES">All Active Sites ({projects.length})</option>
-            {projects.map(p => (
-              <option key={p.id} value={String(p.id)}>{p.project_name}</option>
-            ))}
-          </select>
+          <div style={{ width: '220px' }}>
+            <FiveItemSelect 
+              value={selectedSite}
+              onChange={val => setSelectedSite(val)}
+              options={[
+                { value: 'ALL_SITES', label: `All Active Sites (${projects.length})` },
+                ...projects.map(p => ({
+                  value: String(p.id),
+                  label: p.project_name
+                }))
+              ]}
+              buttonStyle={{
+                height: '38px',
+                borderRadius: '12px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                border: '1px solid #CBD5E1',
+                background: '#FFFFFF'
+              }}
+            />
+          </div>
 
           <button 
             type="button"

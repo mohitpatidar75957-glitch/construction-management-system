@@ -242,24 +242,9 @@ export default function GlassSidebar({ activeTab, setActiveTab }) {
                   position: 'relative'
                 }}
                 aria-label={item.label}
-                title={item.id === 'documents' ? `${item.label} (⚠️ Expiry Alerts Active)` : item.label}
+                title={item.label}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
-                {item.id === 'documents' && (
-                  <span 
-                    style={{
-                      position: 'absolute',
-                      top: '5px',
-                      right: '5px',
-                      width: '7px',
-                      height: '7px',
-                      borderRadius: '50%',
-                      background: '#EF4444',
-                      boxShadow: '0 0 6px #EF4444'
-                    }} 
-                    title="Statutory Expiry Alerts"
-                  />
-                )}
               </button>
             );
           })}

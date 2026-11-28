@@ -19,10 +19,13 @@ import {
   Trash2,
   Plus,
   ArrowRight,
+  ArrowLeft,
   TrendingUp,
   X
 } from 'lucide-react';
 import { api, DEFAULT_NOTIFICATIONS, DEFAULT_PROJECTS } from '../../api/client';
+import FiveItemSelect from '../common/FiveItemSelect';
+import { auditService } from '../../services/auditService';
 
 export default function NotificationsView() {
   const [notifications, setNotifications] = useState([]);
@@ -105,6 +108,7 @@ export default function NotificationsView() {
 
     await api.createNotification(newAlert);
     await loadNotifications();
+    auditService.log(`Dispatched Automated Broadcast: "${newAlert.title}" via ${newAlert.channel}`);
     setShowDispatchModal(false);
     showToast(`Instant alert transmitted via ${dispatchForm.channel}!`);
 
@@ -139,6 +143,7 @@ export default function NotificationsView() {
     };
     await api.createNotification(alertData);
     await loadNotifications();
+    auditService.log(`Triggered Material Shortage Alert: "${alertData.title}"`);
     showToast('🚨 Cement shortage alert broadcasted to site incharge & supplier!');
   };
 
@@ -156,6 +161,7 @@ export default function NotificationsView() {
     };
     await api.createNotification(alertData);
     await loadNotifications();
+    auditService.log(`Simulated Inward Payment Receipt Alert: ₹25,00,000 from Skyline Infra`);
     showToast('💰 Payment receipt alert recorded and sent via WhatsApp!');
   };
 
@@ -173,6 +179,7 @@ export default function NotificationsView() {
     };
     await api.createNotification(alertData);
     await loadNotifications();
+    auditService.log(`Dispatched Milestone Update: Superstructure 70% at Grand Horizon`);
     showToast('🏗️ Milestone update notification dispatched!');
   };
 
@@ -196,6 +203,517 @@ export default function NotificationsView() {
   const projectCount = notifications.filter(n => n.category === 'PROJECT_UPDATE').length;
   const shortageCount = notifications.filter(n => n.category === 'MATERIAL_SHORTAGE').length;
 
+  // Full-page view for Dispatch Broadcast Alert
+  if (showDispatchModal) {
+    return (
+      <div className="module-view-container animate-fade-in" style={{ paddingBottom: '60px', width: '100%' }}>
+        {/* Toast Notification */}
+        {toastMsg && (
+          <div style={{
+            position: 'fixed',
+            top: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            background: 'linear-gradient(135deg, #0F172A, #1E293B)',
+            color: '#FFFFFF',
+            padding: '14px 24px',
+            borderRadius: '16px',
+            border: '1.5px solid rgba(255, 255, 255, 0.4)',
+            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            fontSize: '13px',
+            fontWeight: 600,
+            whiteSpace: 'nowrap'
+          }}>
+            <CheckCircle2 size={18} color="#10B981" />
+            <span>{toastMsg}</span>
+          </div>
+        )}
+
+        {/* Top Header */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+          gap: '14px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <button
+              type="button"
+              onClick={() => setShowDispatchModal(false)}
+              className="glass-pill"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '9px 18px',
+                borderRadius: '12px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                background: '#FFFFFF',
+                border: '1.5px solid #CBD5E1',
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)'
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>Back to Alerts & Notifications</span>
+            </button>
+            <div>
+              <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                Dispatch Automated Broadcast Alert
+              </h2>
+              <p style={{ fontSize: '12.5px', color: '#64748B', margin: '2px 0 0 0' }}>
+                Transmit live event notifications via WhatsApp Cloud API, SMS Gateway & In-App Push
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDispatchModal(false)}
+            className="glass-pill"
+            style={{
+              padding: '8px 18px',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#64748B',
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '9999px',
+              cursor: 'pointer'
+            }}
+          >
+            Cancel & Exit
+          </button>
+        </div>
+
+        {/* 2-Column Full-Page Form & Live Broadcast Preview Grid */}
+        <form onSubmit={handleDispatchSubmit} style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 0.8fr)',
+          gap: '24px',
+          alignItems: 'stretch',
+          width: '100%'
+        }}>
+          {/* Left Column: Form Controls */}
+          <div className="dubai-card" style={{
+            padding: '26px 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px',
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)'
+          }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  NOTIFICATION CATEGORY *
+                </label>
+                <FiveItemSelect
+                  value={dispatchForm.category}
+                  onChange={(val) => setDispatchForm({ ...dispatchForm, category: val })}
+                  options={[
+                    { value: 'PAYMENT', label: 'Payment Alert (RA Bill / Payout / Deposit)' },
+                    { value: 'PROJECT_UPDATE', label: 'Project Update (Milestone / DPR / Schedule)' },
+                    { value: 'MATERIAL_SHORTAGE', label: 'Material Shortage (Low Inventory Warning)' }
+                  ]}
+                  placeholder="Select Category"
+                  buttonStyle={{
+                    height: '42px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    padding: '0 14px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  CONSTRUCTION PROJECT SITE *
+                </label>
+                <FiveItemSelect
+                  value={dispatchForm.site}
+                  onChange={(val) => setDispatchForm({ ...dispatchForm, site: val })}
+                  options={[
+                    { value: 'Skyline Commercial Hub (Project A)', label: 'Skyline Commercial Hub (Project A)' },
+                    { value: 'Grand Horizon Enclave (Project B)', label: 'Grand Horizon Enclave (Project B)' },
+                    { value: 'Mahakal Metro Package (Project C)', label: 'Mahakal Metro Package (Project C)' },
+                    { value: 'Chamunda Industrial Park (Project D)', label: 'Chamunda Industrial Park (Project D)' }
+                  ]}
+                  placeholder="Select Site"
+                  buttonStyle={{
+                    height: '42px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    padding: '0 14px'
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                ALERT SUBJECT / HEADLINE *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. UltraTech Cement Re-order Needed Immediately"
+                value={dispatchForm.title}
+                onChange={(e) => setDispatchForm({ ...dispatchForm, title: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: '#0F172A',
+                  outline: 'none'
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                DETAILED BROADCAST MESSAGE *
+              </label>
+              <textarea
+                rows="4"
+                required
+                placeholder="e.g. Stock at Skyline Hub dropped below 300 Bags threshold (Current: 180 Bags). Re-order approved."
+                value={dispatchForm.message}
+                onChange={(e) => setDispatchForm({ ...dispatchForm, message: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  color: '#0F172A',
+                  outline: 'none',
+                  resize: 'vertical'
+                }}
+              />
+            </div>
+
+            {/* Dynamic Context Fields */}
+            {dispatchForm.category === 'PAYMENT' && (
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  PAYMENT AMOUNT (₹ INR)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. ₹25,00,000"
+                  value={dispatchForm.amount}
+                  onChange={(e) => setDispatchForm({ ...dispatchForm, amount: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#059669',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+            )}
+
+            {dispatchForm.category === 'MATERIAL_SHORTAGE' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    CURRENT STOCK LEVEL
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 180 Bags"
+                    value={dispatchForm.current_stock}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, current_stock: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#DC2626',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    MINIMUM THRESHOLD
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 300 Bags"
+                    value={dispatchForm.min_threshold}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, min_threshold: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {dispatchForm.category === 'PROJECT_UPDATE' && (
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  COMPLETION / MILESTONE PROGRESS (%)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 70%"
+                  value={dispatchForm.progress}
+                  onChange={(e) => setDispatchForm({ ...dispatchForm, progress: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#2563EB',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  BROADCAST CHANNELS
+                </label>
+                <FiveItemSelect
+                  value={dispatchForm.channel}
+                  onChange={(val) => setDispatchForm({ ...dispatchForm, channel: val })}
+                  options={[
+                    { value: 'WHATSAPP & SMS', label: 'WhatsApp & SMS Direct Dispatch' },
+                    { value: 'WHATSAPP ONLY', label: 'WhatsApp Cloud API Only' },
+                    { value: 'SMS ONLY', label: 'SMS Gateway Only (DLT Route)' },
+                    { value: 'SYSTEM & EMAIL', label: 'In-App Push & Email Digest' }
+                  ]}
+                  placeholder="Select Channel"
+                  buttonStyle={{
+                    height: '42px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    padding: '0 14px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  TARGET RECIPIENT
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Er. Mohit Patidar & Site Engineers"
+                  value={dispatchForm.recipient}
+                  onChange={(e) => setDispatchForm({ ...dispatchForm, recipient: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Live Broadcast Preview Card */}
+          <div className="dubai-card" style={{
+            padding: '26px 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            background: '#FFFFFF',
+            borderRadius: '20px',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)'
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  LIVE BROADCAST TELEMETRY PREVIEW
+                </span>
+                <span style={{
+                  padding: '3px 10px',
+                  borderRadius: '9999px',
+                  background: dispatchForm.category === 'PAYMENT' ? '#DCFCE7' : dispatchForm.category === 'MATERIAL_SHORTAGE' ? '#FEE2E2' : '#DBEAFE',
+                  color: dispatchForm.category === 'PAYMENT' ? '#15803D' : dispatchForm.category === 'MATERIAL_SHORTAGE' ? '#B91C1C' : '#1D4ED8',
+                  fontSize: '11px',
+                  fontWeight: 800
+                }}>
+                  {dispatchForm.category}
+                </span>
+              </div>
+
+              <div style={{
+                background: '#F8FAFC',
+                border: '1.5px solid #E2E8F0',
+                borderRadius: '16px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                marginBottom: '20px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Building2 size={15} color="#2563EB" />
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>
+                    {dispatchForm.site}
+                  </span>
+                </div>
+
+                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                  {dispatchForm.title || 'Untitled Notification'}
+                </h4>
+
+                <p style={{ margin: 0, fontSize: '12.5px', color: '#475569', lineHeight: 1.5 }}>
+                  {dispatchForm.message || 'Enter detailed broadcast message to preview output...'}
+                </p>
+
+                {dispatchForm.amount && (
+                  <div style={{
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    background: '#ECFDF5',
+                    color: '#065F46',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    width: 'fit-content'
+                  }}>
+                    💰 Disbursed Amount: {dispatchForm.amount}
+                  </div>
+                )}
+
+                {dispatchForm.current_stock && (
+                  <div style={{
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    background: '#FEF2F2',
+                    color: '#991B1B',
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    width: 'fit-content'
+                  }}>
+                    🚨 Current: {dispatchForm.current_stock} (Min: {dispatchForm.min_threshold || 'N/A'})
+                  </div>
+                )}
+
+                {dispatchForm.progress && (
+                  <div style={{
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    background: '#EFF6FF',
+                    color: '#1E40AF',
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    width: 'fit-content'
+                  }}>
+                    📈 Milestone: {dispatchForm.progress} Completed
+                  </div>
+                )}
+
+                <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748B' }}>
+                  <span>Via: <b>{dispatchForm.channel}</b></span>
+                  <span>To: <b>{dispatchForm.recipient}</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setShowDispatchModal(false)}
+                style={{
+                  flex: '0 0 110px',
+                  padding: '13px 18px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  color: '#475569',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: '13px 24px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: '#0F172A',
+                  color: '#FFFFFF',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 16px rgba(15, 23, 42, 0.25)'
+                }}
+              >
+                <Send size={16} />
+                <span>Transmit Live Broadcast</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="module-view-container animate-fade-in" style={{ width: '100%' }}>
       {/* Toast Notification */}
@@ -203,11 +721,12 @@ export default function NotificationsView() {
         <div style={{
           position: 'fixed',
           top: '24px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: 'linear-gradient(135deg, #0F172A, #1E293B)',
           color: '#FFFFFF',
-          padding: '14px 22px',
+          padding: '14px 24px',
           borderRadius: '16px',
           border: '1.5px solid rgba(255, 255, 255, 0.4)',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.35)',
@@ -215,7 +734,8 @@ export default function NotificationsView() {
           alignItems: 'center',
           gap: '12px',
           fontSize: '13px',
-          fontWeight: 600
+          fontWeight: 600,
+          whiteSpace: 'nowrap'
         }}>
           <CheckCircle2 size={18} color="#10B981" />
           <span>{toastMsg}</span>
@@ -584,9 +1104,15 @@ export default function NotificationsView() {
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                       <span className={`status-tag ${
-                        isShortage ? 'tag-red' : isPayment ? 'tag-green' : 'tag-cyan'
+                        isShortage ? 'tag-red' : 
+                        (isPayment && (item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received'))) ? 'tag-green' :
+                        isPayment ? 'tag-amber' : 
+                        'tag-cyan'
                       }`}>
-                        {isShortage ? 'MATERIAL SHORTAGE' : isPayment ? 'PAYMENT ALERT' : 'PROJECT MILESTONE'}
+                        {isShortage ? 'MATERIAL SHORTAGE' : 
+                         (isPayment && (item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received'))) ? 'INWARD PAYMENT RECEIVED' :
+                         isPayment ? 'OUTWARD VENDOR PAYOUT' : 
+                         'PROJECT MILESTONE'}
                       </span>
                       
                       <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
@@ -612,43 +1138,44 @@ export default function NotificationsView() {
                     <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                       {item.amount && (
                         <span style={{
-                          padding: '3px 10px',
+                          padding: '4px 12px',
                           borderRadius: '8px',
-                          background: '#ECFDF5',
-                          color: '#065F46',
-                          fontSize: '11.5px',
+                          background: (item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received')) ? '#ECFDF5' : '#FFFBEB',
+                          color: (item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received')) ? '#065F46' : '#92400E',
+                          fontSize: '12px',
                           fontWeight: 800,
-                          border: '1px solid #A7F3D0'
+                          border: (item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received')) ? '1px solid #A7F3D0' : '1px solid #FDE68A'
                         }}>
-                          Amount: {item.amount}
+                          {(item.type === 'PAYMENT_RECEIVED' || (item.title || '').toLowerCase().includes('received')) ? '💰 Received: ' : '💳 Payout: '}
+                          {item.amount}
                         </span>
                       )}
 
                       {item.current_stock && (
                         <span style={{
-                          padding: '3px 10px',
+                          padding: '4px 12px',
                           borderRadius: '8px',
                           background: '#FEF2F2',
                           color: '#991B1B',
-                          fontSize: '11.5px',
+                          fontSize: '12px',
                           fontWeight: 800,
                           border: '1px solid #FECACA'
                         }}>
-                          Current Stock: {item.current_stock} (Min: {item.min_threshold})
+                          🚨 Current Stock: {item.current_stock} (Min: {item.min_threshold})
                         </span>
                       )}
 
                       {item.progress && (
                         <span style={{
-                          padding: '3px 10px',
+                          padding: '4px 12px',
                           borderRadius: '8px',
                           background: '#EFF6FF',
                           color: '#1E40AF',
-                          fontSize: '11.5px',
+                          fontSize: '12px',
                           fontWeight: 800,
                           border: '1px solid #BFDBFE'
                         }}>
-                          Progress: {item.progress}
+                          📈 Milestone: {item.progress} Completed
                         </span>
                       )}
 
@@ -665,29 +1192,49 @@ export default function NotificationsView() {
                 </div>
 
                 {/* Right Action Buttons */}
-                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                  {!item.read && (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+                  {!item.read ? (
                     <button
                       type="button"
                       onClick={() => handleMarkAsRead(item.id)}
                       title="Mark as Read"
                       style={{
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        border: '1px solid rgba(16, 185, 129, 0.3)',
+                        padding: '7px 12px',
+                        borderRadius: '10px',
+                        border: '1.5px solid #10B981',
                         background: '#ECFDF5',
                         color: '#059669',
-                        fontSize: '11px',
+                        fontSize: '11.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '4px'
+                        gap: '5px',
+                        transition: 'all 0.15s ease',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      <CheckCircle2 size={13} color="#10B981" />
+                      <span>Mark Read</span>
+                    </button>
+                  ) : (
+                    <span
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '8px',
+                        background: '#F1F5F9',
+                        color: '#64748B',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        whiteSpace: 'nowrap'
                       }}
                     >
                       <Check size={12} />
                       <span>Read</span>
-                    </button>
+                    </span>
                   )}
 
                   <button
@@ -695,17 +1242,27 @@ export default function NotificationsView() {
                     onClick={() => handleDelete(item.id)}
                     title="Dismiss Notification"
                     style={{
-                      padding: '6px 8px',
-                      borderRadius: '8px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: '#FFFFFF',
-                      color: '#64748B',
+                      padding: '7px 9px',
+                      borderRadius: '10px',
+                      border: '1px solid #FECACA',
+                      background: '#FEF2F2',
+                      color: '#DC2626',
                       cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = '#DC2626';
+                      e.currentTarget.style.color = '#FFFFFF';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = '#FEF2F2';
+                      e.currentTarget.style.color = '#DC2626';
                     }}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </div>
@@ -713,164 +1270,6 @@ export default function NotificationsView() {
           })
         )}
       </div>
-
-      {/* ========================================================
-          DISPATCH BROADCAST NOTIFICATION MODAL
-      ======================================================== */}
-      {showDispatchModal && (
-        <div className="modal-backdrop">
-          <div className="dubai-modal-box large-modal" style={{ maxWidth: '640px' }}>
-            <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#2563EB', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Send size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Dispatch Automated Broadcast Alert</h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>Transmit live updates via WhatsApp, SMS and In-App Push</div>
-                </div>
-              </div>
-              <button className="modal-close-btn" onClick={() => setShowDispatchModal(false)}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleDispatchSubmit} className="modal-form">
-              <div className="form-group-row">
-                <div className="form-group">
-                  <label>Notification Category *</label>
-                  <select
-                    value={dispatchForm.category}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, category: e.target.value })}
-                  >
-                    <option value="PAYMENT">💰 Payment Alert (RA Bill / Payout / Deposit)</option>
-                    <option value="PROJECT_UPDATE">🏗️ Project Update (Milestone / DPR / Schedule)</option>
-                    <option value="MATERIAL_SHORTAGE">🚨 Material Shortage (Low Inventory Warning)</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Construction Site *</label>
-                  <select
-                    value={dispatchForm.site}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, site: e.target.value })}
-                  >
-                    <option value="Skyline Commercial Hub (Project A)">Skyline Commercial Hub (Project A)</option>
-                    <option value="Grand Horizon Enclave (Project B)">Grand Horizon Enclave (Project B)</option>
-                    <option value="Mahakal Metro Package (Project C)">Mahakal Metro Package (Project C)</option>
-                    <option value="Chamunda Industrial Park (Project D)">Chamunda Industrial Park (Project D)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Alert Subject / Headline *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. UltraTech Cement Re-order Needed Immediately"
-                  value={dispatchForm.title}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, title: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Detailed Message *</label>
-                <textarea
-                  rows="3"
-                  required
-                  placeholder="e.g. Stock at Skyline Hub dropped below 300 Bags threshold (Current: 180 Bags). Re-order approved."
-                  value={dispatchForm.message}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, message: e.target.value })}
-                ></textarea>
-              </div>
-
-              {/* Dynamic Context Fields depending on Category */}
-              {dispatchForm.category === 'PAYMENT' && (
-                <div className="form-group">
-                  <label>Payment Amount (₹)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. ₹25,00,000"
-                    value={dispatchForm.amount}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, amount: e.target.value })}
-                  />
-                </div>
-              )}
-
-              {dispatchForm.category === 'MATERIAL_SHORTAGE' && (
-                <div className="form-group-row">
-                  <div className="form-group">
-                    <label>Current Stock</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 180 Bags"
-                      value={dispatchForm.current_stock}
-                      onChange={(e) => setDispatchForm({ ...dispatchForm, current_stock: e.target.value })}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Minimum Threshold</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 400 Bags"
-                      value={dispatchForm.min_threshold}
-                      onChange={(e) => setDispatchForm({ ...dispatchForm, min_threshold: e.target.value })}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {dispatchForm.category === 'PROJECT_UPDATE' && (
-                <div className="form-group">
-                  <label>Completion / Milestone Progress (%)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 85%"
-                    value={dispatchForm.progress}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, progress: e.target.value })}
-                  />
-                </div>
-              )}
-
-              <div className="form-group-row">
-                <div className="form-group">
-                  <label>Broadcast Channels</label>
-                  <select
-                    value={dispatchForm.channel}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, channel: e.target.value })}
-                  >
-                    <option value="WHATSAPP & SMS">WhatsApp & SMS Direct Dispatch</option>
-                    <option value="WHATSAPP ONLY">WhatsApp Cloud API Only</option>
-                    <option value="SMS ONLY">SMS Gateway Only (DLT Route)</option>
-                    <option value="SYSTEM & EMAIL">In-App Push & Email Digest</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Target Recipient</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Er. Mohit Patidar & Site Engineers"
-                    value={dispatchForm.recipient}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, recipient: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="modal-actions-bar">
-                <button type="button" className="btn-glass-outline" onClick={() => setShowDispatchModal(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-dubai-gold">
-                  <Send size={15} />
-                  <span>Transmit Live Broadcast</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

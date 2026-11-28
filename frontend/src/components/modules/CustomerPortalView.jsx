@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import FiveItemSelect from '../common/FiveItemSelect';
 import { 
   Globe, 
   Building2, 
@@ -28,15 +29,25 @@ export default function CustomerPortalView() {
           <h2 className="module-title">Customer <span className="amp">&</span> Investor Portal (Client View)</h2>
           <p className="module-subtitle">Transparent real-time client tracking of slab progress, stage photos <span className="amp">&</span> milestone demand letters</p>
         </div>
-        <select 
-          className="select-filter-dubai"
-          value={selectedBuyer}
-          onChange={e => setSelectedBuyer(e.target.value)}
-        >
-          {buyers.map(b => (
-            <option key={b.name} value={b.name}>{b.name}</option>
-          ))}
-        </select>
+        <div style={{ width: '280px' }}>
+          <FiveItemSelect 
+            value={selectedBuyer}
+            onChange={val => setSelectedBuyer(val)}
+            options={buyers.map(b => ({
+              value: b.name,
+              label: b.name
+            }))}
+            placeholder="Select Buyer..."
+            buttonStyle={{
+              height: '38px',
+              borderRadius: '12px',
+              border: '1.5px solid #CBD5E1',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              padding: '0 14px'
+            }}
+          />
+        </div>
       </div>
 
       <div className="financial-kpi-grid">

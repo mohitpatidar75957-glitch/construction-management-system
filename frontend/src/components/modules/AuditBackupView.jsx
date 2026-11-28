@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Database, 
   History, 
@@ -7,48 +7,101 @@ import {
   Clock, 
   ShieldCheck, 
   RefreshCw,
-  HardDrive
+  HardDrive,
+  Search,
+  Activity,
+  Trash2
 } from 'lucide-react';
+import { auditService } from '../../services/auditService';
 
 export default function AuditBackupView() {
   const [backingUp, setBackingUp] = useState(false);
+  const [downloadToast, setDownloadToast] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [auditLogs, setAuditLogs] = useState(() => auditService.getLogs());
+
   const [backups, setBackups] = useState([
     { id: 'BAK-2026-11-13', timestamp: '13 Nov, 2026 03:00 AM', size: '184.2 MB', records: '24,580 Rows', status: 'SUCCESS', target: 'Encrypted AWS S3 (Mumbai)' },
     { id: 'BAK-2026-11-12', timestamp: '12 Nov, 2026 03:00 AM', size: '182.8 MB', records: '24,120 Rows', status: 'SUCCESS', target: 'Encrypted AWS S3 (Mumbai)' },
     { id: 'BAK-2026-11-11', timestamp: '11 Nov, 2026 03:00 AM', size: '180.5 MB', records: '23,890 Rows', status: 'SUCCESS', target: 'Encrypted AWS S3 (Mumbai)' },
   ]);
 
-  const auditLogs = [
-    { id: 1, user: 'Mohit Patidar (Owner)', role: 'OWNER', action: 'Approved Expense Requisition #APP-102 (₹3,20,000)', ip: '103.21.58.12', time: '13 Nov, 2026 12:45 PM' },
-    { id: 2, user: 'Er. Rajesh Verma (Project Manager)', role: 'MANAGER', action: 'Created Purchase Order PO-2026-081 for UltraTech', ip: '103.21.58.14', time: '13 Nov, 2026 11:30 AM' },
-    { id: 3, user: 'Suresh Patel (Site Supervisor)', role: 'SUPERVISOR', action: 'Marked 42 Workers Attendance at Skyline Hub', ip: '49.36.128.4', time: '13 Nov, 2026 08:15 AM' },
-    { id: 4, user: 'Accounts Dept (Vikas Gupta)', role: 'ACCOUNTANT', action: 'Generated RA Bill #04 Client Tax Invoice', ip: '103.21.58.20', time: '12 Nov, 2026 05:20 PM' },
-  ];
+  // Subscribe to live audit updates from anywhere across the application
+  useEffect(() => {
+    const handleUpdate = () => {
+      setAuditLogs(auditService.getLogs());
+    };
+
+    window.addEventListener('sitepilot_audit_updated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('sitepilot_audit_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
 
   const handleTriggerBackup = () => {
     setBackingUp(true);
     setTimeout(() => {
-      setBackups([
-        { id: `BAK-${Date.now()}`, timestamp: 'Just now (Manual)', size: '185.1 MB', records: '24,612 Rows', status: 'SUCCESS', target: 'Encrypted AWS S3 (Mumbai)' },
-        ...backups
-      ]);
+      const snapId = `BAK-${Date.now().toString().slice(-6)}`;
+      const newBak = { 
+        id: snapId, 
+        timestamp: 'Just now (Manual)', 
+        size: '185.1 MB', 
+        records: '24,612 Rows', 
+        status: 'SUCCESS', 
+        target: 'Encrypted AWS S3 (Mumbai)' 
+      };
+      setBackups(prev => [newBak, ...prev]);
       setBackingUp(false);
-    }, 1500);
+
+      // Record to live audit log
+      auditService.log(`Triggered Manual System Snapshot & Database Archive (${snapId})`);
+
+      setDownloadToast(`✓ Snapshot ${snapId} captured and stored securely in AWS S3`);
+      setTimeout(() => setDownloadToast(''), 4500);
+    }, 1200);
   };
 
+  const handleClearLogs = () => {
+    if (window.confirm('Reset Activity Audit Trail to default system benchmarks?')) {
+      const reset = auditService.clearLogs();
+      setAuditLogs(reset);
+      setDownloadToast('✓ Audit logs restored to initial verified checkpoint.');
+      setTimeout(() => setDownloadToast(''), 4000);
+    }
+  };
+
+  // Filtered audit logs
+  const filteredLogs = auditLogs.filter(l => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (l.user || '').toLowerCase().includes(q) ||
+      (l.role || '').toLowerCase().includes(q) ||
+      (l.action || '').toLowerCase().includes(q) ||
+      (l.time || '').toLowerCase().includes(q) ||
+      (l.ip || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="module-view-container">
+    <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '60px' }}>
+      {/* Header */}
       <div className="module-header-row">
         <div>
           <h2 className="module-title">System Audit Log <span className="amp">&</span> Automated Data Backups</h2>
           <p className="module-subtitle">Immutable access audit records, role tracking, automatic daily snapshots <span className="amp">&</span> disaster recovery</p>
         </div>
-        <button className="btn-dubai-gold" onClick={handleTriggerBackup} disabled={backingUp}>
-          <RefreshCw size={15} className={backingUp ? 'animate-spin' : ''} />
-          <span>{backingUp ? 'Creating Snapshot...' : 'Trigger Immediate Backup'}</span>
-        </button>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button className="btn-dubai-gold" onClick={handleTriggerBackup} disabled={backingUp}>
+            <RefreshCw size={15} className={backingUp ? 'animate-spin' : ''} />
+            <span>{backingUp ? 'Creating Snapshot...' : 'Trigger Immediate Backup'}</span>
+          </button>
+        </div>
       </div>
 
+      {/* KPI Cards */}
       <div className="financial-kpi-grid">
         <div className="dubai-card fin-stat-card">
           <div className="fin-card-top"><span className="fin-label">Last Automated Backup</span><span className="fin-icon-pill icon-green"><Database size={18} /></span></div>
@@ -72,40 +125,117 @@ export default function AuditBackupView() {
         </div>
       </div>
 
-      {/* Audit Log Table */}
-      <div className="dubai-card clear-table-card">
-        <div className="table-header-bar">
-          <div className="table-title-group">
+      {/* Live Activity Audit Trail Table */}
+      <div className="dubai-card clear-table-card" style={{ marginBottom: '24px' }}>
+        <div className="table-header-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px' }}>
+          <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <History size={18} className="gold-text" />
-            <h3>Activity Audit Trail (Who Changed What & When)</h3>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>Activity Audit Trail (Who Changed What & When)</h3>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '3px 10px',
+              borderRadius: '9999px',
+              background: '#ECFDF5',
+              border: '1px solid #A7F3D0',
+              color: '#065F46',
+              fontSize: '11px',
+              fontWeight: 800
+            }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 6px #10B981' }}></span>
+              Live Real-Time Synced
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Search Input */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <Search size={14} style={{ position: 'absolute', left: '12px', color: '#64748B' }} />
+              <input
+                type="text"
+                placeholder="Search user, action, role..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  padding: '7px 12px 7px 32px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(203, 213, 225, 0.9)',
+                  background: '#FFFFFF',
+                  fontSize: '12px',
+                  color: '#0F172A',
+                  outline: 'none',
+                  width: '230px'
+                }}
+              />
+            </div>
+
+            <button
+              onClick={handleClearLogs}
+              title="Reset Audit Trail"
+              style={{
+                padding: '7px 12px',
+                borderRadius: '10px',
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                color: '#64748B',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+            >
+              <Trash2 size={13} />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
 
         <div className="dubai-table-wrap">
-          <table className="dubai-table">
+          <table className="dubai-table" style={{ width: '100%', minWidth: '780px' }}>
             <thead>
               <tr>
-                <th>User / Operator</th>
-                <th>Role</th>
-                <th>Action & Modifications</th>
-                <th>IP Address</th>
-                <th>Timestamp</th>
+                <th style={{ width: '20%', whiteSpace: 'nowrap' }}>User / Operator</th>
+                <th style={{ width: '12%', whiteSpace: 'nowrap' }}>Role</th>
+                <th style={{ width: '38%' }}>Action & Modifications</th>
+                <th style={{ width: '12%', whiteSpace: 'nowrap' }}>IP Address</th>
+                <th style={{ width: '18%', whiteSpace: 'nowrap' }}>Timestamp (Date & Time)</th>
               </tr>
             </thead>
             <tbody>
-              {auditLogs.map(l => (
-                <tr key={l.id}>
-                  <td><b>{l.user}</b></td>
-                  <td>
-                    <span className={`status-tag ${l.role === 'OWNER' ? 'tag-purple' : l.role === 'MANAGER' ? 'tag-cyan' : 'tag-green'}`}>
-                      {l.role}
-                    </span>
+              {filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
+                    No audit logs matching "{searchQuery}"
                   </td>
-                  <td style={{ color: '#0F172A', fontWeight: 600 }}>{l.action}</td>
-                  <td><span style={{ fontSize: '11px', color: '#64748B' }}>{l.ip}</span></td>
-                  <td><span style={{ fontSize: '11.5px', color: '#94A3B8' }}>{l.time}</span></td>
                 </tr>
-              ))}
+              ) : (
+                filteredLogs.map(l => {
+                  const roleUpper = (l.role || '').toUpperCase();
+                  const isOwner = roleUpper.includes('ADMIN') || roleUpper.includes('OWNER') || roleUpper.includes('SUPER');
+                  const isManager = roleUpper.includes('MANAGER');
+                  const isSupervisor = roleUpper.includes('SUPERVISOR');
+                  const isAccountant = roleUpper.includes('ACCOUNT');
+
+                  const tagClass = isOwner ? 'tag-purple' : isManager ? 'tag-cyan' : isSupervisor ? 'tag-green' : isAccountant ? 'tag-amber' : 'tag-gold';
+
+                  return (
+                    <tr key={l.id} className="animate-fade-in">
+                      <td style={{ whiteSpace: 'nowrap' }}><b>{l.user}</b></td>
+                      <td>
+                        <span className={`status-tag ${tagClass}`}>
+                          {l.role || 'USER'}
+                        </span>
+                      </td>
+                      <td style={{ color: '#0F172A', fontWeight: 600 }}>{l.action}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}><span style={{ fontSize: '11px', color: '#64748B' }}>{l.ip}</span></td>
+                      <td style={{ whiteSpace: 'nowrap' }}><span style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>{l.time}</span></td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -113,10 +243,10 @@ export default function AuditBackupView() {
 
       {/* Backup Archive List */}
       <div className="dubai-card clear-table-card">
-        <div className="table-header-bar">
-          <div className="table-title-group">
+        <div className="table-header-bar" style={{ padding: '16px 20px' }}>
+          <div className="table-title-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Database size={18} className="gold-text" />
-            <h3>Stored Database Snapshot Archives</h3>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>Stored Database Snapshot Archives</h3>
           </div>
         </div>
 
@@ -144,7 +274,10 @@ export default function AuditBackupView() {
                   <td><span className="status-tag tag-green"><span className="status-dot"></span>{b.status}</span></td>
                   <td>
                     <button 
-                      onClick={() => alert(`Starting encrypted download of ${b.id}`)}
+                      onClick={() => {
+                        setDownloadToast(`✓ Secure archive ${b.id}.sql download initiated successfully`);
+                        setTimeout(() => setDownloadToast(''), 4000);
+                      }}
                       style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(37, 99, 235, 0.2)', background: 'rgba(37, 99, 235, 0.08)', color: '#2563EB', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                     >
                       <Download size={13} />
@@ -157,7 +290,29 @@ export default function AuditBackupView() {
           </table>
         </div>
       </div>
+
+      {downloadToast && (
+        <div style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          background: '#0F172A',
+          color: '#fff',
+          padding: '12px 20px',
+          borderRadius: '14px',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          fontSize: '13px',
+          fontWeight: 700,
+          zIndex: 100000,
+          animation: 'fadeIn 0.2s ease'
+        }}>
+          <CheckCircle2 size={18} color="#22C55E" />
+          <span>{downloadToast}</span>
+        </div>
+      )}
     </div>
   );
 }
-

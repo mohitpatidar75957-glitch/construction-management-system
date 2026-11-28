@@ -29,6 +29,7 @@ import {
   HiOutlineClipboardDocumentList as ClipboardDocumentList
 } from 'react-icons/hi2';
 import RupeeIcon from './common/RupeeIcon';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function AccountsView() {
   // Sub-tabs: 'invoices' (Client Billing), 'retention' (Retention & Security Register), 'ledger' (General P&L)
@@ -574,24 +575,15 @@ export default function AccountsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   PROJECT SITE *
                 </label>
-                <select
+                <FiveItemSelect
                   value={measurementForm.project_id}
-                  onChange={e => setMeasurementForm({ ...measurementForm, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A'
-                  }}
-                >
-                  {sitePL.map(s => (
-                    <option key={s.id} value={s.id}>{s.project_name}</option>
-                  ))}
-                </select>
+                  onChange={val => setMeasurementForm({ ...measurementForm, project_id: val })}
+                  options={sitePL.map(s => ({
+                    value: s.id,
+                    label: `${s.project_name} (${s.location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">
@@ -1354,14 +1346,17 @@ export default function AccountsView() {
                   Pay Full Outstanding (₹{pendingToPay.toLocaleString('en-IN')})
                 </button>
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1.5px solid rgba(37, 99, 235, 0.4)',
-                borderRadius: '12px',
-                overflow: 'hidden'
-              }}>
+              <div 
+                className="compound-input-wrap"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  border: '1.5px solid rgba(37, 99, 235, 0.4)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
                 <div style={{
                   padding: '0 16px',
                   fontSize: '18px',
@@ -2017,24 +2012,15 @@ export default function AccountsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION SITE / PROJECT *
                 </label>
-                <select
+                <FiveItemSelect
                   value={cashBookForm.project_id}
-                  onChange={e => setCashBookForm({ ...cashBookForm, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A'
-                  }}
-                >
-                  {sitePL.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name}</option>
-                  ))}
-                </select>
+                  onChange={val => setCashBookForm({ ...cashBookForm, project_id: val })}
+                  options={sitePL.map(p => ({
+                    value: p.id,
+                    label: `${p.project_name} (${p.location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">
@@ -2072,14 +2058,17 @@ export default function AccountsView() {
                   {cashBookForm.type === 'INFLOW' ? '+ Float Replenishment' : '- Cash Disbursement'}
                 </span>
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1.5px solid rgba(15, 23, 42, 0.25)',
-                borderRadius: '12px',
-                overflow: 'hidden'
-              }}>
+              <div 
+                className="compound-input-wrap"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  border: '1.5px solid rgba(15, 23, 42, 0.25)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
                 <div style={{
                   padding: '0 16px',
                   fontSize: '18px',
@@ -2586,24 +2575,15 @@ export default function AccountsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION PROJECT
                 </label>
-                <select
+                <FiveItemSelect
                   value={retentionForm.project_id}
-                  onChange={e => handleRetentionProjectChange(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A'
-                  }}
-                >
-                  {sitePL.map(s => (
-                    <option key={s.id} value={s.id}>{s.project_name}</option>
-                  ))}
-                </select>
+                  onChange={val => handleRetentionProjectChange(val)}
+                  options={sitePL.map(s => ({
+                    value: s.id,
+                    label: `${s.project_name} (${s.location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">
@@ -2638,14 +2618,17 @@ export default function AccountsView() {
                 <span>RETENTION / ESCROW AMOUNT (₹ INR) *</span>
                 <span style={{ color: '#2563EB', fontWeight: 600 }}>Held in security</span>
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1.5px solid rgba(37, 99, 235, 0.4)',
-                borderRadius: '12px',
-                overflow: 'hidden'
-              }}>
+              <div 
+                className="compound-input-wrap"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  border: '1.5px solid rgba(37, 99, 235, 0.4)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
                 <div style={{
                   padding: '0 16px',
                   fontSize: '18px',
@@ -3065,24 +3048,15 @@ export default function AccountsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION PROJECT
                 </label>
-                <select
+                <FiveItemSelect
                   value={invoiceForm.project_id}
-                  onChange={e => handleInvoiceProjectChange(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A'
-                  }}
-                >
-                  {sitePL.map(s => (
-                    <option key={s.id} value={s.id}>{s.project_name}</option>
-                  ))}
-                </select>
+                  onChange={val => handleInvoiceProjectChange(val)}
+                  options={sitePL.map(s => ({
+                    value: s.id,
+                    label: `${s.project_name} (${s.location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">
@@ -3160,14 +3134,17 @@ export default function AccountsView() {
                 <span>CERTIFIED GROSS WORK VALUE (₹ INR) *</span>
                 <span style={{ color: '#2563EB', fontWeight: 600 }}>Measurement sheet verified</span>
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1.5px solid rgba(37, 99, 235, 0.4)',
-                borderRadius: '12px',
-                overflow: 'hidden'
-              }}>
+              <div 
+                className="compound-input-wrap"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  border: '1.5px solid rgba(37, 99, 235, 0.4)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
                 <div style={{
                   padding: '0 16px',
                   fontSize: '18px',
@@ -3542,25 +3519,15 @@ export default function AccountsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION SITE
                 </label>
-                <select 
+                <FiveItemSelect 
                   value={formData.project_id} 
-                  onChange={e => setFormData({ ...formData, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
-                >
-                  {sitePL.map(s => (
-                    <option key={s.id} value={s.id}>{s.project_name} ({s.location})</option>
-                  ))}
-                </select>
+                  onChange={val => setFormData({ ...formData, project_id: val })}
+                  options={sitePL.map(s => ({
+                    value: s.id,
+                    label: `${s.project_name} (${s.location || 'Site'})`
+                  }))}
+                  placeholder="Select Construction Site"
+                />
               </div>
 
               <div className="form-group">
@@ -3591,14 +3558,17 @@ export default function AccountsView() {
                 <span>AMOUNT (₹ INR)</span>
                 <span style={{ color: '#2563EB', fontWeight: 600 }}>Enter numeric value</span>
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1px solid rgba(203, 213, 225, 0.85)',
-                borderRadius: '12px',
-                overflow: 'hidden'
-              }}>
+              <div 
+                className="compound-input-wrap"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  border: '1px solid rgba(203, 213, 225, 0.85)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
                 <div style={{
                   padding: '0 16px',
                   fontSize: '18px',

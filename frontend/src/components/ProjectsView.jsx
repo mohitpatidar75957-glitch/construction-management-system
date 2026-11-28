@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { api, DEFAULT_PROJECTS, DEFAULT_MATERIALS } from '../api/client';
-import { 
-  HiOutlineBuildingOffice2 as Building2, 
-  HiOutlineMapPin as MapPin, 
-  HiOutlineCurrencyRupee as IndianRupee, 
-  HiOutlineCalendarDays as Calendar, 
-  HiOutlineCheckCircle as CheckCircle2, 
-  HiOutlineExclamationTriangle as AlertTriangle, 
-  HiOutlineClock as Clock, 
-  HiPlus as Plus, 
-  HiArrowRight as ArrowRight, 
+import {
+  HiOutlineBuildingOffice2 as Building2,
+  HiOutlineMapPin as MapPin,
+  HiOutlineCurrencyRupee as IndianRupee,
+  HiOutlineCalendarDays as Calendar,
+  HiOutlineCheckCircle as CheckCircle2,
+  HiOutlineExclamationTriangle as AlertTriangle,
+  HiOutlineClock as Clock,
+  HiPlus as Plus,
+  HiArrowRight as ArrowRight,
   HiArrowLeft as ArrowLeft,
-  HiOutlineUser as User, 
+  HiOutlineUser as User,
   HiOutlineUserGroup as HardHat,
   HiOutlineTrash as Trash2,
   HiXMark as X,
@@ -25,16 +25,64 @@ import {
   HiOutlineShoppingCart as ShoppingCart,
   HiOutlineReceiptPercent as Receipt,
   HiOutlineBanknotes as Banknotes,
-  HiOutlineChartBar as ChartBar
+  HiOutlineChartBar as ChartBar,
+  HiChevronDown as ChevronDown
 } from 'react-icons/hi2';
 import RupeeIcon from './common/RupeeIcon';
 import DocumentManagerView from './modules/DocumentManagerView';
+import FiveItemSelect from './common/FiveItemSelect';
 
 export default function ProjectsView() {
   const [projects, setProjects] = useState(DEFAULT_PROJECTS);
   const [loading, setLoading] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+
+  // Staff / Key Engineers & Project Managers Directory State
+  const [staffList, setStaffList] = useState([
+    { id: 1, name: 'Er. Ankit Sharma', role: 'PROJECT_MANAGER', phone: '+91 98260 11990', project_name: 'Skyline Commercial Hub (Project A)' },
+    { id: 2, name: 'Rajesh Chouhan', role: 'PROJECT_MANAGER', phone: '+91 98260 33772', project_name: 'Skyline Commercial Hub (Project A)' },
+    { id: 3, name: 'Er. Neeraj Verma', role: 'SITE_MANAGER', phone: '+91 98260 22881', project_name: 'Grand Horizon Enclave (Project B)' },
+    { id: 4, name: 'Vikramaditya Rathore', role: 'PROJECT_MANAGER', phone: '+91 98260 77441', project_name: 'Mahakal Metro Package (Project C)' },
+    { id: 5, name: 'Er. Sanjay Singhal', role: 'PROJECT_HEAD', phone: '+91 98260 88223', project_name: 'Chamunda Industrial Park (Project D)' },
+    { id: 6, name: 'Er. Devendra Solanki', role: 'SITE_MANAGER', phone: '+91 98260 99115', project_name: 'Palm Residency (Phase 1)' },
+    { id: 7, name: 'Er. Sunil Chouhan', role: 'SITE_ENGINEER', phone: '+91 98260 55554', project_name: 'Chamunda Industrial Park (Project D)' },
+    { id: 8, name: 'Er. Gopal Sharma', role: 'SITE_ENGINEER', phone: '+91 98260 66445', project_name: 'Mahakal Metro Package (Project C)' },
+    { id: 9, name: 'Er. Rahul Trivedi', role: 'SITE_ENGINEER', phone: '+91 98260 44221', project_name: 'Skyline Commercial Hub (Project A)' },
+    { id: 10, name: 'Er. Deepak Sharma', role: 'SITE_ENGINEER', phone: '+91 98260 33887', project_name: 'Grand Horizon Enclave (Project B)' },
+    { id: 11, name: 'Er. Amit Malviya', role: 'QUALITY_ENGINEER', phone: '+91 98260 55112', project_name: 'Marina Villas Waterfront' },
+    { id: 12, name: 'Suresh Patel', role: 'SUPERVISOR', phone: '+91 98260 11449', project_name: 'Skyline Commercial Hub' }
+  ]);
+  const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [addingStaffTarget, setAddingStaffTarget] = useState('MANAGER'); // 'MANAGER' or 'ENGINEER'
+  const [addingStaffLoading, setAddingStaffLoading] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [newStaffForm, setNewStaffForm] = useState({
+    name: '',
+    role: 'PROJECT_MANAGER',
+    phone: '',
+    email: '',
+    monthly_salary: '75000'
+  });
+
+  // Custom Downward Dropdowns State & Outside Click Refs
+  const [openManagerDropdown, setOpenManagerDropdown] = useState(false);
+  const [openEngineerDropdown, setOpenEngineerDropdown] = useState(false);
+  const managerDropdownRef = useRef(null);
+  const engineerDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (managerDropdownRef.current && !managerDropdownRef.current.contains(e.target)) {
+        setOpenManagerDropdown(false);
+      }
+      if (engineerDropdownRef.current && !engineerDropdownRef.current.contains(e.target)) {
+        setOpenEngineerDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Scope Variations (Extra Work Orders) State
   const [showVariationModal, setShowVariationModal] = useState(false);
@@ -98,7 +146,6 @@ export default function ProjectsView() {
     e.preventDefault();
     const amountNum = parseFloat(variationForm.variation_amount) || 0;
     if (amountNum <= 0) {
-      alert("Please enter a valid positive variation amount.");
       return;
     }
 
@@ -119,7 +166,7 @@ export default function ProjectsView() {
 
     // Calculate new total budget
     const updatedBudget = (parseFloat(selectedProject.budget) || 0) + amountNum;
-    
+
     // Update selectedProject in state
     const updatedProject = {
       ...selectedProject,
@@ -214,9 +261,125 @@ export default function ProjectsView() {
       .finally(() => setLoading(false));
   };
 
+  const loadStaff = () => {
+    fetch('/api/staff-payroll/staff')
+      .then(res => {
+        if (!res.ok) throw new Error('Network error');
+        return res.json();
+      })
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setStaffList(prev => {
+            const combined = [...data];
+            prev.forEach(p => {
+              if (!combined.some(c => c.name.toLowerCase() === p.name.toLowerCase())) {
+                combined.push(p);
+              }
+            });
+            return combined;
+          });
+        }
+      })
+      .catch(err => console.warn('Using initial staff roster:', err));
+  };
+
   useEffect(() => {
     loadProjects();
+    loadStaff();
   }, []);
+
+  const openAddStaffModal = (targetType) => {
+    setAddingStaffTarget(targetType);
+    setNewStaffForm({
+      name: '',
+      role: targetType === 'MANAGER' ? 'PROJECT_MANAGER' : 'SITE_ENGINEER',
+      phone: '',
+      email: '',
+      monthly_salary: targetType === 'MANAGER' ? '75000' : '45000'
+    });
+    setShowAddStaffModal(true);
+  };
+
+  const handleSaveStaffMember = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!newStaffForm.name.trim()) {
+      alert('Please enter the name of the ' + (addingStaffTarget === 'MANAGER' ? 'Project Manager' : 'Site Engineer'));
+      return;
+    }
+
+    setAddingStaffLoading(true);
+    const roleLabelMap = {
+      'PROJECT_MANAGER': 'Project Manager',
+      'SITE_MANAGER': 'Site Manager',
+      'SITE_ENGINEER': 'Site Engineer',
+      'SUPERVISOR': 'Civil Supervisor',
+      'QUALITY_ENGINEER': 'Quality Engineer',
+      'BILLING_ENGINEER': 'Billing Engineer'
+    };
+    const roleLabel = roleLabelMap[newStaffForm.role] || newStaffForm.role.replace('_', ' ');
+
+    try {
+      const res = await fetch('/api/staff-payroll/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newStaffForm.name.trim(),
+          role: newStaffForm.role,
+          phone: newStaffForm.phone.trim(),
+          email: newStaffForm.email.trim(),
+          monthly_salary: parseFloat(newStaffForm.monthly_salary) || 50000,
+          status: 'ACTIVE'
+        })
+      });
+
+      const created = await res.json().catch(() => ({}));
+      const assignedVal = `${newStaffForm.name.trim()} (${roleLabel})`;
+      const newStaffMember = {
+        id: created.id || Date.now(),
+        name: newStaffForm.name.trim(),
+        role: newStaffForm.role,
+        phone: newStaffForm.phone.trim(),
+        email: newStaffForm.email.trim(),
+        monthly_salary: newStaffForm.monthly_salary,
+        project_name: 'Newly Registered'
+      };
+
+      setStaffList(prev => [newStaffMember, ...prev]);
+
+      if (addingStaffTarget === 'MANAGER') {
+        setFormData(prev => ({ ...prev, project_manager: assignedVal }));
+      } else {
+        setFormData(prev => ({ ...prev, site_engineer: assignedVal }));
+      }
+
+      setShowAddStaffModal(false);
+      setToastMessage(`✓ ${newStaffForm.name.trim()} registered & assigned as ${roleLabel}!`);
+      setTimeout(() => setToastMessage(''), 4500);
+    } catch (err) {
+      console.error('Error registering staff:', err);
+      const assignedVal = `${newStaffForm.name.trim()} (${roleLabel})`;
+      const newStaffMember = {
+        id: Date.now(),
+        name: newStaffForm.name.trim(),
+        role: newStaffForm.role,
+        phone: newStaffForm.phone.trim(),
+        email: newStaffForm.email.trim(),
+        monthly_salary: newStaffForm.monthly_salary,
+        project_name: 'Locally Assigned'
+      };
+      setStaffList(prev => [newStaffMember, ...prev]);
+      if (addingStaffTarget === 'MANAGER') {
+        setFormData(prev => ({ ...prev, project_manager: assignedVal }));
+      } else {
+        setFormData(prev => ({ ...prev, site_engineer: assignedVal }));
+      }
+      setShowAddStaffModal(false);
+      setToastMessage(`✓ ${newStaffForm.name.trim()} assigned as ${roleLabel}!`);
+      setTimeout(() => setToastMessage(''), 4500);
+    } finally {
+      setAddingStaffLoading(false);
+    }
+  };
 
   const handleCreate = (e) => {
     e.preventDefault();
@@ -280,19 +443,19 @@ export default function ProjectsView() {
 
     return (
       <div className="module-view-container animate-fade-in" style={{ width: '100%' }}>
-        
+
         {/* Full-View Top Navigation Bar */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between', 
-          flexWrap: 'wrap', 
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '14px',
           paddingBottom: '16px',
           borderBottom: '1px solid rgba(255, 255, 255, 0.6)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => setShowAddModal(false)}
               className="glass-pill"
@@ -321,7 +484,7 @@ export default function ProjectsView() {
             </div>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={() => setShowAddModal(false)}
             className="glass-pill"
@@ -340,18 +503,18 @@ export default function ProjectsView() {
         </div>
 
         {/* 2-Column Balanced Full-Screen Grid Form (Both columns balanced with equal height & content) */}
-        <form onSubmit={handleCreate} style={{ 
-          display: 'grid', 
-          gridTemplateColumns: '1fr 1fr', 
-          gap: '24px', 
-          alignItems: 'start' 
+        <form onSubmit={handleCreate} style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '24px',
+          alignItems: 'start'
         }}>
-          
+
           {/* Left Column: Core Identity, Site Location & Timeline Dates */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            
+
             {/* Box 1: Project Identification & Classification */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 40, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <Building2 size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -364,11 +527,11 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     PROJECT NAME *
                   </label>
-                  <input 
-                    type="text" 
-                    required 
+                  <input
+                    type="text"
+                    required
                     placeholder="e.g. Skyline Commercial Hub (Phase 2)"
-                    value={formData.project_name} 
+                    value={formData.project_name}
                     onChange={e => setFormData({ ...formData, project_name: e.target.value })}
                     style={{
                       width: '100%',
@@ -388,11 +551,11 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     PROJECT CODE *
                   </label>
-                  <input 
-                    type="text" 
-                    required 
+                  <input
+                    type="text"
+                    required
                     placeholder="PRJ-IND-05"
-                    value={formData.project_code} 
+                    value={formData.project_code}
                     onChange={e => setFormData({ ...formData, project_code: e.target.value.toUpperCase() })}
                     style={{
                       width: '100%',
@@ -411,40 +574,31 @@ export default function ProjectsView() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION TYPE
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={formData.project_type || 'Commercial Tower'}
-                    onChange={e => setFormData({ ...formData, project_type: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="Commercial Tower">Commercial High-Rise / Office Tower</option>
-                    <option value="Residential Complex">Residential Apartments / Township</option>
-                    <option value="Industrial & Warehouse">Industrial Plant / PEB Warehouse</option>
-                    <option value="Infrastructure & Metro">Highway / Metro / Bridge</option>
-                    <option value="Hospitality & Institutional">Hospitality, Mall & Institutional</option>
-                  </select>
+                    onChange={val => setFormData({ ...formData, project_type: val })}
+                    options={[
+                      { value: 'Commercial Tower', label: 'Commercial High-Rise / Office Tower' },
+                      { value: 'Residential Complex', label: 'Residential Apartments / Township' },
+                      { value: 'Industrial & Warehouse', label: 'Industrial Plant / PEB Warehouse' },
+                      { value: 'Infrastructure & Metro', label: 'Highway / Metro / Bridge' },
+                      { value: 'Hospitality & Institutional', label: 'Hospitality, Mall & Institutional' }
+                    ]}
+                    placeholder="Select Construction Type"
+                  />
                 </div>
 
                 <div className="form-group">
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     RERA REGISTRATION / PERMIT
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="e.g. P-IND-24-4192 / MP-RERA"
-                    value={formData.rera_number || ''} 
+                    value={formData.rera_number || ''}
                     onChange={e => setFormData({ ...formData, rera_number: e.target.value })}
                     style={{
                       width: '100%',
@@ -462,7 +616,7 @@ export default function ProjectsView() {
             </div>
 
             {/* Box 2: Detailed Site Location & Address */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 30, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <MapPin size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -475,11 +629,11 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     SITE LOCATION (CORRIDOR / AREA) *
                   </label>
-                  <input 
-                    type="text" 
-                    required 
+                  <input
+                    type="text"
+                    required
                     placeholder="e.g. Super Corridor, Sector 3"
-                    value={formData.site_location} 
+                    value={formData.site_location}
                     onChange={e => setFormData({ ...formData, site_location: e.target.value })}
                     style={{
                       width: '100%',
@@ -499,10 +653,10 @@ export default function ProjectsView() {
                     CITY & STATE
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="Indore"
-                      value={formData.city || 'Indore'} 
+                      value={formData.city || 'Indore'}
                       onChange={e => setFormData({ ...formData, city: e.target.value })}
                       style={{
                         width: '100%',
@@ -515,10 +669,10 @@ export default function ProjectsView() {
                         outline: 'none'
                       }}
                     />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="Madhya Pradesh"
-                      value={formData.state || 'Madhya Pradesh'} 
+                      value={formData.state || 'Madhya Pradesh'}
                       onChange={e => setFormData({ ...formData, state: e.target.value })}
                       style={{
                         width: '100%',
@@ -540,10 +694,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     FULL SITE POSTAL / LANDMARK ADDRESS
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="Plot No 42-45, Near TCS / Infosys IT SEZ campus"
-                    value={formData.site_address || ''} 
+                    value={formData.site_address || ''}
                     onChange={e => setFormData({ ...formData, site_address: e.target.value })}
                     style={{
                       width: '100%',
@@ -562,10 +716,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     PINCODE
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="452005"
-                    value={formData.pincode || ''} 
+                    value={formData.pincode || ''}
                     onChange={e => setFormData({ ...formData, pincode: e.target.value })}
                     style={{
                       width: '100%',
@@ -583,7 +737,7 @@ export default function ProjectsView() {
             </div>
 
             {/* Box 3: Timeline Schedule & Milestone Dates */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 20, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <Calendar size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -596,10 +750,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     START DATE *
                   </label>
-                  <input 
-                    type="date" 
+                  <input
+                    type="date"
                     required
-                    value={formData.start_date} 
+                    value={formData.start_date}
                     onChange={e => setFormData({ ...formData, start_date: e.target.value })}
                     style={{
                       width: '100%',
@@ -618,9 +772,9 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     COMPLETION *
                   </label>
-                  <input 
-                    type="date" 
-                    value={formData.completion_date || ''} 
+                  <input
+                    type="date"
+                    value={formData.completion_date || ''}
                     onChange={e => setFormData({ ...formData, completion_date: e.target.value })}
                     style={{
                       width: '100%',
@@ -639,9 +793,9 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     HANDOVER DATE
                   </label>
-                  <input 
-                    type="date" 
-                    value={formData.handover_date || ''} 
+                  <input
+                    type="date"
+                    value={formData.handover_date || ''}
                     onChange={e => setFormData({ ...formData, handover_date: e.target.value })}
                     style={{
                       width: '100%',
@@ -659,7 +813,7 @@ export default function ProjectsView() {
             </div>
 
             {/* Box 4: Commercial Contract Budget & Built-up Specs */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 10, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <Banknotes size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -673,8 +827,8 @@ export default function ProjectsView() {
                   <span>TOTAL ESTIMATED CONTRACT BUDGET (₹ INR) *</span>
                   <span style={{ color: '#2563EB', fontWeight: 600 }}>Enter in Crores or Lakhs</span>
                 </label>
-                
-                <div 
+
+                <div
                   className="compound-input-wrap"
                   style={{
                     display: 'flex',
@@ -701,11 +855,11 @@ export default function ProjectsView() {
                   }}>
                     ₹
                   </div>
-                  <input 
-                    type="number" 
-                    required 
+                  <input
+                    type="number"
+                    required
                     placeholder="50000000"
-                    value={formData.budget} 
+                    value={formData.budget}
                     onChange={e => setFormData({ ...formData, budget: e.target.value })}
                     style={{
                       flex: 1,
@@ -753,10 +907,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     BUILT-UP AREA (SQ. FT)
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="e.g. 1,85,000 Sq.Ft"
-                    value={formData.builtup_area || ''} 
+                    value={formData.builtup_area || ''}
                     onChange={e => setFormData({ ...formData, builtup_area: e.target.value })}
                     style={{
                       width: '100%',
@@ -775,10 +929,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     FLOOR CONFIGURATION
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="e.g. 2B + G + 14 Floors"
-                    value={formData.total_floors || ''} 
+                    value={formData.total_floors || ''}
                     onChange={e => setFormData({ ...formData, total_floors: e.target.value })}
                     style={{
                       width: '100%',
@@ -799,9 +953,9 @@ export default function ProjectsView() {
 
           {/* Right Column: Stakeholders, Execution Status, Live Blueprint Card & Action Buttons */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            
+
             {/* Box 5: Client Entity, Contractor & Key Engineers */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 40, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <HardHat size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -809,16 +963,17 @@ export default function ProjectsView() {
                 </span>
               </div>
 
+              {/* Row 1: Client Entity & Client Contact Person */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div className="form-group">
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     CLIENT / DEVELOPER ENTITY *
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     placeholder="e.g. Skyline Real Estate Developers"
-                    value={formData.client_name} 
+                    value={formData.client_name}
                     onChange={e => setFormData({ ...formData, client_name: e.target.value })}
                     style={{
                       width: '100%',
@@ -837,10 +992,10 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     CLIENT CONTACT PERSON & PHONE
                   </label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Er. Rajesh Singhania (+91 98260 11223)"
-                    value={formData.client_contact || ''} 
+                  <input
+                    type="text"
+                    placeholder="e.g. Mr. Rajesh Singhania (+91 98260 11223)"
+                    value={formData.client_contact || ''}
                     onChange={e => setFormData({ ...formData, client_contact: e.target.value })}
                     style={{
                       width: '100%',
@@ -856,55 +1011,116 @@ export default function ProjectsView() {
                 </div>
               </div>
 
+              {/* Row 2: General Contractor Firm */}
+              <div className="form-group">
+                <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                  GENERAL CONTRACTOR FIRM
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Apex Civil Infratech Pvt Ltd"
+                  value={formData.contractor_name}
+                  onChange={e => setFormData({ ...formData, contractor_name: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(203, 213, 225, 0.8)',
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    fontSize: '12.5px',
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              {/* Row 3: Clean & Standard Dropdowns for PROJECT MANAGER & SITE ENGINEER */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+
+                {/* 1. PROJECT MANAGER (MANAGERS ONLY - NO ADD BUTTON, ALWAYS IN FRONT) */}
                 <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
-                    GENERAL CONTRACTOR FIRM
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    PROJECT MANAGER
                   </label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Apex Civil Infratech Pvt Ltd"
-                    value={formData.contractor_name} 
-                    onChange={e => setFormData({ ...formData, contractor_name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12.5px',
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
+                  <FiveItemSelect
+                    value={formData.project_manager || ''}
+                    onChange={val => setFormData({ ...formData, project_manager: val })}
+                    options={[
+                      { value: '', label: '-- Select Project Manager --' },
+                      ...staffList
+                        .filter(s => s.role === 'PROJECT_MANAGER' || s.role === 'SITE_MANAGER' || s.role === 'PROJECT_HEAD')
+                        .map(s => {
+                          const roleLabel = s.role === 'PROJECT_MANAGER' ? 'Project Manager' : s.role === 'SITE_MANAGER' ? 'Site Manager' : s.role.replace('_', ' ');
+                          return {
+                            value: `${s.name} (${roleLabel})`,
+                            label: `${s.name} — ${roleLabel} ${s.phone ? `(${s.phone})` : ''}`
+                          };
+                        })
+                    ]}
+                    placeholder="-- Select Project Manager --"
                   />
+
+                  {formData.project_manager && (
+                    <div style={{
+                      marginTop: '6px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      background: 'rgba(239, 246, 255, 0.9)',
+                      border: '1px solid rgba(191, 219, 254, 0.8)',
+                      fontSize: '11px',
+                      color: '#1E40AF'
+                    }}>
+                      <span>👔 <strong>PM:</strong> {formData.project_manager}</span>
+                    </div>
+                  )}
                 </div>
 
+                {/* 2. SITE ENGINEER (ENGINEERS ONLY - NO ADD BUTTON, ALWAYS IN FRONT) */}
                 <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
-                    PROJECT MANAGER / SITE ENGINEER
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    SITE ENGINEER
                   </label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Er. Ankit Sharma (Chief PM)"
-                    value={formData.project_manager || ''} 
-                    onChange={e => setFormData({ ...formData, project_manager: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12.5px',
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
+                  <FiveItemSelect
+                    value={formData.site_engineer || ''}
+                    onChange={val => setFormData({ ...formData, site_engineer: val })}
+                    options={[
+                      { value: '', label: '-- Select Site Engineer --' },
+                      ...staffList
+                        .filter(s => s.role === 'SITE_ENGINEER' || s.role === 'SUPERVISOR' || s.role === 'QUALITY_ENGINEER' || s.role === 'BILLING_ENGINEER')
+                        .map(s => {
+                          const roleLabel = s.role === 'SITE_ENGINEER' ? 'Site Engineer' :
+                            s.role === 'SUPERVISOR' ? 'Civil Supervisor' :
+                              s.role === 'QUALITY_ENGINEER' ? 'Quality Engineer' :
+                                s.role === 'BILLING_ENGINEER' ? 'Billing Engineer' : s.role;
+                          return {
+                            value: `${s.name} (${roleLabel})`,
+                            label: `${s.name} — ${roleLabel} ${s.phone ? `(${s.phone})` : ''}`
+                          };
+                        })
+                    ]}
+                    placeholder="-- Select Site Engineer --"
                   />
+
+                  {formData.site_engineer && (
+                    <div style={{
+                      marginTop: '6px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      background: 'rgba(240, 253, 244, 0.9)',
+                      border: '1px solid rgba(187, 247, 208, 0.8)',
+                      fontSize: '11px',
+                      color: '#166534'
+                    }}>
+                      <span>👷 <strong>Site Incharge:</strong> {formData.site_engineer}</span>
+                    </div>
+                  )}
                 </div>
+
               </div>
             </div>
 
             {/* Box 6: Execution Stage, Priority & Scope Remarks */}
-            <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-card" style={{ position: 'relative', zIndex: 20, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px' }}>
                 <Layers size={16} color="#2563EB" />
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -914,55 +1130,37 @@ export default function ProjectsView() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     PORTFOLIO STAGE / STATUS
                   </label>
-                  <select 
-                    value={formData.status} 
-                    onChange={e => setFormData({ ...formData, status: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="IN_PROGRESS">In Progress (Active Site)</option>
-                    <option value="PLANNING">Planning & Architectural Stage</option>
-                    <option value="ON_HOLD">Delayed / On Hold</option>
-                    <option value="COMPLETED">Successfully Completed</option>
-                  </select>
+                  <FiveItemSelect
+                    value={formData.status}
+                    onChange={val => setFormData({ ...formData, status: val })}
+                    options={[
+                      { value: 'IN_PROGRESS', label: 'In Progress (Active Site)' },
+                      { value: 'PLANNING', label: 'Planning & Architectural Stage' },
+                      { value: 'ON_HOLD', label: 'Delayed / On Hold' },
+                      { value: 'COMPLETED', label: 'Successfully Completed' }
+                    ]}
+                    placeholder="Select Status"
+                  />
                 </div>
 
                 <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     EXECUTION PRIORITY LEVEL
                   </label>
-                  <select 
-                    value={formData.priority || 'HIGH'} 
-                    onChange={e => setFormData({ ...formData, priority: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="HIGH">High Priority (Fast-Track Schedule)</option>
-                    <option value="CRITICAL">Critical Flagship (Client Escalation)</option>
-                    <option value="MEDIUM">Standard Construction Priority</option>
-                    <option value="LOW">Low Maintenance / Phased Pace</option>
-                  </select>
+                  <FiveItemSelect
+                    value={formData.priority || 'HIGH'}
+                    onChange={val => setFormData({ ...formData, priority: val })}
+                    options={[
+                      { value: 'HIGH', label: 'High Priority (Fast-Track Schedule)' },
+                      { value: 'CRITICAL', label: 'Critical Flagship (Client Escalation)' },
+                      { value: 'MEDIUM', label: 'Standard Construction Priority' },
+                      { value: 'LOW', label: 'Low Maintenance / Phased Pace' }
+                    ]}
+                    placeholder="Select Priority"
+                  />
                 </div>
               </div>
 
@@ -971,11 +1169,11 @@ export default function ProjectsView() {
                   <span>INITIAL PHYSICAL PROGRESS COMPLETED</span>
                   <span style={{ color: '#2563EB', fontWeight: 800 }}>{formData.progress_percent}%</span>
                 </label>
-                <input 
-                  type="range" 
-                  min="0" 
-                  max="100" 
-                  value={formData.progress_percent} 
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={formData.progress_percent}
                   onChange={e => setFormData({ ...formData, progress_percent: e.target.value })}
                   style={{ width: '100%', marginTop: '8px', accentColor: '#2563EB' }}
                 />
@@ -986,10 +1184,10 @@ export default function ProjectsView() {
                 <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                   PROJECT SCOPE SUMMARY & SPECIAL REMARKS
                 </label>
-                <textarea 
+                <textarea
                   rows={2}
                   placeholder="e.g. Reinforced RCC composite structure with high-speed passenger elevators..."
-                  value={formData.description || ''} 
+                  value={formData.description || ''}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   style={{
                     width: '100%',
@@ -1007,8 +1205,10 @@ export default function ProjectsView() {
             </div>
 
             {/* Box 7: Live Site Card Preview & Telemetry */}
-            <div className="glass-card" style={{ 
-              padding: '22px 24px', 
+            <div className="glass-card" style={{
+              position: 'relative',
+              zIndex: 10,
+              padding: '22px 24px',
               background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.45))',
               display: 'flex',
               flexDirection: 'column',
@@ -1040,18 +1240,18 @@ export default function ProjectsView() {
                   <span style={{ fontWeight: 800, color: '#0F172A' }}>{progressVal}%</span>
                 </div>
                 <div className="dubai-progress-track">
-                  <div 
-                    className="dubai-progress-bar bar-gold" 
+                  <div
+                    className="dubai-progress-bar bar-gold"
                     style={{ width: `${progressVal}%` }}
                   ></div>
                 </div>
               </div>
 
               {/* Financial metrics & specs preview */}
-              <div style={{ 
-                padding: '12px 14px', 
-                borderRadius: '14px', 
-                background: 'rgba(255, 255, 255, 0.75)', 
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.75)',
                 border: '1px solid rgba(226, 232, 240, 0.85)',
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
@@ -1087,8 +1287,8 @@ export default function ProjectsView() {
 
             {/* Action Buttons Symmetrically Aligned on the Right Column Bottom */}
             <div style={{ display: 'flex', gap: '12px', marginTop: 'auto' }}>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
                 className="glass-pill"
                 style={{
@@ -1108,8 +1308,8 @@ export default function ProjectsView() {
                 Cancel
               </button>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 style={{
                   flex: 1,
                   padding: '13px 24px',
@@ -1135,6 +1335,296 @@ export default function ProjectsView() {
 
           </div>
         </form>
+
+        {/* =========================================================================
+            MODAL: ADD NEW MANAGER OR SITE ENGINEER (SitePilot Glass Popup)
+            ========================================================================= */}
+        {showAddStaffModal && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 99999,
+            padding: '20px'
+          }}>
+            <div
+              className="glass-card animate-fade-in"
+              style={{
+                width: '100%',
+                maxWidth: '540px',
+                background: 'rgba(255, 255, 255, 0.96)',
+                border: '1px solid rgba(255, 255, 255, 0.95)',
+                borderRadius: '24px',
+                boxShadow: '0 25px 60px rgba(15, 23, 42, 0.3)',
+                padding: '28px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '20px'
+              }}
+            >
+              {/* Header */}
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '14px',
+                    background: addingStaffTarget === 'MANAGER' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(22, 163, 74, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <HardHat size={22} color={addingStaffTarget === 'MANAGER' ? '#2563EB' : '#16A34A'} />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                      {addingStaffTarget === 'MANAGER' ? 'Add New Project Manager (PM)' : 'Add New Site Engineer (Civil)'}
+                    </h3>
+                    <p style={{ fontSize: '12px', color: '#64748B', margin: '2px 0 0 0' }}>
+                      {addingStaffTarget === 'MANAGER'
+                        ? 'Register key manager into technical staff roster & assign to project'
+                        : 'Register technical field engineer into site roster & assign to project'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddStaffModal(false)}
+                  style={{
+                    background: 'rgba(241, 245, 249, 0.9)',
+                    border: 'none',
+                    borderRadius: '10px',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: '#64748B'
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Form Content */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px' }}>
+                    {addingStaffTarget === 'MANAGER' ? 'PROJECT MANAGER FULL NAME *' : 'SITE ENGINEER FULL NAME *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={addingStaffTarget === 'MANAGER' ? 'e.g. Rajesh Chouhan or Er. Ankit Sharma' : 'e.g. Er. Sunil Chouhan or Er. Dharmendra Patel'}
+                    value={newStaffForm.name}
+                    onChange={e => setNewStaffForm({ ...newStaffForm, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(203, 213, 225, 0.8)',
+                      background: '#fff',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-group">
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px' }}>
+                      DESIGNATION / ROLE *
+                    </label>
+                    <FiveItemSelect
+                      value={newStaffForm.role}
+                      onChange={val => setNewStaffForm({ ...newStaffForm, role: val })}
+                      options={addingStaffTarget === 'MANAGER' ? [
+                        { value: 'PROJECT_MANAGER', label: 'Project Manager (PM)' },
+                        { value: 'SITE_MANAGER', label: 'Site Manager' },
+                        { value: 'PROJECT_HEAD', label: 'Project Head / DGM' }
+                      ] : [
+                        { value: 'SITE_ENGINEER', label: 'Site Engineer (Civil)' },
+                        { value: 'SUPERVISOR', label: 'Civil / Site Supervisor' },
+                        { value: 'QUALITY_ENGINEER', label: 'QA / QC Quality Engineer' },
+                        { value: 'BILLING_ENGINEER', label: 'Billing & Estimation Engineer' }
+                      ]}
+                      placeholder="Select Role"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px' }}>
+                      MOBILE NUMBER *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. +91 98260 77123"
+                      value={newStaffForm.phone}
+                      onChange={e => setNewStaffForm({ ...newStaffForm, phone: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '11px 14px',
+                        borderRadius: '12px',
+                        border: '1px solid rgba(203, 213, 225, 0.8)',
+                        background: '#fff',
+                        fontSize: '13px',
+                        color: '#0F172A',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-group">
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px' }}>
+                      OFFICIAL EMAIL (OPTIONAL)
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="e.g. engineer@sitepilot.com"
+                      value={newStaffForm.email}
+                      onChange={e => setNewStaffForm({ ...newStaffForm, email: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '11px 14px',
+                        borderRadius: '12px',
+                        border: '1px solid rgba(203, 213, 225, 0.8)',
+                        background: '#fff',
+                        fontSize: '12.5px',
+                        color: '#0F172A',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px' }}>
+                      MONTHLY SALARY (₹)
+                    </label>
+                    <input
+                      type="number"
+                      placeholder={addingStaffTarget === 'MANAGER' ? '75000' : '45000'}
+                      value={newStaffForm.monthly_salary}
+                      onChange={e => setNewStaffForm({ ...newStaffForm, monthly_salary: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '11px 14px',
+                        borderRadius: '12px',
+                        border: '1px solid rgba(203, 213, 225, 0.8)',
+                        background: '#fff',
+                        fontSize: '12.5px',
+                        color: '#0F172A',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div style={{
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  background: addingStaffTarget === 'MANAGER' ? 'rgba(239, 246, 255, 0.8)' : 'rgba(240, 253, 244, 0.8)',
+                  border: addingStaffTarget === 'MANAGER' ? '1px solid rgba(191, 219, 254, 0.8)' : '1px solid rgba(187, 247, 208, 0.8)',
+                  fontSize: '11.5px',
+                  color: addingStaffTarget === 'MANAGER' ? '#1E40AF' : '#166534',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <Sparkles size={16} color={addingStaffTarget === 'MANAGER' ? '#2563EB' : '#16A34A'} />
+                  <span>
+                    Saving will register this personnel in the staff payroll directory and immediately assign them to this site as {addingStaffTarget === 'MANAGER' ? 'Project Manager' : 'Site Engineer'}.
+                  </span>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddStaffModal(false)}
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(203, 213, 225, 0.8)',
+                    background: '#fff',
+                    color: '#64748B',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveStaffMember}
+                  disabled={addingStaffLoading || !newStaffForm.name.trim()}
+                  style={{
+                    padding: '10px 22px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: addingStaffTarget === 'MANAGER' ? '#0F172A' : '#15803D',
+                    color: '#fff',
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    cursor: addingStaffLoading || !newStaffForm.name.trim() ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+                  }}
+                >
+                  {addingStaffLoading ? (
+                    <span>Registering...</span>
+                  ) : (
+                    <>
+                      <Check size={16} />
+                      <span>{addingStaffTarget === 'MANAGER' ? 'Register & Assign Manager' : 'Register & Assign Engineer'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Notification Toast */}
+        {toastMessage && (
+          <div style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            background: '#0F172A',
+            color: '#fff',
+            padding: '12px 20px',
+            borderRadius: '14px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '13px',
+            fontWeight: 700,
+            zIndex: 100000,
+            animation: 'fadeIn 0.2s ease'
+          }}>
+            <CheckCircle2 size={18} color="#22C55E" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -1160,19 +1650,19 @@ export default function ProjectsView() {
 
       return (
         <div className="module-view-container animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
-          
+
           {/* Top Navigation Bar */}
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'space-between', 
-            flexWrap: 'wrap', 
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
             gap: '14px',
             paddingBottom: '16px',
             borderBottom: '1px solid rgba(255, 255, 255, 0.6)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowVariationModal(false)}
                 className="glass-pill"
@@ -1207,7 +1697,7 @@ export default function ProjectsView() {
               </div>
             </div>
 
-            <button 
+            <button
               type="button"
               onClick={() => setShowVariationModal(false)}
               className="glass-pill"
@@ -1226,26 +1716,26 @@ export default function ProjectsView() {
           </div>
 
           {/* 2-Column Full Screen Form & Live Budget Impact Blueprint */}
-          <form onSubmit={handleAddVariation} style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', 
-            gap: '24px', 
-            alignItems: 'start' 
+          <form onSubmit={handleAddVariation} style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+            gap: '24px',
+            alignItems: 'start'
           }}>
-            
+
             {/* Left Column: Scope Variation Details */}
             <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              
+
               {/* Step 1: Scope Title */}
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   SCOPE TITLE / WORK ITEM *
                 </label>
-                <input 
-                  type="text" 
-                  required 
+                <input
+                  type="text"
+                  required
                   placeholder="Additional 4th Floor Electrical & Plumbing Lines"
-                  value={variationForm.scope_title} 
+                  value={variationForm.scope_title}
                   onChange={e => setVariationForm({ ...variationForm, scope_title: e.target.value })}
                   style={{
                     width: '100%',
@@ -1293,12 +1783,12 @@ export default function ProjectsView() {
                   }}>
                     ₹
                   </div>
-                  <input 
-                    type="number" 
-                    required 
+                  <input
+                    type="number"
+                    required
                     min="1"
                     placeholder="500000"
-                    value={variationForm.variation_amount} 
+                    value={variationForm.variation_amount}
                     onChange={e => setVariationForm({ ...variationForm, variation_amount: e.target.value })}
                     style={{
                       flex: 1,
@@ -1345,36 +1835,27 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     WORK CATEGORY
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={variationForm.category}
-                    onChange={e => setVariationForm({ ...variationForm, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="Civil Addition">Civil Addition</option>
-                    <option value="Electrical & Power">Electrical & Power</option>
-                    <option value="Plumbing & Drainage">Plumbing & Drainage</option>
-                    <option value="HVAC & Fire Safety">HVAC & Fire Safety</option>
-                    <option value="Interior & Finishing">Interior & Finishing</option>
-                    <option value="Structural & Waterproofing">Structural & Waterproofing</option>
-                  </select>
+                    onChange={val => setVariationForm({ ...variationForm, category: val })}
+                    options={[
+                      'Civil Addition',
+                      'Electrical & Power',
+                      'Plumbing & Drainage',
+                      'HVAC & Fire Safety',
+                      'Interior & Finishing',
+                      'Structural & Waterproofing'
+                    ]}
+                    placeholder="Select Category"
+                  />
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CLIENT ORDER / REFERENCE #
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="CR-2026-08 / Client Letter Ref"
                     value={variationForm.work_order_ref}
                     onChange={e => setVariationForm({ ...variationForm, work_order_ref: e.target.value })}
@@ -1398,8 +1879,8 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CLIENT APPROVAL DATE
                   </label>
-                  <input 
-                    type="date" 
+                  <input
+                    type="date"
                     value={variationForm.approval_date}
                     onChange={e => setVariationForm({ ...variationForm, approval_date: e.target.value })}
                     style={{
@@ -1419,8 +1900,8 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     AUTHORIZED BY (CLIENT REPRESENTATIVE)
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="Er. Rajesh Verma (Client PM)"
                     value={variationForm.approved_by}
                     onChange={e => setVariationForm({ ...variationForm, approved_by: e.target.value })}
@@ -1443,7 +1924,7 @@ export default function ProjectsView() {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   SCOPE EXPANSION DETAILS & WORK JUSTIFICATION
                 </label>
-                <textarea 
+                <textarea
                   rows="3"
                   placeholder="Describe the additional work requested by client (e.g. client requested expansion of 4th floor terrace waterproofing and extra electrical line with dedicated sub-meter)..."
                   value={variationForm.description}
@@ -1466,10 +1947,10 @@ export default function ProjectsView() {
 
             {/* Right Column: Live Contract Budget Impact Blueprint & Actions */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              
+
               {/* Live Contract Budget Impact Card */}
-              <div className="glass-card" style={{ 
-                padding: '24px', 
+              <div className="glass-card" style={{
+                padding: '24px',
                 background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.45))',
                 display: 'flex',
                 flexDirection: 'column',
@@ -1520,12 +2001,12 @@ export default function ProjectsView() {
                     </span>
                   </div>
 
-                  <div style={{ 
-                    borderTop: '1px dashed #CBD5E1', 
-                    paddingTop: '10px', 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'baseline' 
+                  <div style={{
+                    borderTop: '1px dashed #CBD5E1',
+                    paddingTop: '10px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline'
                   }}>
                     <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>
                       Revised Total Contract:
@@ -1561,8 +2042,8 @@ export default function ProjectsView() {
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -1585,8 +2066,8 @@ export default function ProjectsView() {
                   <span>Authorize & Add to Contract Budget</span>
                 </button>
 
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setShowVariationModal(false)}
                   className="glass-pill"
                   style={{
@@ -1617,19 +2098,19 @@ export default function ProjectsView() {
 
     return (
       <div className="module-view-container animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
-        
+
         {/* Top Navigation & Actions Bar */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between', 
-          flexWrap: 'wrap', 
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '14px',
           paddingBottom: '16px',
           borderBottom: '1px solid rgba(255, 255, 255, 0.6)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => setSelectedProject(null)}
               className="glass-pill"
@@ -1675,7 +2156,7 @@ export default function ProjectsView() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => setShowVariationModal(true)}
               style={{
@@ -1697,7 +2178,7 @@ export default function ProjectsView() {
               <span>Add Scope Variation (Extra Work)</span>
             </button>
 
-            <button 
+            <button
               type="button"
               onClick={(e) => handleDelete(selectedProject.id, e)}
               className="glass-pill"
@@ -1722,7 +2203,7 @@ export default function ProjectsView() {
 
         {/* Row 1: 4 Contract Financial Intelligence Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px' }}>
-          
+
           {/* Card 1: Revised Total Contract Value */}
           <div className="glass-card" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(239, 246, 255, 0.85), rgba(255, 255, 255, 0.75))', border: '1px solid rgba(191, 219, 254, 0.85)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
@@ -1814,8 +2295,8 @@ export default function ProjectsView() {
           </div>
 
           <div className="dubai-progress-track" style={{ height: '10px', borderRadius: '9999px', background: '#E2E8F0' }}>
-            <div 
-              className="dubai-progress-bar bar-gold" 
+            <div
+              className="dubai-progress-bar bar-gold"
               style={{ width: `${selectedProject.progress_percent}%`, height: '100%', borderRadius: '9999px' }}
             ></div>
           </div>
@@ -1823,7 +2304,7 @@ export default function ProjectsView() {
 
         {/* Project Detail Subtabs Navigation */}
         <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '10px', flexWrap: 'wrap' }}>
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('OVERVIEW')}
             className={`glass-pill ${projectSubTab === 'OVERVIEW' ? 'active' : ''}`}
@@ -1842,7 +2323,7 @@ export default function ProjectsView() {
             Scope Variations ({variations.length})
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('MATERIALS')}
             className={`glass-pill ${projectSubTab === 'MATERIALS' ? 'active' : ''}`}
@@ -1865,7 +2346,7 @@ export default function ProjectsView() {
             <span>Material Records</span>
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('EXPENSES')}
             className={`glass-pill ${projectSubTab === 'EXPENSES' ? 'active' : ''}`}
@@ -1888,7 +2369,7 @@ export default function ProjectsView() {
             <span>Site Expenses <span className="amp">&</span> Outflows</span>
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('PURCHASES')}
             className={`glass-pill ${projectSubTab === 'PURCHASES' ? 'active' : ''}`}
@@ -1911,7 +2392,7 @@ export default function ProjectsView() {
             <span>Purchase History (PO)</span>
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('BUDGET_TRACKING')}
             className={`glass-pill ${projectSubTab === 'BUDGET_TRACKING' ? 'active' : ''}`}
@@ -1934,7 +2415,7 @@ export default function ProjectsView() {
             <span>Budget Tracking <span className="amp">&</span> Variance</span>
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('BOQ')}
             className={`glass-pill ${projectSubTab === 'BOQ' ? 'active' : ''}`}
@@ -1953,7 +2434,7 @@ export default function ProjectsView() {
             Site BOQ <span className="amp">&</span> Takeoffs
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('MILESTONES')}
             className={`glass-pill ${projectSubTab === 'MILESTONES' ? 'active' : ''}`}
@@ -1972,7 +2453,7 @@ export default function ProjectsView() {
             Construction Milestones
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('SAFETY')}
             className={`glass-pill ${projectSubTab === 'SAFETY' ? 'active' : ''}`}
@@ -1991,7 +2472,7 @@ export default function ProjectsView() {
             Safety <span className="amp">&</span> Quality Snags
           </button>
 
-          <button 
+          <button
             type="button"
             onClick={() => setProjectSubTab('DOCS')}
             className={`glass-pill ${projectSubTab === 'DOCS' ? 'active' : ''}`}
@@ -2016,241 +2497,241 @@ export default function ProjectsView() {
 
         {/* Row 3: Subtab Content Switcher */}
         {projectSubTab === 'OVERVIEW' && (
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'minmax(0, 1.18fr) minmax(0, 0.82fr)', 
-          gap: '22px', 
-          alignItems: 'stretch' 
-        }}>
-          
-          {/* Left Column: Scope Variations & Extra Work Orders (VO Management) */}
-          <div className="glass-card" style={{ 
-            padding: '24px', 
-            display: 'flex', 
-            flexDirection: 'column', 
-            gap: '16px',
-            height: '100%',
-            boxSizing: 'border-box'
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1.18fr) minmax(0, 0.82fr)',
+            gap: '22px',
+            alignItems: 'stretch'
           }}>
-            
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-              <div>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                  Client Scope Variations & Extra Work Orders (VO Log)
-                </h3>
-                <p style={{ fontSize: '11.5px', color: '#64748B', margin: '4px 0 0 0' }}>
-                  Client approvals for expanded work scopes, site additions & contract budget increments
-                </p>
-              </div>
 
-              <button 
-                type="button"
-                onClick={() => setShowVariationModal(true)}
-                className="glass-pill"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 14px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#2563EB',
-                  background: 'rgba(37, 99, 235, 0.08)',
-                  border: '1px solid rgba(37, 99, 235, 0.2)',
-                  cursor: 'pointer'
-                }}
-              >
-                <Plus size={14} />
-                <span>Add Variation</span>
-              </button>
-            </div>
+            {/* Left Column: Scope Variations & Extra Work Orders (VO Management) */}
+            <div className="glass-card" style={{
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+              height: '100%',
+              boxSizing: 'border-box'
+            }}>
 
-            {/* List of Variations */}
-            {variations.length === 0 ? (
-              <div style={{
-                flex: 1,
-                padding: '36px 20px',
-                textAlign: 'center',
-                background: 'rgba(248, 250, 252, 0.6)',
-                borderRadius: '16px',
-                border: '1px dashed #CBD5E1',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                minHeight: '280px'
-              }}>
-                <FileText size={32} color="#94A3B8" />
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#334155' }}>
-                  No Scope Variations Recorded Yet
-                </span>
-                <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
-                  If the client orders additional work (e.g. adding ₹5 Lakhs to a ₹1 Cr contract), click <strong>"+ Add Variation"</strong> to log the scope change, automatically increase the total contract budget, and maintain full client billing transparency.
-                </p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
+                <div>
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Client Scope Variations & Extra Work Orders (VO Log)
+                  </h3>
+                  <p style={{ fontSize: '11.5px', color: '#64748B', margin: '4px 0 0 0' }}>
+                    Client approvals for expanded work scopes, site additions & contract budget increments
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setShowVariationModal(true)}
-                  className="btn-glass-pill"
-                  style={{ marginTop: '10px', padding: '8px 20px', fontSize: '12px', fontWeight: 700, color: '#0F172A' }}
+                  className="glass-pill"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 14px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: '#2563EB',
+                    background: 'rgba(37, 99, 235, 0.08)',
+                    border: '1px solid rgba(37, 99, 235, 0.2)',
+                    cursor: 'pointer'
+                  }}
                 >
-                  <Plus size={14} style={{ marginRight: '6px', display: 'inline' }} />
-                  Record First Scope Variation
+                  <Plus size={14} />
+                  <span>Add Variation</span>
                 </button>
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
-                {variations.map((v, idx) => (
-                  <div 
-                    key={v.id || idx}
-                    style={{
-                      padding: '16px 18px',
-                      background: 'rgba(255, 255, 255, 0.75)',
-                      borderRadius: '14px',
-                      border: '1px solid rgba(226, 232, 240, 0.85)',
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '10px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <span style={{ 
-                          padding: '2px 8px', 
-                          borderRadius: '6px', 
-                          background: '#EFF6FF', 
-                          color: '#2563EB', 
-                          fontSize: '11px', 
-                          fontWeight: 800 
-                        }}>
-                          {v.work_order_ref || v.id}
-                        </span>
-                        <span style={{
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          background: '#F1F5F9',
-                          color: '#475569',
-                          fontSize: '10.5px',
-                          fontWeight: 700
-                        }}>
-                          {v.category || 'Civil Work'}
-                        </span>
-                        <span style={{ fontSize: '11px', color: '#94A3B8' }}>
-                          Approved: {v.approval_date ? new Date(v.approval_date).toLocaleDateString('en-IN') : 'Recent'}
-                        </span>
-                      </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 800, color: '#16A34A' }}>
-                          + ₹{Number(v.variation_amount).toLocaleString('en-IN')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteVariation(v.id)}
-                          title="Remove Variation"
-                          style={{
-                            background: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            borderRadius: '6px',
-                            color: '#EF4444',
-                            cursor: 'pointer',
-                            padding: '4px 6px',
-                            display: 'inline-flex',
-                            alignItems: 'center'
-                          }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
-                        {v.scope_title}
-                      </h4>
-                      {v.description && (
-                        <p style={{ fontSize: '12px', color: '#475569', margin: 0, lineHeight: 1.5 }}>
-                          {v.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#64748B', paddingTop: '6px', borderTop: '1px dashed #F1F5F9', flexWrap: 'wrap', gap: '6px' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <CheckCircle2 size={12} color="#16A34A" /> Approved by: <strong>{v.approved_by || selectedProject.client_name || 'Client Representative'}</strong>
-                      </span>
-                      <span style={{ color: '#16A34A', fontWeight: 700 }}>
-                        Added to Contract Budget
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column: Unified Equal-Height Card matching Left Card */}
-          <div className="glass-card" style={{ 
-            padding: '24px', 
-            display: 'flex', 
-            flexDirection: 'column', 
-            justifyContent: 'space-between', 
-            gap: '18px',
-            height: '100%',
-            boxSizing: 'border-box'
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldCheck size={18} color="#2563EB" />
-                <span>Contract & Legal Entities</span>
-              </h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12px' }}>
-                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
-                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>CLIENT / DEVELOPER ENTITY</span>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.client_name || 'Skyline Real Estate'}</span>
-                </div>
-
-                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
-                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>GENERAL CONTRACTOR FIRM</span>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.contractor_name || 'Apex Civil Infratech'}</span>
-                </div>
-
-                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
-                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE LOCATION (CITY & CORRIDOR)</span>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.site_location}</span>
-                </div>
-
-                <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
-                  <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE TELEMETRY STATUS</span>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#16A34A', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#16A34A' }}></span>
-                    Active Live GPS & IndexedDB Syncing
+              {/* List of Variations */}
+              {variations.length === 0 ? (
+                <div style={{
+                  flex: 1,
+                  padding: '36px 20px',
+                  textAlign: 'center',
+                  background: 'rgba(248, 250, 252, 0.6)',
+                  borderRadius: '16px',
+                  border: '1px dashed #CBD5E1',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
+                  minHeight: '280px'
+                }}>
+                  <FileText size={32} color="#94A3B8" />
+                  <span style={{ fontSize: '14px', fontWeight: 700, color: '#334155' }}>
+                    No Scope Variations Recorded Yet
                   </span>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
+                    If the client orders additional work (e.g. adding ₹5 Lakhs to a ₹1 Cr contract), click <strong>"+ Add Variation"</strong> to log the scope change, automatically increase the total contract budget, and maintain full client billing transparency.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowVariationModal(true)}
+                    className="btn-glass-pill"
+                    style={{ marginTop: '10px', padding: '8px 20px', fontSize: '12px', fontWeight: 700, color: '#0F172A' }}
+                  >
+                    <Plus size={14} style={{ marginRight: '6px', display: 'inline' }} />
+                    Record First Scope Variation
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
+                  {variations.map((v, idx) => (
+                    <div
+                      key={v.id || idx}
+                      style={{
+                        padding: '16px 18px',
+                        background: 'rgba(255, 255, 255, 0.75)',
+                        borderRadius: '14px',
+                        border: '1px solid rgba(226, 232, 240, 0.85)',
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                            background: '#EFF6FF',
+                            color: '#2563EB',
+                            fontSize: '11px',
+                            fontWeight: 800
+                          }}>
+                            {v.work_order_ref || v.id}
+                          </span>
+                          <span style={{
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                            background: '#F1F5F9',
+                            color: '#475569',
+                            fontSize: '10.5px',
+                            fontWeight: 700
+                          }}>
+                            {v.category || 'Civil Work'}
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#94A3B8' }}>
+                            Approved: {v.approval_date ? new Date(v.approval_date).toLocaleDateString('en-IN') : 'Recent'}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '15px', fontWeight: 800, color: '#16A34A' }}>
+                            + ₹{Number(v.variation_amount).toLocaleString('en-IN')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteVariation(v.id)}
+                            title="Remove Variation"
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.25)',
+                              borderRadius: '6px',
+                              color: '#EF4444',
+                              cursor: 'pointer',
+                              padding: '4px 6px',
+                              display: 'inline-flex',
+                              alignItems: 'center'
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
+                          {v.scope_title}
+                        </h4>
+                        {v.description && (
+                          <p style={{ fontSize: '12px', color: '#475569', margin: 0, lineHeight: 1.5 }}>
+                            {v.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#64748B', paddingTop: '6px', borderTop: '1px dashed #F1F5F9', flexWrap: 'wrap', gap: '6px' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <CheckCircle2 size={12} color="#16A34A" /> Approved by: <strong>{v.approved_by || selectedProject.client_name || 'Client Representative'}</strong>
+                        </span>
+                        <span style={{ color: '#16A34A', fontWeight: 700 }}>
+                          Added to Contract Budget
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right Column: Unified Equal-Height Card matching Left Card */}
+            <div className="glass-card" style={{
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '18px',
+              height: '100%',
+              boxSizing: 'border-box'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldCheck size={18} color="#2563EB" />
+                  <span>Contract & Legal Entities</span>
+                </h3>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12px' }}>
+                  <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                    <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>CLIENT / DEVELOPER ENTITY</span>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.client_name || 'Skyline Real Estate'}</span>
+                  </div>
+
+                  <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                    <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>GENERAL CONTRACTOR FIRM</span>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.contractor_name || 'Apex Civil Infratech'}</span>
+                  </div>
+
+                  <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                    <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE LOCATION (CITY & CORRIDOR)</span>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px', display: 'block' }}>{selectedProject.site_location}</span>
+                  </div>
+
+                  <div style={{ padding: '11px 14px', background: 'rgba(255, 255, 255, 0.75)', borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+                    <span style={{ display: 'block', fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SITE TELEMETRY STATUS</span>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#16A34A', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#16A34A' }}></span>
+                      Active Live GPS & IndexedDB Syncing
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Quick Helper Tip on Scope Changes - Integrated seamlessly inside card at bottom */}
-            <div style={{ 
-              padding: '14px 16px', 
-              background: 'linear-gradient(135deg, rgba(254, 243, 199, 0.7), rgba(255, 255, 255, 0.85))', 
-              border: '1px solid rgba(253, 230, 138, 0.9)', 
-              borderRadius: '14px',
-              marginTop: 'auto'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <Sparkles size={15} color="#D97706" />
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#92400E' }}>Construction VO Policy</span>
+              {/* Quick Helper Tip on Scope Changes - Integrated seamlessly inside card at bottom */}
+              <div style={{
+                padding: '14px 16px',
+                background: 'linear-gradient(135deg, rgba(254, 243, 199, 0.7), rgba(255, 255, 255, 0.85))',
+                border: '1px solid rgba(253, 230, 138, 0.9)',
+                borderRadius: '14px',
+                marginTop: 'auto'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                  <Sparkles size={15} color="#D97706" />
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#92400E' }}>Construction VO Policy</span>
+                </div>
+                <p style={{ fontSize: '11.5px', color: '#78350F', margin: 0, lineHeight: 1.5 }}>
+                  All approved scope variations are automatically added to the active contract value. Bills and material requisitions referencing this site will reflect the expanded budget ceiling in real time.
+                </p>
               </div>
-              <p style={{ fontSize: '11.5px', color: '#78350F', margin: 0, lineHeight: 1.5 }}>
-                All approved scope variations are automatically added to the active contract value. Bills and material requisitions referencing this site will reflect the expanded budget ceiling in real time.
-              </p>
             </div>
-          </div>
 
-        </div>
+          </div>
         )}
 
         {/* Subtab 2: Site BOQ & Material Takeoffs */}
@@ -2737,8 +3218,8 @@ export default function ProjectsView() {
           const badgeClass = isAlmostComplete ? 'tag-purple' : isDelayed ? 'tag-rose' : 'tag-green';
 
           return (
-            <div 
-              key={proj.id} 
+            <div
+              key={proj.id}
               className="dubai-card project-overview-card"
               onClick={() => handleSelectProject(proj)}
             >
@@ -2751,7 +3232,7 @@ export default function ProjectsView() {
               </div>
 
               <h3 className="proj-card-title">{proj.project_name}</h3>
-              
+
               <div className="proj-location-row">
                 <MapPin size={14} className="gold-text" />
                 <span>{proj.site_location}</span>
@@ -2763,7 +3244,7 @@ export default function ProjectsView() {
                   <span className="progress-percent-bold">{progress}%</span>
                 </div>
                 <div className="dubai-progress-track">
-                  <div 
+                  <div
                     className={`dubai-progress-bar ${isDelayed ? 'bar-rose' : 'bar-gold'}`}
                     style={{ width: `${progress}%` }}
                   ></div>
@@ -2846,8 +3327,8 @@ export default function ProjectsView() {
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div className="table-mini-track">
-                          <div 
-                            className={`dubai-progress-bar ${isDel ? 'bar-rose' : 'bar-gold'}`} 
+                          <div
+                            className={`dubai-progress-bar ${isDel ? 'bar-rose' : 'bar-gold'}`}
                             style={{ width: `${prog}%` }}
                           ></div>
                         </div>
@@ -2861,9 +3342,9 @@ export default function ProjectsView() {
                       </span>
                     </td>
                     <td>
-                      <button 
-                        className="btn-delete-row" 
-                        title="Delete Site" 
+                      <button
+                        className="btn-delete-row"
+                        title="Delete Site"
                         onClick={(e) => handleDelete(p.id, e)}
                       >
                         <Trash2 size={15} />

@@ -21,7 +21,6 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to log out from SitePilot?')) {
-      alert('You have logged out successfully.');
       window.location.reload();
     }
   };

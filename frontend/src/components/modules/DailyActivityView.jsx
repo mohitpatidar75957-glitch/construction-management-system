@@ -30,6 +30,7 @@ import {
   Search
 } from 'lucide-react';
 import api from '../../services/api';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function DailyActivityView({ onBack }) {
   const [projects, setProjects] = useState([]);
@@ -407,28 +408,15 @@ export default function DailyActivityView({ onBack }) {
                   <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
-                  <select
-                    required
+                  <FiveItemSelect
                     value={form.project_id}
-                    onChange={e => setForm({ ...form, project_id: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.project_name} ({p.site_location || 'Active Site'})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setForm({ ...form, project_id: val })}
+                    options={projects.map(p => ({
+                      value: p.id,
+                      label: `${p.project_name} (${p.site_location || 'Active Site'})`
+                    }))}
+                    placeholder="-- Select Construction Site --"
+                  />
                 </div>
 
                 <div>
@@ -462,54 +450,36 @@ export default function DailyActivityView({ onBack }) {
                   <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '6px' }}>
                     TRADE CLASSIFICATION
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={form.category}
-                    onChange={e => setForm({ ...form, category: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="Civil Structure">Civil Structure (RCC / Concreting)</option>
-                    <option value="Rebar & Steel">Rebar & Steel Shuttering</option>
-                    <option value="Brickwork & Masonry">Brickwork & Block Masonry</option>
-                    <option value="Earthwork & Foundation">Earthwork & Foundation Excavation</option>
-                    <option value="Plastering & Waterproofing">Plastering & Waterproofing</option>
-                    <option value="MEP & Electrical">MEP / Electrical & Plumbing</option>
-                    <option value="Finishing & Flooring">Finishing, Tiles & Flooring</option>
-                  </select>
+                    onChange={val => setForm({ ...form, category: val })}
+                    options={[
+                      { value: 'Civil Structure', label: 'Civil Structure (RCC / Concreting)' },
+                      { value: 'Rebar & Steel', label: 'Rebar & Steel Shuttering' },
+                      { value: 'Brickwork & Masonry', label: 'Brickwork & Block Masonry' },
+                      { value: 'Earthwork & Foundation', label: 'Earthwork & Foundation Excavation' },
+                      { value: 'Plastering & Waterproofing', label: 'Plastering & Waterproofing' },
+                      { value: 'MEP & Electrical', label: 'MEP / Electrical & Plumbing' },
+                      { value: 'Finishing & Flooring', label: 'Finishing, Tiles & Flooring' }
+                    ]}
+                    placeholder="Select Trade Classification"
+                  />
                 </div>
 
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '6px' }}>
                     SHIFT SCHEDULE
                   </label>
-                  <select
+                  <FiveItemSelect
                     value={form.shift}
-                    onChange={e => setForm({ ...form, shift: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      border: '1.5px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none'
-                    }}
-                  >
-                    <option value="General Day Shift (8:00 AM - 6:00 PM)">General Day Shift (8 AM - 6 PM)</option>
-                    <option value="Night Concreting Shift (8:00 PM - 5:00 AM)">Night Concreting Shift (8 PM - 5 AM)</option>
-                    <option value="Overtime / Extended Pour (6:00 PM - 10:00 PM)">Overtime / Extended Pour</option>
-                  </select>
+                    onChange={val => setForm({ ...form, shift: val })}
+                    options={[
+                      { value: 'General Day Shift (8:00 AM - 6:00 PM)', label: 'General Day Shift (8 AM - 6 PM)' },
+                      { value: 'Night Concreting Shift (8:00 PM - 5:00 AM)', label: 'Night Concreting Shift (8 PM - 5 AM)' },
+                      { value: 'Overtime / Extended Pour (6:00 PM - 10:00 PM)', label: 'Overtime / Extended Pour' }
+                    ]}
+                    placeholder="Select Shift"
+                  />
                 </div>
               </div>
 
@@ -893,24 +863,24 @@ export default function DailyActivityView({ onBack }) {
                 />
               </div>
 
-              <select
+              <FiveItemSelect
                 value={selectedSiteFilter}
-                onChange={e => setSelectedSiteFilter(e.target.value)}
-                style={{
+                onChange={val => setSelectedSiteFilter(val)}
+                options={[
+                  { value: 'ALL_SITES', label: 'All Construction Sites' },
+                  ...projects.map(p => ({
+                    value: String(p.id),
+                    label: p.project_name
+                  }))
+                ]}
+                placeholder="Filter by Site"
+                style={{ width: '220px' }}
+                buttonStyle={{
                   padding: '7px 12px',
                   borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  background: '#ffffff',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#0F172A'
+                  fontSize: '12px'
                 }}
-              >
-                <option value="ALL_SITES">All Construction Sites</option>
-                {projects.map(p => (
-                  <option key={p.id} value={String(p.id)}>{p.project_name}</option>
-                ))}
-              </select>
+              />
 
               <button 
                 onClick={exportCSV}
@@ -961,14 +931,14 @@ export default function DailyActivityView({ onBack }) {
             <table className="dubai-table" style={{ width: '100%' }}>
               <thead>
                 <tr>
-                  <th>DSR ID</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>DSR ID</th>
                   <th>ACTIVITY & WORK ZONE</th>
                   <th>SITE & ENGINEER</th>
-                  <th>MANPOWER</th>
-                  <th>SHIFT</th>
-                  <th>STATUS</th>
-                  <th>DATE</th>
-                  <th>ACTIONS</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>MANPOWER</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>SHIFT</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>STATUS</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>DATE</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Settings, 
   Users, 
@@ -34,6 +34,7 @@ import {
   Wrench
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function SettingsRolesView() {
   const { user, usersList, addUser, updatePermissions, isSuperAdmin } = useAuth();
@@ -60,6 +61,61 @@ export default function SettingsRolesView() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [userCreatedSuccess, setUserCreatedSuccess] = useState('');
+
+  // Complete List of All Project Sites across the Organization
+  const [projectSites, setProjectSites] = useState([
+    { value: 'All Sites (Headquarters)', label: 'All Sites (Headquarters / Executive)' },
+    { value: 'Skyline Commercial Hub', label: 'Skyline Commercial Hub (Indore)' },
+    { value: 'Grand Horizon Enclave', label: 'Grand Horizon Enclave (Bhopal)' },
+    { value: 'Mahakal Metro Package', label: 'Mahakal Metro Package (Ujjain)' },
+    { value: 'Chamunda Industrial Park', label: 'Chamunda Industrial Park (Dewas)' },
+    { value: 'Palm Residency', label: 'Palm Residency (Indore)' },
+    { value: 'Skyline Tower', label: 'Skyline Tower (Indore)' },
+    { value: 'Green Avenue Luxury Villas', label: 'Green Avenue Luxury Villas (Indore)' },
+    { value: 'Marina Villas Waterfront', label: 'Marina Villas Waterfront (Bhopal)' },
+    { value: 'Apex Corporate Park', label: 'Apex Corporate Park (Ujjain)' }
+  ]);
+
+  useEffect(() => {
+    fetch('/api/projects')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const mapped = data.map(p => ({
+            value: p.project_name ? p.project_name.split('(')[0].trim() : (p.name || 'Site'),
+            label: p.project_name ? `${p.project_name} ${p.site_location ? `(${p.site_location})` : ''}`.trim() : (p.name || 'Site')
+          }));
+          setProjectSites(prev => {
+            const existing = new Set(prev.map(s => s.value.toLowerCase()));
+            const newOnes = mapped.filter(m => !existing.has(m.value.toLowerCase()));
+            return [...prev, ...newOnes];
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const roleOptions = [
+    { value: 'SUPERVISOR', label: 'Site Supervisor' },
+    { value: 'CONTRACTOR', label: 'Subcontractor / Labour Contractor' },
+    { value: 'MANAGER', label: 'Project Manager (PM)' },
+    { value: 'ACCOUNTANT', label: 'Accounts & Billing Officer' },
+    { value: 'STOREKEEPER', label: 'Store & Material Incharge' },
+    { value: 'SUPER_ADMIN', label: 'Super Admin / Director' },
+    { value: 'CLIENT', label: 'Client / Investor Representative' }
+  ];
+
+  const tradeOptions = [
+    { value: 'Civil & Shuttering Works', label: 'Civil & Shuttering Works' },
+    { value: 'Steel & Rebar Bending', label: 'Steel & Rebar Bending' },
+    { value: 'Masonry, Brickwork & Plaster', label: 'Masonry, Brickwork & Plaster' },
+    { value: 'Tile, Granite & Flooring', label: 'Tile, Granite & Flooring' },
+    { value: 'Electrical & Conduit Piping', label: 'Electrical & Conduit Piping' },
+    { value: 'Plumbing & Sanitation', label: 'Plumbing & Sanitation' },
+    { value: 'Painting, Putty & Finishing', label: 'Painting, Putty & Finishing' },
+    { value: 'Fabrication & Steel Structure', label: 'Fabrication & Steel Structure' },
+    { value: 'Excavation & Earthwork', label: 'Excavation & Earthwork' }
+  ];
 
   const allSystemModules = [
     { id: 'overview', label: 'Dashboard Overview', desc: 'KPI cards, site cashflow & recent telemetry', category: 'Executive' },
@@ -94,42 +150,42 @@ export default function SettingsRolesView() {
     { 
       id: 'MANAGER', 
       title: 'Project Manager (PM)', 
-      badge: '🏗️ Project Manager',
+      badge: 'Project Manager',
       desc: 'Site scheduling, Gantt milestones, material requisitions, contractor bills submission & daily progress.',
       scope: 'Sites, Gantt, Materials, Equipment, DPR, PO, Safety' 
     },
     { 
       id: 'SUPERVISOR', 
       title: 'Site Supervisor / Incharge', 
-      badge: '👷 Site Supervisor',
+      badge: 'Site Supervisor',
       desc: 'Worker muster attendance, material inward deliveries, daily DPR logs, equipment hours & safety checklists.',
       scope: 'Attendance, DPR Logs, Site Stock Inward, Safety' 
     },
     { 
       id: 'CONTRACTOR', 
       title: 'Subcontractor / Labour Contractor', 
-      badge: '🔨 Subcontractor',
+      badge: 'Subcontractor',
       desc: 'Labour muster roll attendance, gang wage statements, work task milestones & contractor bills.',
       scope: 'Labour Muster, Work Tasks, Site Docs' 
     },
     { 
       id: 'ACCOUNTANT', 
       title: 'Accounts & Billing Officer', 
-      badge: '💼 Accounts & Billing',
+      badge: 'Accounts & Billing',
       desc: 'GST tax invoices, contractor voucher payouts, cash book floats, vendor ledger reconciliation & RA bills.',
       scope: 'Accounts, RA Bills, Cash Book, PO, Vendors' 
     },
     { 
       id: 'STOREKEEPER', 
       title: 'Store & Material Incharge', 
-      badge: '📦 Store Incharge',
+      badge: 'Store Incharge',
       desc: 'Warehouse stock balances, cement/steel inward inspection, minimum safety reserves & plant machinery logs.',
       scope: 'Materials, Equipment, Stock Thresholds, Vendors' 
     },
     { 
       id: 'CLIENT', 
       title: 'Client / Investor', 
-      badge: '🏛️ Client Portal',
+      badge: 'Client Portal',
       desc: 'External visibility into construction milestones, work completion % and payment demand notices.',
       scope: 'Customer Portal, Milestone Photos, Demand Letters' 
     }
@@ -219,7 +275,7 @@ export default function SettingsRolesView() {
     const percentGranted = Math.round((userPermsState.length / allSystemModules.length) * 100);
 
     return (
-      <div className="module-view-container animate-fade-in" style={{ width: '100%' }}>
+      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '260px' }}>
         {/* Top Header Bar */}
         <div 
           style={{
@@ -457,7 +513,7 @@ export default function SettingsRolesView() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
                     <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 800 }}>
-                      {editingUser.roleBadge || editingUser.role}
+                      {(editingUser.roleBadge || editingUser.role || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '').trim()}
                     </span>
                     <span style={{ fontSize: '11.5px', color: '#64748B' }}>
                       {editingUser.site}
@@ -546,7 +602,7 @@ export default function SettingsRolesView() {
     const isContractor = newUserForm.role === 'CONTRACTOR';
 
     return (
-      <div className="module-view-container animate-fade-in" style={{ width: '100%' }}>
+      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '260px' }}>
         {/* Top Header Bar */}
         <div 
           style={{
@@ -643,7 +699,7 @@ export default function SettingsRolesView() {
               </span>
             </div>
             <span className="glass-pill" style={{ padding: '3px 12px', fontSize: '11px', fontWeight: 700 }}>
-              {isContractor ? '🔨 Subcontractor Account' : '👤 Staff Account'}
+              {isContractor ? 'Subcontractor Account' : 'Staff Account'}
             </span>
           </div>
 
@@ -652,12 +708,12 @@ export default function SettingsRolesView() {
             {/* Row 1: Full Name & Corporate Email */}
             <div className="form-group">
               <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px', letterSpacing: '0.02em' }}>
-                FULL NAME
+                FULL NAME *
               </label>
               <input 
                 type="text" 
                 required 
-                placeholder="Devendra Yadav"
+                placeholder="Enter personnel full name (e.g. Ramesh Patel)"
                 value={newUserForm.name} 
                 onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
                 style={{
@@ -781,64 +837,30 @@ export default function SettingsRolesView() {
               <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px', letterSpacing: '0.02em' }}>
                 ASSIGNED ROLE
               </label>
-              <select 
-                value={newUserForm.role} 
-                onChange={e => {
-                  const r = e.target.value;
+              <FiveItemSelect
+                value={newUserForm.role}
+                onChange={r => {
                   setNewUserForm({ 
                     ...newUserForm, 
                     role: r,
                     agencyName: r === 'CONTRACTOR' ? (newUserForm.agencyName || 'Devendra Labour & Shuttering Agency') : newUserForm.agencyName
                   });
                 }}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  border: '1px solid rgba(37, 99, 235, 0.4)',
-                  background: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  color: '#2563EB',
-                  outline: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                <option value="SUPERVISOR">👷 Site Supervisor</option>
-                <option value="CONTRACTOR">🔨 Subcontractor / Labour Contractor</option>
-                <option value="MANAGER">🏗️ Project Manager (PM)</option>
-                <option value="ACCOUNTANT">💼 Accounts & Billing Officer</option>
-                <option value="STOREKEEPER">📦 Store & Material Incharge</option>
-                <option value="SUPER_ADMIN">Super Admin / Director</option>
-                <option value="CLIENT">🏛️ Client / Investor Representative</option>
-              </select>
+                options={roleOptions}
+                placeholder="Select Assigned Role"
+              />
             </div>
 
             <div className="form-group">
               <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '5px', letterSpacing: '0.02em' }}>
                 ASSIGNED CONSTRUCTION SITE
               </label>
-              <select 
-                value={newUserForm.site} 
-                onChange={e => setNewUserForm({ ...newUserForm, site: e.target.value })}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  border: '1px solid rgba(203, 213, 225, 0.85)',
-                  background: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: '#0F172A',
-                  outline: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                <option value="Skyline Commercial Hub">Skyline Commercial Hub (Indore)</option>
-                <option value="Grand Horizon Enclave">Grand Horizon Enclave (Bhopal)</option>
-                <option value="Apex Corporate Park">Apex Corporate Park (Ujjain)</option>
-                <option value="All Sites (Headquarters)">All Sites (Headquarters / Executive)</option>
-              </select>
+              <FiveItemSelect
+                value={newUserForm.site}
+                onChange={s => setNewUserForm({ ...newUserForm, site: s })}
+                options={projectSites}
+                placeholder="Select Construction Site"
+              />
             </div>
 
             {/* Row 4: Department / Division */}
@@ -936,32 +958,17 @@ export default function SettingsRolesView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#92400E', display: 'block', marginBottom: '5px' }}>
                     TRADE SPECIALIZATION
                   </label>
-                  <select 
-                    value={newUserForm.trade} 
-                    onChange={e => setNewUserForm({ ...newUserForm, trade: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '10px',
+                  <FiveItemSelect
+                    value={newUserForm.trade}
+                    onChange={t => setNewUserForm({ ...newUserForm, trade: t })}
+                    options={tradeOptions}
+                    placeholder="Select Trade Specialization"
+                    buttonStyle={{
                       border: '1px solid rgba(217, 119, 6, 0.35)',
-                      background: '#ffffff',
-                      fontSize: '13px',
-                      fontWeight: 700,
                       color: '#92400E',
-                      outline: 'none',
-                      cursor: 'pointer'
+                      fontWeight: 700
                     }}
-                  >
-                    <option value="Civil & Shuttering Works">Civil & Shuttering Works</option>
-                    <option value="Steel & Rebar Bending">Steel & Rebar Bending</option>
-                    <option value="Masonry, Brickwork & Plaster">Masonry, Brickwork & Plaster</option>
-                    <option value="Tile, Granite & Flooring">Tile, Granite & Flooring</option>
-                    <option value="Electrical & Conduit Piping">Electrical & Conduit Piping</option>
-                    <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
-                    <option value="Painting, Putty & Finishing">Painting, Putty & Finishing</option>
-                    <option value="Fabrication & Steel Structure">Fabrication & Steel Structure</option>
-                    <option value="Excavation & Earthwork">Excavation & Earthwork</option>
-                  </select>
+                  />
                 </div>
 
                 <div className="form-group">
@@ -1073,7 +1080,7 @@ export default function SettingsRolesView() {
           style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
         >
           <UserPlus size={16} />
-          <span>+ Add Staff User</span>
+          <span>Add Staff User</span>
         </button>
       </div>
 
@@ -1161,7 +1168,7 @@ export default function SettingsRolesView() {
                     </td>
                     <td>
                       <span className="glass-pill" style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 800 }}>
-                        {u.roleBadge || u.role}
+                        {(u.roleBadge || u.role || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '').trim()}
                       </span>
                     </td>
                     <td style={{ color: '#475569', fontWeight: 600, fontSize: '12px' }}>

@@ -24,6 +24,7 @@ import {
   Check
 } from 'lucide-react';
 import { api, computeDocumentExpiry, DEFAULT_DOCUMENTS, DEFAULT_PROJECTS } from '../../api/client';
+import FiveItemSelect from '../common/FiveItemSelect';
 
 export default function DocumentManagerView({ filterProjectId = null }) {
   const [docs, setDocs] = useState([]);
@@ -658,52 +659,49 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   CONSTRUCTION SITE *
                 </label>
-                <select
+                <FiveItemSelect
                   value={formData.project_id}
-                  onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setFormData({ ...formData, project_id: val })}
+                  options={projects.map(p => ({
+                    value: p.id,
+                    label: p.project_name || p.name
+                  }))}
+                  placeholder="Select Site"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.project_name || p.name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   CATEGORY *
                 </label>
-                <select
+                <FiveItemSelect
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setFormData({ ...formData, category: val })}
+                  options={[
+                    { value: 'Blueprint', label: 'Architectural / Structural Blueprint' },
+                    { value: 'NOC & Sanction', label: 'Municipal Building Sanction & NOC' },
+                    { value: 'Clearance', label: 'Pollution & Environmental Clearance' },
+                    { value: 'Legal Contract', label: 'EPC & Contractor Agreement' },
+                    { value: 'Safety & Insurance', label: 'Safety Stability & Insurance' }
+                  ]}
+                  placeholder="Select Category"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="Blueprint">Architectural / Structural Blueprint</option>
-                  <option value="NOC & Sanction">Municipal Building Sanction & NOC</option>
-                  <option value="Clearance">Pollution & Environmental Clearance</option>
-                  <option value="Legal Contract">EPC & Contractor Agreement</option>
-                  <option value="Safety & Insurance">Safety Stability & Insurance</option>
-                </select>
+                />
               </div>
             </div>
 
@@ -712,26 +710,25 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   FILE FORMAT *
                 </label>
-                <select
+                <FiveItemSelect
                   value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setFormData({ ...formData, type: val })}
+                  options={[
+                    { value: 'DWG / CAD', label: 'AutoCAD (DWG/DXF)' },
+                    { value: 'PDF / DWG', label: 'Vector PDF' },
+                    { value: 'PDF Signed', label: 'Digitally Signed PDF' },
+                    { value: 'High-Res Scan', label: 'High-Res Scan (JPG/PNG)' }
+                  ]}
+                  placeholder="Select Format"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="DWG / CAD">AutoCAD (DWG/DXF)</option>
-                  <option value="PDF / DWG">Vector PDF</option>
-                  <option value="PDF Signed">Digitally Signed PDF</option>
-                  <option value="High-Res Scan">High-Res Scan (JPG/PNG)</option>
-                </select>
+                />
               </div>
 
               <div>
@@ -763,24 +760,23 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   VALIDITY DURATION *
                 </label>
-                <select
+                <FiveItemSelect
                   value={formData.expiry_type}
-                  onChange={(e) => setFormData({ ...formData, expiry_type: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
+                  onChange={(val) => setFormData({ ...formData, expiry_type: val })}
+                  options={[
+                    { value: 'FIXED', label: 'Has Fixed Expiry Date (Statutory NOC / Insurance)' },
+                    { value: 'PERPETUAL', label: 'Perpetual / Lifetime (Approved Blueprint)' }
+                  ]}
+                  placeholder="Select Duration"
+                  buttonStyle={{
+                    height: '42px',
                     borderRadius: '12px',
                     border: '1.5px solid #CBD5E1',
-                    background: '#FFFFFF',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none'
+                    padding: '0 14px'
                   }}
-                >
-                  <option value="FIXED">Has Fixed Expiry Date (Statutory NOC / Insurance)</option>
-                  <option value="PERPETUAL">Perpetual / Lifetime (Approved Blueprint)</option>
-                </select>
+                />
               </div>
 
               <div>
@@ -1290,27 +1286,26 @@ export default function DocumentManagerView({ filterProjectId = null }) {
           </div>
 
           {!filterProjectId && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Filter size={14} color="#64748B" />
-              <select
+            <div style={{ width: '220px' }}>
+              <FiveItemSelect
                 value={selectedSiteFilter}
-                onChange={(e) => setSelectedSiteFilter(e.target.value)}
-                style={{
-                  padding: '8px 12px',
+                onChange={(val) => setSelectedSiteFilter(val)}
+                icon={<Filter size={13} color="#64748B" />}
+                options={[
+                  { value: '', label: 'All Construction Sites' },
+                  ...projects.map(p => ({ value: p.id, label: p.project_name || p.name }))
+                ]}
+                placeholder="All Construction Sites"
+                buttonStyle={{
+                  height: '35px',
                   borderRadius: '12px',
                   border: '1px solid rgba(203, 213, 225, 0.8)',
                   background: 'rgba(255, 255, 255, 0.8)',
                   fontSize: '12px',
                   color: '#0F172A',
-                  outline: 'none',
-                  cursor: 'pointer'
+                  padding: '0 12px'
                 }}
-              >
-                <option value="">All Construction Sites</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.id}>{p.project_name || p.name}</option>
-                ))}
-              </select>
+              />
             </div>
           )}
         </div>
@@ -1339,7 +1334,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                 <th>Construction Site</th>
                 <th>Version <span className="amp">&</span> Format</th>
                 <th>Upload Date</th>
-                <th>Expiry <span className="amp">&</span> Status</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Expiry <span className="amp">&</span> Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -1416,17 +1411,17 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                         </span>
                       </td>
 
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <span className={`status-tag ${
                             exp.isExpired ? 'tag-red' : 
                             exp.isExpiringSoon ? 'tag-amber' : 
                             'tag-green'
-                          }`} style={{ width: 'fit-content' }}>
+                          }`} style={{ width: 'fit-content', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}>
                             <span className="status-dot"></span>
                             {exp.badgeText}
                           </span>
-                          <span style={{ fontSize: '10px', color: '#64748B' }}>
+                          <span style={{ fontSize: '10px', color: '#64748B', whiteSpace: 'nowrap' }}>
                             Expires: <b>{d.expiry_date}</b>
                           </span>
                         </div>

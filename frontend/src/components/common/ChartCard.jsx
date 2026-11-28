@@ -17,13 +17,62 @@ export default function ChartCard() {
     { month: 'Dec', income: 8.9, expense: 6.2 },
   ];
 
+  // Custom Tooltip that clearly shows Client Receipts, Site Expenses, and Net Cashflow
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length >= 2) {
+      const rec = Number(payload[0]?.value || 0);
+      const exp = Number(payload[1]?.value || 0);
+      const net = rec - exp;
+
+      return (
+        <div style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(16px)',
+          borderRadius: '12px',
+          border: '1px solid rgba(226, 232, 240, 0.9)',
+          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+          padding: '10px 14px',
+          fontSize: '11.5px',
+          minWidth: '170px'
+        }}>
+          <div style={{ fontWeight: 800, color: '#0F172A', marginBottom: '6px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '4px' }}>
+            {label} 2026 Cashflow
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#2563EB', fontWeight: 700, margin: '3px 0' }}>
+            <span>● Client Receipts:</span>
+            <span>₹{rec.toFixed(1)} Cr</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0F172A', fontWeight: 700, margin: '3px 0' }}>
+            <span>● Site Expenses:</span>
+            <span>₹{exp.toFixed(1)} Cr</span>
+          </div>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: '6px',
+            paddingTop: '6px',
+            borderTop: '1px dashed rgba(203, 213, 225, 0.9)',
+            fontWeight: 800,
+            color: net >= 0 ? '#16A34A' : '#DC2626'
+          }}>
+            <span>Net Balance:</span>
+            <span>{net >= 0 ? `+₹${net.toFixed(1)} Cr` : `-₹${Math.abs(net).toFixed(1)} Cr`}</span>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="glass-card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '8px' }}>
         <div>
-          <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Profit & Loss</h3>
+          <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+            Profit <span className="amp">&</span> Loss
+          </h3>
           <p style={{ fontSize: '11px', color: '#64748B', fontWeight: 500, margin: '2px 0 0 0' }}>
-            Monthly income vs expenses (all sites)
+            Monthly client receipts vs site expenses (all sites)
           </p>
         </div>
         <span className="glass-pill" style={{ padding: '2px 10px', fontSize: '11px', fontWeight: 700, color: '#475569' }}>
@@ -32,12 +81,12 @@ export default function ChartCard() {
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11px', fontWeight: 600, marginBottom: '6px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '11px', fontWeight: 600, marginBottom: '6px' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#0F172A' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3B82F6' }} /> Income
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3B82F6' }} /> Client Receipts
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748B' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0F172A' }} /> Expenses
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0F172A' }} /> Site Expenses
         </span>
       </div>
 
@@ -62,18 +111,8 @@ export default function ChartCard() {
               tickFormatter={(v) => `₹${v} Cr`}
             />
             <Tooltip 
-              cursor={false}
-              contentStyle={{
-                backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                backdropFilter: 'blur(16px)',
-                borderRadius: '12px',
-                border: '1px solid rgba(255, 255, 255, 0.85)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
-                fontSize: '11px',
-                color: '#0F172A',
-                fontWeight: 600
-              }}
-              formatter={(val, name) => [`₹${val} Cr`, name === 'income' ? 'Income' : 'Expenses']}
+              cursor={{ fill: 'rgba(241, 245, 249, 0.5)' }}
+              content={<CustomTooltip />}
             />
             <Bar 
               dataKey="income" 
