@@ -85,6 +85,7 @@ export default function Dashboard({ onNavigateTab }) {
     project_code: '',
     site_location: '',
     client_name: '',
+    client_gstin: '',
     contractor_name: '',
     budget: '50000000',
     start_date: new Date().toISOString().split('T')[0],
@@ -159,6 +160,17 @@ export default function Dashboard({ onNavigateTab }) {
     }, 1200);
   };
 
+  const handleOpenRegisterSite = () => {
+    setIsRegisteringSite(true);
+    if (api && api.getNextProjectCode) {
+      api.getNextProjectCode().then(res => {
+        if (res && res.nextCode) {
+          setNewSiteForm(prev => ({ ...prev, project_code: res.nextCode }));
+        }
+      }).catch(err => console.warn('Could not fetch next project code:', err));
+    }
+  };
+
   const handleRegisterSite = (e) => {
     e.preventDefault();
     setIsSubmittingSite(true);
@@ -178,6 +190,7 @@ export default function Dashboard({ onNavigateTab }) {
           project_code: '',
           site_location: '',
           client_name: '',
+          client_gstin: '',
           contractor_name: '',
           budget: '50000000',
           start_date: new Date().toISOString().split('T')[0],
@@ -352,7 +365,8 @@ export default function Dashboard({ onNavigateTab }) {
                 <input 
                   type="text" 
                   required 
-                  placeholder="PRJ-IND-05"
+                  readOnly
+                  placeholder="Auto-generating..."
                   value={newSiteForm.project_code} 
                   onChange={e => setNewSiteForm({ ...newSiteForm, project_code: e.target.value.toUpperCase() })}
                   style={{
@@ -360,11 +374,12 @@ export default function Dashboard({ onNavigateTab }) {
                     padding: '10px 14px',
                     borderRadius: '12px',
                     border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
+                    background: 'rgba(241, 245, 249, 0.9)',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     color: '#2563EB',
-                    outline: 'none'
+                    outline: 'none',
+                    cursor: 'not-allowed'
                   }}
                 />
               </div>
@@ -499,7 +514,7 @@ export default function Dashboard({ onNavigateTab }) {
             </div>
 
             {/* Step 4: Client & Contractor */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                   CLIENT / DEVELOPER ENTITY
@@ -509,6 +524,28 @@ export default function Dashboard({ onNavigateTab }) {
                   placeholder="Skyline Real Estate Developers"
                   value={newSiteForm.client_name} 
                   onChange={e => setNewSiteForm({ ...newSiteForm, client_name: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(203, 213, 225, 0.8)',
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    fontSize: '12.5px',
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                  CLIENT GSTIN NO
+                </label>
+                <input 
+                  type="text" 
+                  placeholder="23AABCS1429P1ZK"
+                  value={newSiteForm.client_gstin || ''} 
+                  onChange={e => setNewSiteForm({ ...newSiteForm, client_gstin: e.target.value.toUpperCase() })}
                   style={{
                     width: '100%',
                     padding: '10px 14px',
@@ -763,7 +800,7 @@ export default function Dashboard({ onNavigateTab }) {
             {/* Action Button: Launch New Construction Site */}
             <div style={{ marginBottom: '18px' }}>
               <button 
-                onClick={() => setIsRegisteringSite(true)}
+                onClick={handleOpenRegisterSite}
                 className="btn-solid-dark"
                 style={{
                   width: '100%',
@@ -780,44 +817,59 @@ export default function Dashboard({ onNavigateTab }) {
             </div>
           </div>
 
-          {/* Sub-row: Sites | Total and Mini Cards */}
-          <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.7)', paddingTop: '14px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', marginBottom: '10px' }}>
-              Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total {projectsData.length || 4}
-            </div>
+            {/* Sub-row: Sites | Total and Mini Cards */}
+            <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.7)', paddingTop: '14px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', marginBottom: '10px' }}>
+                Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total {projectsData.length || 4}
+              </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-              {(projectsData.length > 0 ? projectsData.slice(0, 3) : [
-                { id: 'p1', project_name: 'Palm Residency', budget: 182000000, progress_percent: 45 },
-                { id: 'p2', project_name: 'Skyline Tower', budget: 215000000, progress_percent: 45 },
-                { id: 'p3', project_name: 'Green Avenue', budget: 133000000, progress_percent: 45 },
-              ]).map((p, idx) => {
-                const shortName = (p.project_name || 'Site').split(' (')[0];
-                const crVal = ((Number(p.budget) || 0) / 10000000).toFixed(1);
-                const progressVal = p.progress_percent !== undefined ? p.progress_percent : 45;
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '8px' }}>
+                {(() => {
+                  // Put recently updated sites first (e.g. IT Tower id: 9, or sort by id desc)
+                  const sortedSites = projectsData && projectsData.length > 0 
+                    ? [...projectsData].sort((a, b) => b.id - a.id)
+                    : [
+                      { id: 9, project_name: 'IT Tower', budget: 20000000, progress_percent: 10, customer_received: 250000 },
+                      { id: 1, project_name: 'Skyline Commercial Hub', budget: 125000000, progress_percent: 85, customer_received: 42435000 },
+                      { id: 2, project_name: 'Grand Horizon', budget: 85000000, progress_percent: 60, customer_received: 0 },
+                    ];
 
-                return (
-                  <div 
-                    key={p.id || idx} 
-                    className="mini-wallet-card" 
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => onNavigateTab ? onNavigateTab('projects') : (window.location.href = '/projects')}
-                    title={`${p.project_name} - Click to view site`}
-                  >
-                    <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {shortName}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#0F172A', margin: '3px 0' }}>
-                      <RupeeIcon size={12} color="#0F172A" /> {crVal} Cr
-                    </span>
-                    <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 6px', borderRadius: '9999px' }}>
-                      {progressVal}% done
-                    </span>
-                  </div>
-                );
-              })}
+                  return sortedSites.slice(0, 3).map((p, idx) => {
+                    const shortName = (p.project_name || 'Site').split(' (')[0];
+                    const crVal = ((Number(p.budget) || 0) / 10000000).toFixed(1);
+                    const progressVal = p.progress_percent !== undefined ? p.progress_percent : 45;
+                    const recAmt = Number(p.customer_received) || 0;
+
+                    return (
+                      <div 
+                        key={p.id || idx} 
+                        className="mini-wallet-card" 
+                        style={{ cursor: 'pointer', padding: '8px 10px' }}
+                        onClick={() => onNavigateTab ? onNavigateTab('projects') : (window.location.href = '/projects')}
+                        title={`${p.project_name} - Click to view site`}
+                      >
+                        <span style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {shortName}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '13px', fontWeight: 800, color: '#2563EB', margin: '2px 0' }}>
+                          <RupeeIcon size={12} color="#2563EB" /> {crVal} Cr
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', marginTop: '3px' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 5px', borderRadius: '9999px' }}>
+                            {progressVal}%
+                          </span>
+                          {recAmt > 0 && (
+                            <span style={{ fontSize: '9px', fontWeight: 700, color: '#059669', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.25)', padding: '1px 5px', borderRadius: '6px' }}>
+                              +{recAmt >= 10000000 ? `${(recAmt/10000000).toFixed(1)}Cr` : `${(recAmt/100000).toFixed(1)}L`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
             </div>
-          </div>
         </div>
 
         {/* Zone B: 2x2 Grid of Small Stat Cards (4 cols) */}
@@ -1011,15 +1063,15 @@ export default function Dashboard({ onNavigateTab }) {
           </div>
 
           {/* Bottom: Site Locations Map */}
-          <div className="glass-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: '360px' }}>
+          <div className="glass-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(37, 99, 235, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <MapPin size={16} color="#2563EB" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>Active Site Locations</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>Live GPS telemetry & regional clusters</div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>Active Construction Project Sites</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>Live multi-site mapping & regional civil hubs</div>
                 </div>
               </div>
               <button 
@@ -1032,7 +1084,7 @@ export default function Dashboard({ onNavigateTab }) {
             </div>
 
             {/* Blueprint Grid Map */}
-            <div className="site-locations-map" style={{ flex: 1, minHeight: '230px', position: 'relative' }}>
+            <div className="site-locations-map" style={{ flex: 1, minHeight: '190px', position: 'relative' }}>
               <div className="map-corridor-diagonal" />
               <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
                 <line x1="26%" y1="28%" x2="58%" y2="28%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
@@ -1041,74 +1093,70 @@ export default function Dashboard({ onNavigateTab }) {
                 <line x1="33%" y1="68%" x2="72%" y2="58%" stroke="#93C5FD" strokeWidth="2" strokeDasharray="4 4" />
               </svg>
 
-              {/* Pins on the Map */}
-              <div className="map-pin-pill" style={{ top: '22%', left: '16%' }} title="Indore: Skyline Commercial Hub & Residential Tower">
+              {/* Pins on the Map - Only Locations */}
+              <div className="map-pin-pill" style={{ top: '22%', left: '16%' }} title="Indore Construction Site">
                 <span className="map-pin-dot" style={{ background: '#10B981', boxShadow: '0 0 8px #10B981' }} />
                 <span>Indore</span>
-                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>2 Sites</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '22%', right: '16%' }} title="Dewas: Industrial Logistics Warehouse">
+              <div className="map-pin-pill" style={{ top: '22%', right: '24%' }} title="Dewas Construction Site">
                 <span className="map-pin-dot" style={{ background: '#38BDF8', boxShadow: '0 0 8px #38BDF8' }} />
                 <span>Dewas</span>
-                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>Active</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '65%', left: '22%' }} title="Ujjain: Smart Highway & Bridge Project">
+              <div className="map-pin-pill" style={{ top: '65%', left: '22%' }} title="Ujjain Construction Site">
                 <span className="map-pin-dot" style={{ background: '#8B5CF6', boxShadow: '0 0 8px #8B5CF6' }} />
                 <span>Ujjain</span>
-                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>Civil</span>
               </div>
 
-              <div className="map-pin-pill" style={{ top: '55%', right: '18%' }} title="Bhopal: Regional Administrative Hub">
+              <div className="map-pin-pill" style={{ top: '55%', right: '22%' }} title="Bhopal Construction Site">
                 <span className="map-pin-dot" style={{ background: '#F59E0B', boxShadow: '0 0 8px #F59E0B' }} />
                 <span>Bhopal</span>
-                <span style={{ fontSize: '9.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '4px' }}>HQ Site</span>
               </div>
 
-              {/* Live GPS badge in bottom corner */}
+              {/* Live Project Sites Operational Badge */}
               <div style={{
                 position: 'absolute',
                 bottom: '10px',
                 right: '12px',
-                fontSize: '9.5px',
-                color: '#64748B',
-                background: 'rgba(255, 255, 255, 0.88)',
-                backdropFilter: 'blur(4px)',
-                padding: '3px 8px',
-                borderRadius: '6px',
-                border: '1px solid rgba(226, 232, 240, 0.9)',
-                fontWeight: 600,
+                fontSize: '10px',
+                color: '#0F172A',
+                background: 'rgba(255, 255, 255, 0.92)',
+                backdropFilter: 'blur(6px)',
+                padding: '4px 10px',
+                borderRadius: '8px',
+                border: '1px solid rgba(226, 232, 240, 0.95)',
+                fontWeight: 700,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
+                gap: '6px',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.08)'
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981', display: 'inline-block' }}></span>
-                <span>GPS Telemetry: 22.7196° N, 75.8577° E</span>
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10B981', boxShadow: '0 0 6px #10B981', display: 'inline-block' }}></span>
+                <span>Live Site Operations • Central Hub</span>
               </div>
             </div>
 
             {/* Bottom 3 Micro-Telemetry Badges */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
-                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>ACTIVE SITES</div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>4 Projects</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 'auto' }}>
+              <div style={{ padding: '8px 6px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700 }}>ACTIVE SITES</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>4 Projects</div>
               </div>
-              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
-                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>WORKFORCE</div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#16A34A', marginTop: '2px' }}>100% On-Site</div>
+              <div style={{ padding: '8px 6px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700 }}>WORKFORCE</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#16A34A', marginTop: '2px' }}>100% On-Site</div>
               </div>
-              <div style={{ padding: '8px 10px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
-                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700 }}>CLUSTER</div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#2563EB', marginTop: '2px' }}>Central MP</div>
+              <div style={{ padding: '8px 6px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
+                <div style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700 }}>CLUSTER</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#2563EB', marginTop: '2px' }}>Central MP</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Right Wide Card: Recent Activities Table with Floating Bottom Pill Tabs */}
-        <div className="col-row2-right glass-card">
+        <div className="col-row2-right glass-card" style={{ height: '540px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           {(() => {
             const labourActivities = (labourData && labourData.length > 0) ? labourData.map(w => ({
               id: `#LAB-${String(w.id).padStart(3, '0')}`,
@@ -1120,7 +1168,25 @@ export default function Dashboard({ onNavigateTab }) {
               site: w.project_name || 'Site'
             })) : [];
 
-            const combinedOverviewList = [...labourActivities.slice(0, 3), ...activitiesList];
+            // Add real customer receipts & expenses from accounts transactions/vouchers
+            const realTransactions = accountsData?.transactions || accountsData?.vouchers || [];
+            const voucherActivities = realTransactions.length > 0 ? realTransactions.slice(0, 10).map(v => {
+              const isReceipt = v.category === 'CUSTOMER_PAYMENT';
+              return {
+                id: v.invoice_no || `#TX-${v.id}`,
+                title: isReceipt 
+                  ? `Client Payment Received (${v.vendor_payee || 'Client'}) – ${v.project_name || 'Site'}` 
+                  : `${v.description || v.category} – ${v.project_name || 'Site'}`,
+                category: isReceipt ? 'Accounts' : (v.category === 'MATERIAL' ? 'Manage' : 'Accounts'),
+                amount: `${isReceipt ? '+ ' : ''}₹${Number(v.amount || 0).toLocaleString('en-IN')}`,
+                status: 'Completed',
+                date: v.expense_date ? new Date(v.expense_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recent',
+                site: v.project_name || 'Site',
+                isIncome: isReceipt
+              };
+            }) : [];
+
+            const combinedOverviewList = [...voucherActivities.slice(0, 4), ...labourActivities.slice(0, 2), ...activitiesList];
 
             const displayedActivities = activeBottomTab === 'Overview'
               ? combinedOverviewList
@@ -1129,8 +1195,8 @@ export default function Dashboard({ onNavigateTab }) {
                 : activitiesList.filter(a => a.category?.toLowerCase() === activeBottomTab.toLowerCase());
 
             return (
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px', flexShrink: 0 }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Recent Activities</h3>
                   
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1174,8 +1240,8 @@ export default function Dashboard({ onNavigateTab }) {
                   </div>
                 </div>
 
-                {/* Glass Data Table */}
-                <div style={{ overflowX: 'auto' }}>
+                {/* Glass Data Table with Stable Fixed Height Container */}
+                <div style={{ flex: 1, overflowY: 'auto', overflowX: 'auto', minHeight: 0, paddingRight: '4px' }}>
                   <table className="glass-data-table" style={{ width: '100%', minWidth: '620px' }}>
                     <thead>
                       <tr>
@@ -1187,7 +1253,7 @@ export default function Dashboard({ onNavigateTab }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {displayedActivities.map((row) => (
+                      {displayedActivities.length > 0 ? displayedActivities.map((row) => (
                         <tr key={row.id}>
                           <td style={{ fontWeight: 700, color: '#475569', fontSize: '12px', whiteSpace: 'nowrap' }}>{row.id}</td>
                           <td>
@@ -1196,16 +1262,23 @@ export default function Dashboard({ onNavigateTab }) {
                               {row.title}
                             </span>
                           </td>
-                          <td style={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                          <td style={{ fontWeight: 800, color: row.isIncome ? '#059669' : '#0F172A', whiteSpace: 'nowrap' }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                              <RupeeIcon size={12} color="#0F172A" />
-                              <span>{String(row.amount || '').replace('₹', '').trim()}</span>
+                              {row.isIncome && <span>+</span>}
+                              <RupeeIcon size={12} color={row.isIncome ? '#059669' : '#0F172A'} />
+                              <span>{String(row.amount || '').replace('₹', '').replace('+', '').trim()}</span>
                             </span>
                           </td>
                           <td style={{ whiteSpace: 'nowrap' }}><StatusChip status={row.status} /></td>
                           <td style={{ fontSize: '11.5px', color: '#64748B', whiteSpace: 'nowrap', fontWeight: 600 }}>{row.date}</td>
                         </tr>
-                      ))}
+                      )) : (
+                        <tr>
+                          <td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: '#64748B', fontWeight: 600 }}>
+                            No activity records found for this category.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>

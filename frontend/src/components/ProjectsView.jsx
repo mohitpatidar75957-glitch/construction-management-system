@@ -53,6 +53,12 @@ export default function ProjectsView() {
     { id: 11, name: 'Er. Amit Malviya', role: 'QUALITY_ENGINEER', phone: '+91 98260 55112', project_name: 'Marina Villas Waterfront' },
     { id: 12, name: 'Suresh Patel', role: 'SUPERVISOR', phone: '+91 98260 11449', project_name: 'Skyline Commercial Hub' }
   ]);
+  const [allMaterials, setAllMaterials] = useState([]);
+  const [allExpenses, setAllExpenses] = useState([]);
+  const [allPurchaseOrders, setAllPurchaseOrders] = useState([]);
+  const [allBoq, setAllBoq] = useState([]);
+  const [allTasks, setAllTasks] = useState([]);
+  const [allSafety, setAllSafety] = useState([]);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [addingStaffTarget, setAddingStaffTarget] = useState('MANAGER'); // 'MANAGER' or 'ENGINEER'
   const [addingStaffLoading, setAddingStaffLoading] = useState(false);
@@ -140,6 +146,7 @@ export default function ProjectsView() {
     setVariations(vars);
     setProjectSubTab('OVERVIEW');
     setSelectedProject(proj);
+    loadMaterialsAndExpenses();
   };
 
   const handleAddVariation = (e) => {
@@ -233,6 +240,7 @@ export default function ProjectsView() {
     state: 'Madhya Pradesh',
     pincode: '',
     client_name: '',
+    client_gstin: '',
     client_contact: '',
     client_email: '',
     contractor_name: '',
@@ -283,9 +291,38 @@ export default function ProjectsView() {
       .catch(err => console.warn('Using initial staff roster:', err));
   };
 
+  const loadMaterialsAndExpenses = () => {
+    if (api && api.getMaterials) {
+      api.getMaterials().then(res => {
+        if (Array.isArray(res)) setAllMaterials(res);
+      }).catch(() => {});
+    }
+    if (api && api.getAccounts) {
+      api.getAccounts().then(res => {
+        if (res && res.transactions) setAllExpenses(res.transactions);
+      }).catch(() => {});
+    }
+    fetch('/api/accounts/overview').then(r => r.json()).then(res => {
+      if (res && res.transactions) setAllExpenses(res.transactions);
+    }).catch(() => {});
+    fetch('/api/modules/purchase-orders').then(r => r.json()).then(res => {
+      if (Array.isArray(res)) setAllPurchaseOrders(res);
+    }).catch(() => {});
+    fetch('/api/modules/boq').then(r => r.json()).then(res => {
+      if (Array.isArray(res)) setAllBoq(res);
+    }).catch(() => {});
+    fetch('/api/modules/tasks').then(r => r.json()).then(res => {
+      if (Array.isArray(res)) setAllTasks(res);
+    }).catch(() => {});
+    fetch('/api/modules/safety').then(r => r.json()).then(res => {
+      if (Array.isArray(res)) setAllSafety(res);
+    }).catch(() => {});
+  };
+
   useEffect(() => {
     loadProjects();
     loadStaff();
+    loadMaterialsAndExpenses();
   }, []);
 
   const openAddStaffModal = (targetType) => {
@@ -400,6 +437,7 @@ export default function ProjectsView() {
         state: 'Madhya Pradesh',
         pincode: '',
         client_name: '',
+        client_gstin: '',
         client_contact: '',
         client_email: '',
         contractor_name: '',
@@ -418,6 +456,15 @@ export default function ProjectsView() {
         description: ''
       });
     });
+  };
+
+  const openAddProjectModal = () => {
+    setShowAddModal(true);
+    api.getNextProjectCode().then(res => {
+      if (res && res.nextCode) {
+        setFormData(prev => ({ ...prev, project_code: res.nextCode }));
+      }
+    }).catch(err => console.warn('Could not fetch next project code:', err));
   };
 
   const handleDelete = (id, e) => {
@@ -554,7 +601,8 @@ export default function ProjectsView() {
                   <input
                     type="text"
                     required
-                    placeholder="PRJ-IND-05"
+                    readOnly
+                    placeholder="Auto-generating..."
                     value={formData.project_code}
                     onChange={e => setFormData({ ...formData, project_code: e.target.value.toUpperCase() })}
                     style={{
@@ -562,11 +610,12 @@ export default function ProjectsView() {
                       padding: '10px 14px',
                       borderRadius: '12px',
                       border: '1px solid rgba(203, 213, 225, 0.8)',
-                      background: 'rgba(255, 255, 255, 0.85)',
+                      background: 'rgba(241, 245, 249, 0.9)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       color: '#2563EB',
-                      outline: 'none'
+                      outline: 'none',
+                      cursor: 'not-allowed'
                     }}
                   />
                 </div>
@@ -975,6 +1024,28 @@ export default function ProjectsView() {
                     placeholder="e.g. Skyline Real Estate Developers"
                     value={formData.client_name}
                     onChange={e => setFormData({ ...formData, client_name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(203, 213, 225, 0.8)',
+                      background: 'rgba(255, 255, 255, 0.85)',
+                      fontSize: '12.5px',
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                    CLIENT GSTIN NO
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 23AABCS1429P1ZK"
+                    value={formData.client_gstin || ''}
+                    onChange={e => setFormData({ ...formData, client_gstin: e.target.value.toUpperCase() })}
                     style={{
                       width: '100%',
                       padding: '10px 14px',
@@ -1636,9 +1707,12 @@ export default function ProjectsView() {
     const totalVariationsAmount = variations.reduce((sum, v) => sum + (Number(v.variation_amount) || 0), 0);
     const totalContractBudget = Number(selectedProject.budget) || 0;
     const baseContractBudget = Math.max(0, totalContractBudget - totalVariationsAmount);
-    const spentAmount = Number(selectedProject.spent) || 0;
+    const spentAmount = Number(selectedProject.actual_spent !== undefined ? selectedProject.actual_spent : selectedProject.spent) || 0;
     const remainingBudget = Math.max(0, totalContractBudget - spentAmount);
     const spentPercent = totalContractBudget > 0 ? Math.min(100, Math.round((spentAmount / totalContractBudget) * 100)) : 0;
+    const customerReceived = Number(selectedProject.customer_received) || 0;
+    const totalInvoiced = Number(selectedProject.total_invoiced) || 0;
+    const pendingCustomer = Math.max(0, (totalInvoiced > 0 ? totalInvoiced : totalContractBudget) - customerReceived);
 
     // =========================================================================
     // A. FULL-SCREEN RECORD SCOPE VARIATION / EXTRA WORK ORDER PAGE
@@ -2202,7 +2276,7 @@ export default function ProjectsView() {
         </div>
 
         {/* Row 1: 4 Contract Financial Intelligence Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
 
           {/* Card 1: Revised Total Contract Value */}
           <div className="glass-card" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(239, 246, 255, 0.85), rgba(255, 255, 255, 0.75))', border: '1px solid rgba(191, 219, 254, 0.85)' }}>
@@ -2210,7 +2284,7 @@ export default function ProjectsView() {
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Revised Total Contract Value
               </span>
-              <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 700, color: '#2563EB', background: 'rgba(37, 99, 235, 0.1)' }}>
+              <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '10px', fontWeight: 700, color: '#2563EB', background: 'rgba(37, 99, 235, 0.1)', whiteSpace: 'nowrap' }}>
                 Active Budget
               </span>
             </div>
@@ -2224,11 +2298,11 @@ export default function ProjectsView() {
 
           {/* Card 2: Base Contract (Original) */}
           <div className="glass-card" style={{ padding: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', gap: '8px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
                 Base Contract (Original)
               </span>
-              <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 700, color: '#475569' }}>
+              <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '10px', fontWeight: 700, color: '#475569', whiteSpace: 'nowrap' }}>
                 Initial Tender
               </span>
             </div>
@@ -2242,11 +2316,11 @@ export default function ProjectsView() {
 
           {/* Card 3: Approved Scope Variations (Extra Work) */}
           <div className="glass-card" style={{ padding: '20px', background: totalVariationsAmount > 0 ? 'linear-gradient(135deg, rgba(240, 253, 244, 0.85), rgba(255, 255, 255, 0.75))' : undefined, border: totalVariationsAmount > 0 ? '1px solid rgba(187, 247, 208, 0.85)' : undefined }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: totalVariationsAmount > 0 ? '#16A34A' : '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', gap: '8px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: totalVariationsAmount > 0 ? '#16A34A' : '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
                 Approved Scope Variations
               </span>
-              <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 700, color: totalVariationsAmount > 0 ? '#16A34A' : '#64748B', background: totalVariationsAmount > 0 ? 'rgba(22, 163, 74, 0.1)' : undefined }}>
+              <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '10px', fontWeight: 700, color: totalVariationsAmount > 0 ? '#16A34A' : '#64748B', background: totalVariationsAmount > 0 ? 'rgba(22, 163, 74, 0.1)' : undefined, whiteSpace: 'nowrap' }}>
                 + Extra Work
               </span>
             </div>
@@ -2259,20 +2333,47 @@ export default function ProjectsView() {
           </div>
 
           {/* Card 4: Capital Spent & Balance Buffer */}
-          <div className="glass-card" style={{ padding: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Capital Spent & Buffer
-              </span>
-              <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 700, color: '#D97706', background: 'rgba(217, 119, 6, 0.1)' }}>
-                {spentPercent}% Utilized
-              </span>
+          <div
+            className="glass-card"
+            onClick={() => setProjectSubTab('EXPENSES')}
+            style={{
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+            title="Click to view detailed vouchers & expenses in Site Expenses tab"
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Capital Spent & Buffer
+                </span>
+                <span className="glass-pill" style={{ padding: '3px 10px', fontSize: '10px', fontWeight: 700, color: '#D97706', background: 'rgba(217, 119, 6, 0.1)', whiteSpace: 'nowrap' }}>
+                  {spentPercent}% Utilized
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <div style={{ fontSize: '24px', fontWeight: 800, color: '#D97706', letterSpacing: '-0.02em', margin: '4px 0' }}>
+                  ₹{spentAmount.toLocaleString('en-IN')}
+                </div>
+                <span style={{ fontSize: '11px', color: '#2563EB', fontWeight: 700, textDecoration: 'underline' }}>
+                  View Vouchers →
+                </span>
+              </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#D97706', letterSpacing: '-0.02em', margin: '4px 0' }}>
-              ₹{spentAmount.toLocaleString('en-IN')}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#64748B' }}>
-              Remaining buffer: <strong>₹{remainingBudget.toLocaleString('en-IN')}</strong>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', paddingTop: '6px', borderTop: '1px solid rgba(226, 232, 240, 0.7)', fontSize: '11px', flexWrap: 'wrap', gap: '4px' }}>
+              <span style={{ color: '#64748B' }}>
+                Buffer: <strong style={{ color: '#334155' }}>₹{remainingBudget.toLocaleString('en-IN')}</strong>
+              </span>
+              {customerReceived > 0 && (
+                <span style={{ fontWeight: 700, color: '#059669', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '1px 7px', borderRadius: '6px', whiteSpace: 'nowrap' }}>
+                  Client Paid: ₹{customerReceived.toLocaleString('en-IN')}
+                </span>
+              )}
             </div>
           </div>
 
@@ -2735,170 +2836,213 @@ export default function ProjectsView() {
         )}
 
         {/* Subtab 2: Site BOQ & Material Takeoffs */}
-        {projectSubTab === 'BOQ' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                Site Bill of Quantities (BOQ) & Material Takeoffs
-              </h3>
-              <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-                Engineering baseline quantities vs actual site consumption for {selectedProject.project_name}
-              </p>
-            </div>
+        {projectSubTab === 'BOQ' && (() => {
+          const projectBoq = allBoq.filter(b => String(b.project_id) === String(selectedProject.id));
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Site Bill of Quantities (BOQ) & Material Takeoffs
+                  </h3>
+                  <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
+                    Engineering baseline quantities vs actual site consumption for {selectedProject.project_name}
+                  </p>
+                </div>
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700 }}>
+                  {projectBoq.length} BOQ Items
+                </span>
+              </div>
 
-            <div className="dubai-table-wrap">
-              <table className="dubai-table">
-                <thead>
-                  <tr>
-                    <th>Item Description</th>
-                    <th>Category</th>
-                    <th>Unit</th>
-                    <th>Est. Qty</th>
-                    <th>Actual Qty</th>
-                    <th>Est. Rate</th>
-                    <th>Actual Incurred</th>
-                    <th>Variance %</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { item: 'M30 Grade RMC Concrete', cat: 'Concrete', unit: 'Cum', estQ: 3200, actQ: 3450, estR: 5200, actTotal: 18457500, estTotal: 16640000 },
-                    { item: 'Fe550D TMT Reinforcement Steel', cat: 'Steel', unit: 'MT', estQ: 280, actQ: 295, estR: 59000, actTotal: 17257500, estTotal: 16520000 },
-                    { item: '200mm AAC Lightweight Blocks', cat: 'Masonry', unit: 'Cum', estQ: 950, actQ: 920, estR: 3100, actTotal: 2852000, estTotal: 2945000 },
-                    { item: 'Internal 12mm Gypsum Plaster', cat: 'Finishing', unit: 'Sqm', estQ: 18500, actQ: 14200, estR: 145, actTotal: 1988000, estTotal: 2682500 },
-                    { item: 'Formwork & Structural Scaffolding', cat: 'Shuttering', unit: 'Sqm', estQ: 24000, actQ: 22000, estR: 180, actTotal: 4070000, estTotal: 4320000 },
-                  ].map((b, idx) => {
-                    const varPct = (((b.actTotal - b.estTotal) / b.estTotal) * 100).toFixed(1);
-                    const isOver = parseFloat(varPct) > 0;
-                    return (
-                      <tr key={idx}>
-                        <td><b>{b.item}</b></td>
-                        <td><span className="trade-pill">{b.cat}</span></td>
-                        <td>{b.unit}</td>
-                        <td>{b.estQ.toLocaleString('en-IN')}</td>
-                        <td><b>{b.actQ.toLocaleString('en-IN')}</b></td>
-                        <td>₹{b.estR.toLocaleString('en-IN')}</td>
-                        <td><b>₹{(b.actTotal / 100000).toFixed(2)} L</b></td>
-                        <td>
-                          <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`}>
-                            {isOver ? `+${varPct}%` : `${varPct}%`}
-                          </span>
-                        </td>
+              {projectBoq.length > 0 ? (
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>Item Description</th>
+                        <th>Category</th>
+                        <th>Unit</th>
+                        <th>Est. Qty</th>
+                        <th>Actual Qty</th>
+                        <th>Est. Rate</th>
+                        <th>Actual Incurred</th>
+                        <th>Variance %</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody>
+                      {projectBoq.map((b) => {
+                        const estTotal = Number(b.total_estimated) || 0;
+                        const actTotal = Number(b.total_actual) || 0;
+                        const varPct = estTotal > 0 ? (((actTotal - estTotal) / estTotal) * 100).toFixed(1) : '0.0';
+                        const isOver = parseFloat(varPct) > 0;
+                        return (
+                          <tr key={b.id}>
+                            <td>
+                              <b>{b.description}</b>
+                              <div className="table-cell-sub">{b.item_code}</div>
+                            </td>
+                            <td><span className="trade-pill">{b.category}</span></td>
+                            <td>{b.unit}</td>
+                            <td>{Number(b.estimated_qty).toLocaleString('en-IN')}</td>
+                            <td><b>{Number(b.actual_qty).toLocaleString('en-IN')}</b></td>
+                            <td>₹{Number(b.unit_rate).toLocaleString('en-IN')}</td>
+                            <td><b>₹{(actTotal / 100000).toFixed(2)} L</b></td>
+                            <td>
+                              <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`}>
+                                {isOver ? `+${varPct}%` : `${varPct}%`}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <Layers size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi BOQ Record Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    Jab aap BOQ module me <strong>"{selectedProject.project_name}"</strong> ke liye items add karenge, tabhi yaha show honge.
+                  </p>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Subtab 3: Milestones & Construction Schedule */}
-        {projectSubTab === 'MILESTONES' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                Construction Milestones & Work Package Progress
-              </h3>
-              <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-                Execution schedule and linked customer payment triggers for {selectedProject.project_name}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {[
-                { name: 'Basement Excavation & Raft Concrete Pouring', phase: 'Substructure', start: '01 Jan, 2026', end: '15 Apr, 2026', progress: 100, status: 'COMPLETED', lead: 'Apex Civil Group', trigger: 'Booking Stage Clearance' },
-                { name: 'Tower A RCC Frame & Slab Casting (Floors 1-6)', phase: 'Superstructure', start: '20 Apr, 2026', end: '15 Aug, 2026', progress: 85, status: 'IN_PROGRESS', lead: 'Devendra Shuttering', trigger: 'Triggers Customer 15% Demand Note' },
-                { name: 'External AAC Block Masonry & Brickwork', phase: 'Masonry', start: '01 Jul, 2026', end: '30 Oct, 2026', progress: 65, status: 'IN_PROGRESS', lead: 'Rameshwar Mason Crew', trigger: 'Triggers Brickwork Demand Note' },
-                { name: 'Electrical Conduits & Plumbing Utility Shafts', phase: 'MEP Infrastructure', start: '15 Aug, 2026', end: '15 Dec, 2026', progress: 40, status: 'DELAYED', lead: 'Polycab MEP Contractors', trigger: 'Rough MEP Inspection NOC' },
-                { name: 'Internal Gypsum Plaster & Floor Screed', phase: 'Finishing', start: '01 Nov, 2026', end: '28 Feb, 2027', progress: 15, status: 'UPCOMING', lead: 'Finishing Wing', trigger: 'Pre-Handover Verification' },
-              ].map((m, idx) => (
-                <div key={idx} style={{ padding: '16px 20px', borderRadius: '16px', background: 'rgba(255, 255, 255, 0.75)', border: '1px solid rgba(226, 232, 240, 0.9)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>{m.phase}</span>
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: '2px 0 0 0' }}>{m.name}</h4>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '12px', color: '#64748B' }}>{m.start} → {m.end}</span>
-                      <span className={`status-tag ${m.status === 'COMPLETED' ? 'tag-green' : m.status === 'DELAYED' ? 'tag-rose' : 'tag-cyan'}`}>
-                        {m.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ flex: 1, height: '8px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${m.progress}%`, background: m.status === 'COMPLETED' ? '#10B981' : m.status === 'DELAYED' ? '#EF4444' : '#2563EB', borderRadius: '9999px' }} />
-                    </div>
-                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', minWidth: '40px', textAlign: 'right' }}>{m.progress}%</span>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748B' }}>
-                    <span>Assigned: <b>{m.lead}</b></span>
-                    <span style={{ color: '#16A34A', fontWeight: 600 }}>Linked: {m.trigger}</span>
-                  </div>
+        {projectSubTab === 'MILESTONES' && (() => {
+          const projectTasks = allTasks.filter(t => String(t.project_id) === String(selectedProject.id));
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Construction Milestones & Work Package Progress
+                  </h3>
+                  <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
+                    Execution schedule and linked customer payment triggers for {selectedProject.project_name}
+                  </p>
                 </div>
-              ))}
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700 }}>
+                  {projectTasks.length} Milestones
+                </span>
+              </div>
+
+              {projectTasks.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {projectTasks.map((m) => (
+                    <div key={m.id} style={{ padding: '16px 20px', borderRadius: '16px', background: 'rgba(255, 255, 255, 0.75)', border: '1px solid rgba(226, 232, 240, 0.9)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>{m.phase}</span>
+                          <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: '2px 0 0 0' }}>{m.task_name}</h4>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '12px', color: '#64748B' }}>{m.formatted_start || m.start_date} → {m.formatted_end || m.end_date}</span>
+                          <span className={`status-tag ${m.status === 'COMPLETED' ? 'tag-green' : m.status === 'DELAYED' ? 'tag-rose' : 'tag-cyan'}`}>
+                            {m.status}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ flex: 1, height: '8px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${m.progress_percent || 0}%`, background: m.status === 'COMPLETED' ? '#10B981' : m.status === 'DELAYED' ? '#EF4444' : '#2563EB', borderRadius: '9999px' }} />
+                        </div>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', minWidth: '40px', textAlign: 'right' }}>{m.progress_percent || 0}%</span>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748B' }}>
+                        <span>Assigned: <b>{m.assigned_to || 'Site Team'}</b></span>
+                        <span style={{ color: '#16A34A', fontWeight: 600 }}>Linked: {m.billing_trigger || 'Milestone Sign-off'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <Calendar size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi Milestone Scheduled Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    <strong>"{selectedProject.project_name}"</strong> ke tasks aur milestones schedule karne par yaha live progress dikhegi.
+                  </p>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Subtab 4: Safety & Quality Record */}
-        {projectSubTab === 'SAFETY' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                Quality Snags & Site Safety Record
-              </h3>
-              <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-                Active punch-list defects, trade assignments and OSHA safety compliance for {selectedProject.project_name}
-              </p>
-            </div>
+        {projectSubTab === 'SAFETY' && (() => {
+          const projectSafety = allSafety.filter(s => String(s.project_id) === String(selectedProject.id));
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Quality Snags & Site Safety Record
+                  </h3>
+                  <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
+                    Active punch-list defects, trade assignments and safety compliance for {selectedProject.project_name}
+                  </p>
+                </div>
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700 }}>
+                  {projectSafety.length} Records
+                </span>
+              </div>
 
-            <div className="dubai-table-wrap">
-              <table className="dubai-table">
-                <thead>
-                  <tr>
-                    <th>Snag ID <span className="amp">&</span> Location</th>
-                    <th>Defect Description</th>
-                    <th>Trade Responsible</th>
-                    <th>Assigned Agency</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { id: 'SNG-201', loc: 'Tower A, Flat 302, Master Bath', defect: 'Tile grouting void and hairline crack in shower area', trade: 'Masonry / Tiling', agency: 'Rameshwar Tiling Agency', priority: 'MEDIUM', status: 'OPEN' },
-                    { id: 'SNG-200', loc: 'Corridor 4th Floor', defect: 'Electrical switch plate misalignment & paint spray marks', trade: 'Finishing / Paint', agency: 'Apex Painters', priority: 'LOW', status: 'RESOLVED' },
-                    { id: 'SAF-01', loc: 'Perimeter Safety Nets (Floors 3 to 6)', defect: 'Edge protection mesh tightened and verified', trade: 'Safety Protocol', agency: 'Safety Officer Er. Amit Joshi', priority: 'HIGH', status: 'PASS' }
-                  ].map((s, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <div className="table-cell-title">{s.loc}</div>
-                        <div className="table-cell-sub">{s.id}</div>
-                      </td>
-                      <td style={{ color: '#0F172A', fontWeight: 600 }}>{s.defect}</td>
-                      <td><span className="trade-pill">{s.trade}</span></td>
-                      <td>{s.agency}</td>
-                      <td>
-                        <span style={{ fontWeight: 800, color: s.priority === 'HIGH' ? '#EF4444' : '#D97706', fontSize: '11px' }}>
-                          {s.priority}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`status-tag ${s.status === 'RESOLVED' || s.status === 'PASS' ? 'tag-green' : 'tag-amber'}`}>
-                          {s.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {projectSafety.length > 0 ? (
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>Location & Type</th>
+                        <th>Findings / Defect</th>
+                        <th>Category</th>
+                        <th>Assigned Contractor</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {projectSafety.map((s) => (
+                        <tr key={s.id}>
+                          <td>
+                            <div className="table-cell-title">{s.location_area || selectedProject.site_location}</div>
+                            <div className="table-cell-sub">{s.audit_type} • {s.formatted_date || s.inspection_date}</div>
+                          </td>
+                          <td style={{ color: '#0F172A', fontWeight: 600 }}>{s.findings}</td>
+                          <td><span className="trade-pill">{s.category}</span></td>
+                          <td>{s.assigned_contractor || s.inspector_name}</td>
+                          <td>
+                            <span style={{ fontWeight: 800, color: s.severity_priority === 'CRITICAL' || s.severity_priority === 'HIGH' ? '#EF4444' : '#D97706', fontSize: '11px' }}>
+                              {s.severity_priority || 'MEDIUM'}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`status-tag ${s.status === 'RESOLVED' || s.status === 'PASS' || s.status === 'PASSED' ? 'tag-green' : 'tag-amber'}`}>
+                              {s.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <ShieldCheck size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Safety / Quality Record Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    <strong>"{selectedProject.project_name}"</strong> ke safety audits aur snags log karne par yaha show honge.
+                  </p>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Subtab 5: Site Blueprints & Compliance Vault */}
         {projectSubTab === 'DOCS' && (
@@ -2908,284 +3052,386 @@ export default function ProjectsView() {
         )}
 
         {/* Subtab: Material Records & Inventory for this Project */}
-        {projectSubTab === 'MATERIALS' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
-              <div>
-                <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Cube size={18} color="#2563EB" />
-                  <span>On-Site Material Inventory & Consumption Records</span>
-                </h3>
-                <span style={{ fontSize: '12px', color: '#64748B' }}>
-                  Live warehouse stock, reorder thresholds and inward supplier batches for {selectedProject.project_name}
-                </span>
-              </div>
-              <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700 }}>
-                Project Code: {selectedProject.project_code}
-              </span>
-            </div>
+        {projectSubTab === 'MATERIALS' && (() => {
+          // Strictly filter materials belonging to this project from database
+          const projectMaterials = allMaterials.filter(m => String(m.project_id) === String(selectedProject.id));
 
-            <div className="dubai-table-wrap">
-              <table className="dubai-table">
-                <thead>
-                  <tr>
-                    <th>Material Item</th>
-                    <th>Category</th>
-                    <th>Current Stock</th>
-                    <th>Min Safety Threshold</th>
-                    <th>Procurement Unit Rate</th>
-                    <th>Total Inventory Value</th>
-                    <th>Stock Health Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { id: 1, name: 'UltraTech OPC 53 Grade Cement', cat: 'Cement', stock: '1,450 Bags', min: '500 Bags', rate: 390, val: 565500, status: 'NORMAL' },
-                    { id: 2, name: 'Tata Tiscon Fe550D TMT Sariya (16mm)', cat: 'Steel', stock: '38.5 MT', min: '15 MT', rate: 64500, val: 2483250, status: 'NORMAL' },
-                    { id: 3, name: 'Tata Tiscon Fe550D TMT Sariya (10mm & 12mm)', cat: 'Steel', stock: '12.0 MT', min: '20 MT', rate: 65200, val: 782400, status: 'LOW' },
-                    { id: 4, name: 'Coarse River Sand (Zone II)', cat: 'Aggregates', stock: '85 Brass', min: '30 Brass', rate: 4200, val: 357000, status: 'NORMAL' },
-                    { id: 5, name: 'Crushed Blue Metal Aggregate (20mm)', cat: 'Aggregates', stock: '110 Brass', min: '40 Brass', rate: 3100, val: 341000, status: 'NORMAL' },
-                    { id: 6, name: 'Autoclaved Aerated (AAC) Blocks (600x200x150)', cat: 'Masonry', stock: '4,200 Pcs', min: '1,000 Pcs', rate: 62, val: 260400, status: 'NORMAL' },
-                    { id: 7, name: 'Finolex FRLS Conduit Pipes (25mm)', cat: 'Electrical', stock: '220 Bundles', min: '100 Bundles', rate: 780, val: 171600, status: 'NORMAL' },
-                  ].map((mat, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <div className="table-cell-title">{mat.name}</div>
-                        <div className="table-cell-sub">{mat.cat} Logistics Batch</div>
-                      </td>
-                      <td><span className="trade-pill">{mat.cat}</span></td>
-                      <td><b style={{ color: mat.status === 'LOW' ? '#EF4444' : '#0F172A' }}>{mat.stock}</b></td>
-                      <td style={{ color: '#64748B' }}>{mat.min}</td>
-                      <td>₹{mat.rate.toLocaleString('en-IN')}</td>
-                      <td><b>₹{mat.val.toLocaleString('en-IN')}</b></td>
-                      <td>
-                        <span className={`status-tag ${mat.status === 'LOW' ? 'tag-rose' : 'tag-green'}`}>
-                          {mat.status === 'LOW' ? '⚠️ Below Threshold' : '✓ Sufficient Stock'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Subtab: Project Site Expenses & Outflows */}
-        {projectSubTab === 'EXPENSES' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
-              <div>
-                <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Banknotes size={18} color="#059669" />
-                  <span>Site Expenses, Petty Cash & Direct Outflows</span>
-                </h3>
-                <span style={{ fontSize: '12px', color: '#64748B' }}>
-                  On-site petty vouchers, machinery diesel, labour welfare & daily disbursements for {selectedProject.project_name}
-                </span>
-              </div>
-              <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#059669', background: '#ECFDF5' }}>
-                Total Recorded: ₹1,42,850
-              </span>
-            </div>
-
-            <div className="dubai-table-wrap">
-              <table className="dubai-table">
-                <thead>
-                  <tr>
-                    <th>Voucher No / Date</th>
-                    <th>Expense Description</th>
-                    <th>Category</th>
-                    <th>Beneficiary / Handed To</th>
-                    <th>Approved By</th>
-                    <th>Amount (₹)</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { id: 'EXP-901', date: '14 Nov, 2026', desc: 'Hardware shop binding wire nails & cutting blades', cat: 'Consumables', to: 'Rameshwar Patel (Mason Lead)', by: 'Er. Rajesh Verma (PM)', amount: 4850, status: 'PAID' },
-                    { id: 'EXP-902', date: '13 Nov, 2026', desc: 'JCB puncture repair & grease lubrication cash', cat: 'Machinery Fuel & Repair', to: 'JCB Operator Raju', by: 'Er. Rajesh Verma (PM)', amount: 3200, status: 'PAID' },
-                    { id: 'EXP-903', date: '12 Nov, 2026', desc: 'Drinking water tankers (4 Tankers x ₹900)', cat: 'Labour Welfare', to: 'Narmada Water Supplies', by: 'Site Supervisor', amount: 3600, status: 'PAID' },
-                    { id: 'EXP-904', date: '10 Nov, 2026', desc: 'Tower crane motor servicing hydraulic oil (50L)', cat: 'Plant & Equipment', to: 'Apex Hydraulics', by: 'Er. Rajesh Verma (PM)', amount: 18500, status: 'PAID' },
-                    { id: 'EXP-905', date: '08 Nov, 2026', desc: 'Site safety helmets (50 Pcs) & reflective jackets', cat: 'Safety PPE', to: 'Suraksha Industrial Depot', by: 'Safety Officer Amit', amount: 12700, status: 'PAID' },
-                    { id: 'EXP-906', date: '05 Nov, 2026', desc: 'Subcontractor Shuttering Gang advance disbursement', cat: 'Labour Advance', to: 'Devendra Yadav (Contractor)', by: 'Director Office', amount: 100000, status: 'APPROVED' },
-                  ].map((exp, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <div className="table-cell-title">{exp.id}</div>
-                        <div className="table-cell-sub">{exp.date}</div>
-                      </td>
-                      <td style={{ fontWeight: 600, color: '#0F172A' }}>{exp.desc}</td>
-                      <td><span className="trade-pill">{exp.cat}</span></td>
-                      <td style={{ color: '#475569' }}>{exp.to}</td>
-                      <td style={{ color: '#2563EB', fontWeight: 600 }}>{exp.by}</td>
-                      <td><b style={{ color: '#DC2626' }}>₹{exp.amount.toLocaleString('en-IN')}</b></td>
-                      <td><span className="status-tag tag-green">{exp.status}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Subtab: Purchase History (Purchase Orders) */}
-        {projectSubTab === 'PURCHASES' && (
-          <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
-              <div>
-                <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShoppingCart size={18} color="#D97706" />
-                  <span>Purchase Orders (PO) & Procurement History</span>
-                </h3>
-                <span style={{ fontSize: '12px', color: '#64748B' }}>
-                  Official commercial procurement orders, contracted vendor rates & delivery tracking for {selectedProject.project_name}
-                </span>
-              </div>
-              <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#2563EB' }}>
-                4 Verified Purchase Orders
-              </span>
-            </div>
-
-            <div className="dubai-table-wrap">
-              <table className="dubai-table">
-                <thead>
-                  <tr>
-                    <th>PO Number</th>
-                    <th>Supplier / Vendor</th>
-                    <th>Purchased Items & Scope</th>
-                    <th>Order Date</th>
-                    <th>Order Value (₹)</th>
-                    <th>Authorized By</th>
-                    <th>Fulfillment Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { po: 'PO-2026-081', vendor: 'UltraTech Cement Ltd (Indore Depot)', items: 'Cement PPC 53G (1,200 Bags @ ₹390)', date: '12 Nov, 2026', amount: 468000, by: 'Mohit Patidar (Owner)', status: 'DISPATCHED' },
-                    { po: 'PO-2026-080', vendor: 'Tata Tiscon Steel Distributors', items: 'Fe550D TMT 16mm Rebars (25 Tons @ ₹59,000)', date: '11 Nov, 2026', amount: 1475000, by: 'Mohit Patidar (Owner)', status: 'DELIVERED' },
-                    { po: 'PO-2026-077', vendor: 'Narmada Aggregates & Sand Mining Co', items: 'Washed Zone II River Sand (80 Brass @ ₹4,000)', date: '04 Nov, 2026', amount: 320000, by: 'Er. Rajesh Verma (PM)', status: 'DELIVERED' },
-                    { po: 'PO-2026-072', vendor: 'Birla Aerocon AAC Blocks Ltd', items: 'AAC Blocks 600x200x150mm (3,500 Pcs @ ₹62)', date: '28 Oct, 2026', amount: 217000, by: 'Er. Rajesh Verma (PM)', status: 'DELIVERED' },
-                  ].map((po, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <div className="table-cell-title">{po.po}</div>
-                        <div className="table-cell-sub">Official PO Form</div>
-                      </td>
-                      <td><b>{po.vendor}</b></td>
-                      <td style={{ color: '#0F172A' }}>{po.items}</td>
-                      <td>{po.date}</td>
-                      <td><b>₹{po.amount.toLocaleString('en-IN')}</b></td>
-                      <td style={{ color: '#2563EB', fontWeight: 600 }}>{po.by}</td>
-                      <td>
-                        <span className={`status-tag ${po.status === 'DELIVERED' ? 'tag-green' : 'tag-amber'}`}>
-                          {po.status === 'DELIVERED' ? '✓ Delivered to Site' : '🚚 In Transit / Dispatched'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Subtab: Budget Tracking & Cost Variance Analysis */}
-        {projectSubTab === 'BUDGET_TRACKING' && (
-          <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Top KPI Cards for Budget Tracking */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Total Sanctioned Budget</span>
-                <div style={{ fontSize: '24px', fontWeight: 900, color: '#2563EB', marginTop: '6px' }}>
-                  ₹{(parseFloat(selectedProject.budget) || 0).toLocaleString('en-IN')}
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Base Contract + {variations.length} Approved Variations</div>
-              </div>
-
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Actual Costs Incurred</span>
-                <div style={{ fontSize: '24px', fontWeight: 900, color: '#DC2626', marginTop: '6px' }}>
-                  ₹{Math.round((parseFloat(selectedProject.budget) || 0) * (Number(selectedProject.progress_percent || 0) / 100) * 0.94).toLocaleString('en-IN')}
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#059669', marginTop: '4px' }}>✓ 6% Below Budget Ceiling (Savings)</div>
-              </div>
-
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Uncommitted Cash Buffer</span>
-                <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '6px' }}>
-                  ₹{Math.round((parseFloat(selectedProject.budget) || 0) * (1 - (Number(selectedProject.progress_percent || 0) / 100) * 0.94)).toLocaleString('en-IN')}
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Available capital for remaining phases</div>
-              </div>
-            </div>
-
-            {/* Comprehensive Budget Breakdown Matrix */}
-            <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
                 <div>
-                  <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                    Work Package Cost Allocation & Variance Analysis
+                  <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Cube size={18} color="#2563EB" />
+                    <span>On-Site Material Inventory & Consumption Records</span>
                   </h3>
                   <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    Comparison between planned baseline allocation and actual expenditures
+                    Live warehouse stock, reorder thresholds and inward batches for {selectedProject.project_name}
                   </span>
                 </div>
-                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#059669' }}>
-                  Overall Variance: +₹14,50,000 Surplus
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700 }}>
+                  Project Code: {selectedProject.project_code} • {projectMaterials.length} Items Logged
                 </span>
               </div>
 
-              <div className="dubai-table-wrap">
-                <table className="dubai-table">
-                  <thead>
-                    <tr>
-                      <th>Work Package Division</th>
-                      <th>Allocated Baseline (₹)</th>
-                      <th>Actual Incurred (₹)</th>
-                      <th>Variance (₹)</th>
-                      <th>Burn Rate %</th>
-                      <th>Status Health</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { div: 'Civil Structure & RMC Concrete', alloc: 32000000, spent: 30400000, var: 1600000, pct: 95, health: 'ON_TRACK' },
-                      { div: 'Reinforcement Steel & Shuttering', alloc: 28000000, spent: 27100000, var: 900000, pct: 96, health: 'ON_TRACK' },
-                      { div: 'Labour Agency & Trades Muster', alloc: 18500000, spent: 19100000, var: -600000, pct: 103, health: 'OVER_BUDGET' },
-                      { div: 'Machinery Rental & Fuel Fleet', alloc: 6500000, spent: 5800000, var: 700000, pct: 89, health: 'ON_TRACK' },
-                      { div: 'Architectural Finishing & Paint', alloc: 14000000, spent: 8200000, var: 5800000, pct: 58, health: 'IN_PROGRESS' },
-                      { div: 'Electrical & Plumbing MEP Work', alloc: 12000000, spent: 6900000, var: 5100000, pct: 57, health: 'IN_PROGRESS' },
-                    ].map((row, idx) => (
-                      <tr key={idx}>
-                        <td><b>{row.div}</b></td>
-                        <td>₹{row.alloc.toLocaleString('en-IN')}</td>
-                        <td>₹{row.spent.toLocaleString('en-IN')}</td>
-                        <td style={{ color: row.var >= 0 ? '#059669' : '#DC2626', fontWeight: 800 }}>
-                          {row.var >= 0 ? `+₹${row.var.toLocaleString('en-IN')} (Saved)` : `-₹${Math.abs(row.var).toLocaleString('en-IN')} (Exceeded)`}
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ width: '60px', height: '6px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden' }}>
-                              <div style={{ width: `${Math.min(100, row.pct)}%`, height: '100%', background: row.pct > 100 ? '#EF4444' : '#2563EB', borderRadius: '9999px' }}></div>
-                            </div>
-                            <span style={{ fontSize: '11px', fontWeight: 700 }}>{row.pct}%</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`status-tag ${row.health === 'OVER_BUDGET' ? 'tag-rose' : 'tag-green'}`}>
-                            {row.health === 'OVER_BUDGET' ? '⚠️ Over Budget' : '✓ Under Control'}
-                          </span>
-                        </td>
+              {projectMaterials.length > 0 ? (
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>Material Item</th>
+                        <th>Category</th>
+                        <th>Current Stock</th>
+                        <th>Min Safety Threshold</th>
+                        <th>Procurement Rate</th>
+                        <th>Total Value</th>
+                        <th>Stock Health</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {projectMaterials.map((mat) => {
+                        const stockVal = Number(mat.current_stock) || 0;
+                        const minThresh = Number(mat.min_threshold) || 0;
+                        const rate = Number(mat.unit_price) || 0;
+                        const totalVal = stockVal * rate;
+                        const isLow = stockVal <= minThresh;
+
+                        return (
+                          <tr key={mat.id}>
+                            <td>
+                              <div className="table-cell-title">{mat.material_name}</div>
+                              <div className="table-cell-sub">{mat.supplier_name || 'Site Depot Batch'}</div>
+                            </td>
+                            <td><span className="trade-pill">{mat.category || 'General'}</span></td>
+                            <td><b style={{ color: isLow ? '#EF4444' : '#0F172A' }}>{stockVal} {mat.unit || ''}</b></td>
+                            <td style={{ color: '#64748B' }}>{minThresh} {mat.unit || ''}</td>
+                            <td>₹{rate.toLocaleString('en-IN')}</td>
+                            <td><b>₹{totalVal.toLocaleString('en-IN')}</b></td>
+                            <td>
+                              <span className={`status-tag ${isLow ? 'tag-rose' : 'tag-green'}`}>
+                                {isLow ? '⚠️ Below Threshold' : '✓ Sufficient Stock'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <Cube size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Material Record Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    Jab aap Materials section me jakar <strong>"{selectedProject.project_name}"</strong> ke liye material add karenge, tabhi yaha material show hoga. Dusri site ka material mix nahi hoga.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Subtab: Project Site Expenses & Outflows */}
+        {projectSubTab === 'EXPENSES' && (() => {
+          // Strictly filter transactions/expenses for this project from live accounts data
+          const projectExpenses = allExpenses.filter(e => String(e.project_id) === String(selectedProject.id) && e.category !== 'CUSTOMER_PAYMENT');
+          const totalRecordedExpenses = projectExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
+                <div>
+                  <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Banknotes size={18} color="#059669" />
+                    <span>Site Expenses, Petty Cash & Direct Outflows</span>
+                  </h3>
+                  <span style={{ fontSize: '12px', color: '#64748B' }}>
+                    On-site petty vouchers, machinery diesel, labour welfare & daily disbursements for {selectedProject.project_name}
+                  </span>
+                </div>
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#059669', background: '#ECFDF5' }}>
+                  Total Recorded: ₹{totalRecordedExpenses.toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              {projectExpenses.length > 0 ? (
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>Voucher No / Date</th>
+                        <th>Expense Description</th>
+                        <th>Category</th>
+                        <th>Beneficiary / Payee</th>
+                        <th>Payment Mode</th>
+                        <th>Amount (₹)</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {projectExpenses.map((exp) => (
+                        <tr key={exp.id}>
+                          <td>
+                            <div className="table-cell-title">{exp.invoice_no || `VOUCH-${exp.id}`}</div>
+                            <div className="table-cell-sub">{exp.expense_date ? new Date(exp.expense_date).toLocaleDateString('en-IN') : 'Recent'}</div>
+                          </td>
+                          <td style={{ fontWeight: 600, color: '#0F172A' }}>{exp.description || `${exp.category} site payment`}</td>
+                          <td><span className="trade-pill">{exp.category}</span></td>
+                          <td style={{ color: '#475569' }}>{exp.vendor_payee || 'Direct Site Payee'}</td>
+                          <td style={{ color: '#2563EB', fontWeight: 600 }}>{exp.payment_mode || 'CASH'}</td>
+                          <td><b style={{ color: '#DC2626' }}>₹{Number(exp.amount).toLocaleString('en-IN')}</b></td>
+                          <td><span className="status-tag tag-green">VERIFIED</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <Banknotes size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Direct Kharcha Logged Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    Jab aap Accounts ya Direct Expense me is project (<strong>{selectedProject.project_name}</strong>) ka kharcha dalege, tabhi yaha show hoga.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Subtab: Purchase History (Purchase Orders) */}
+        {projectSubTab === 'PURCHASES' && (() => {
+          const projectPOs = allPurchaseOrders.filter(po => String(po.project_id) === String(selectedProject.id));
+          return (
+            <div className="glass-card animate-fade-in" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
+                <div>
+                  <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShoppingCart size={18} color="#D97706" />
+                    <span>Purchase Orders (PO) & Procurement History</span>
+                  </h3>
+                  <span style={{ fontSize: '12px', color: '#64748B' }}>
+                    Official commercial procurement orders, contracted vendor rates & delivery tracking for {selectedProject.project_name}
+                  </span>
+                </div>
+                <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#2563EB' }}>
+                  {projectPOs.length} Verified Purchase Order{projectPOs.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              {projectPOs.length > 0 ? (
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>PO Number</th>
+                        <th>Supplier / Vendor</th>
+                        <th>Purchased Items & Scope</th>
+                        <th>Order Date</th>
+                        <th>Order Value (₹)</th>
+                        <th>Authorized By</th>
+                        <th>Fulfillment Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {projectPOs.map((po) => (
+                        <tr key={po.id}>
+                          <td>
+                            <div className="table-cell-title">{po.po_number}</div>
+                            <div className="table-cell-sub">Official PO Form</div>
+                          </td>
+                          <td><b>{po.vendor_name || 'Vendor'}</b></td>
+                          <td style={{ color: '#0F172A' }}>{po.items_summary}</td>
+                          <td>{po.formatted_date || po.delivery_date}</td>
+                          <td><b>₹{Number(po.total_amount || 0).toLocaleString('en-IN')}</b></td>
+                          <td style={{ color: '#2563EB', fontWeight: 600 }}>{po.approval_by || 'Owner'}</td>
+                          <td>
+                            <span className={`status-tag ${po.status === 'DELIVERED' || po.status === 'APPROVED' ? 'tag-green' : 'tag-amber'}`}>
+                              {po.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
+                  <ShoppingCart size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi Purchase Order (PO) Nahi Hai</div>
+                  <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
+                    Jab aap <strong>"{selectedProject.project_name}"</strong> ke liye koi PO banayenge, tabhi yaha show hoga.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Subtab: Budget Tracking & Cost Variance Analysis */}
+        {projectSubTab === 'BUDGET_TRACKING' && (() => {
+          const projectExpenses = allExpenses.filter(e => String(e.project_id) === String(selectedProject.id) && e.category !== 'CUSTOMER_PAYMENT');
+          const sumByCat = (cat) => projectExpenses.filter(e => e.category === cat).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+          const divisions = [
+            { div: 'Materials & Civil Supplies', catKey: 'MATERIAL', alloc: Math.round(totalContractBudget * 0.40), spent: sumByCat('MATERIAL'), count: projectExpenses.filter(e => e.category === 'MATERIAL').length },
+            { div: 'Contractor & Subcontractor Bills', catKey: 'CONTRACTOR', alloc: Math.round(totalContractBudget * 0.30), spent: sumByCat('CONTRACTOR'), count: projectExpenses.filter(e => e.category === 'CONTRACTOR').length },
+            { div: 'Labour Agency & Trades Muster', catKey: 'LABOUR', alloc: Math.round(totalContractBudget * 0.15), spent: sumByCat('LABOUR'), count: projectExpenses.filter(e => e.category === 'LABOUR').length },
+            { div: 'Machinery Rental & Equipment', catKey: 'EQUIPMENT', alloc: Math.round(totalContractBudget * 0.10), spent: sumByCat('EQUIPMENT'), count: projectExpenses.filter(e => e.category === 'EQUIPMENT').length },
+            { div: 'Site Misc & Petty Overheads', catKey: 'MISC', alloc: Math.round(totalContractBudget * 0.05), spent: sumByCat('MISC'), count: projectExpenses.filter(e => e.category === 'MISC').length },
+          ].map(row => {
+            const variance = row.alloc - row.spent;
+            const pct = row.alloc > 0 ? Math.round((row.spent / row.alloc) * 100) : 0;
+            const health = pct > 100 ? 'OVER_BUDGET' : 'ON_TRACK';
+            return { ...row, var: variance, pct, health };
+          });
+
+          return (
+            <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* Top KPI Cards for Budget Tracking */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Total Sanctioned Budget</span>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#2563EB', marginTop: '6px' }}>
+                    ₹{totalContractBudget.toLocaleString('en-IN')}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Base Contract + {variations.length} Approved Variations</div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Actual Costs Incurred</span>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#DC2626', marginTop: '6px' }}>
+                    ₹{spentAmount.toLocaleString('en-IN')}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#059669', marginTop: '4px' }}>{spentPercent}% of Sanctioned Budget Utilized</div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>Uncommitted Cash Buffer</span>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '6px' }}>
+                    ₹{remainingBudget.toLocaleString('en-IN')}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>Available capital for remaining phases</div>
+                </div>
+              </div>
+
+              {/* Comprehensive Budget Breakdown Matrix */}
+              <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '12px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                      Work Package Cost Allocation & Variance Analysis
+                    </h3>
+                    <span style={{ fontSize: '12px', color: '#64748B' }}>
+                      Comparison between planned baseline allocation and actual expenditures for {selectedProject.project_name}
+                    </span>
+                  </div>
+                  <span className="glass-pill" style={{ padding: '4px 12px', fontSize: '11px', fontWeight: 700, color: '#059669' }}>
+                    Remaining Budget: ₹{remainingBudget.toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                <div style={{
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: 'rgba(238, 242, 255, 0.65)',
+                  border: '1px solid #E0E7FF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  fontSize: '11.5px',
+                  color: '#475569'
+                }}>
+                  <div>
+                    💡 <strong>Baseline Info:</strong> "Allocated Baseline" ₹2 Cr budget ke standard construction formula (40% Material, 30% Contractor, 15% Labour, etc.) se auto-calculate hoti hai. Site ke actual dale gaye vouchers <strong>Actual Incurred</strong> me aate hain.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setProjectSubTab('EXPENSES')}
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      color: '#4338CA',
+                      background: '#ffffff',
+                      border: '1px solid #C7D2FE',
+                      borderRadius: '6px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    View All Outflow Vouchers →
+                  </button>
+                </div>
+
+                <div className="dubai-table-wrap">
+                  <table className="dubai-table">
+                    <thead>
+                      <tr>
+                        <th>Work Package Division</th>
+                        <th>Allocated Baseline (₹)</th>
+                        <th>Actual Incurred (₹)</th>
+                        <th>Variance (₹)</th>
+                        <th>Burn Rate %</th>
+                        <th>Status Health</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {divisions.map((row, idx) => (
+                        <tr key={idx}>
+                          <td><b>{row.div}</b></td>
+                          <td>₹{row.alloc.toLocaleString('en-IN')}</td>
+                          <td>
+                            {row.spent > 0 ? (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <b style={{ color: '#DC2626' }}>₹{row.spent.toLocaleString('en-IN')}</b>
+                                <button
+                                  type="button"
+                                  onClick={() => setProjectSubTab('EXPENSES')}
+                                  style={{
+                                    padding: '2px 8px',
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    color: '#2563EB',
+                                    background: '#EFF6FF',
+                                    border: '1px solid #BFDBFE',
+                                    borderRadius: '5px',
+                                    cursor: 'pointer'
+                                  }}
+                                  title="View Voucher in Site Expenses"
+                                >
+                                  View Voucher ({row.count}) →
+                                </button>
+                              </div>
+                            ) : (
+                              <span style={{ color: '#94A3B8' }}>₹0</span>
+                            )}
+                          </td>
+                          <td style={{ color: row.var >= 0 ? '#059669' : '#DC2626', fontWeight: 800 }}>
+                            {row.var >= 0 ? `+₹${row.var.toLocaleString('en-IN')} (Left)` : `-₹${Math.abs(row.var).toLocaleString('en-IN')} (Exceeded)`}
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div style={{ width: '60px', height: '6px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden' }}>
+                                <div style={{ width: `${Math.min(100, row.pct)}%`, height: '100%', background: row.pct > 100 ? '#EF4444' : '#2563EB', borderRadius: '9999px' }}></div>
+                              </div>
+                              <span style={{ fontSize: '11px', fontWeight: 700 }}>{row.pct}%</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`status-tag ${row.health === 'OVER_BUDGET' ? 'tag-rose' : 'tag-green'}`}>
+                              {row.health === 'OVER_BUDGET' ? '⚠️ Over Budget' : '✓ Under Control'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     );
   }
@@ -3201,7 +3447,7 @@ export default function ProjectsView() {
           <h2 className="module-title">All Construction Projects <span className="amp">&</span> Sites</h2>
           <p className="module-subtitle">Click on any site to view complete project intelligence, budget and milestones</p>
         </div>
-        <button className="btn-dubai-gold" onClick={() => setShowAddModal(true)}>
+        <button className="btn-dubai-gold" onClick={openAddProjectModal}>
           <Plus size={16} />
           <span>Launch New Site</span>
         </button>
@@ -3251,14 +3497,24 @@ export default function ProjectsView() {
                 </div>
               </div>
 
-              <div className="proj-finance-summary">
+              <div className="proj-finance-summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
                 <div className="fin-col">
                   <span className="fin-mini-label">Budget</span>
                   <span className="fin-mini-val">₹{(Number(proj.budget) / 10000000).toFixed(2)} Cr</span>
                 </div>
                 <div className="fin-col">
                   <span className="fin-mini-label">Spent</span>
-                  <span className="fin-mini-val text-amber">₹{(Number(proj.spent) / 10000000).toFixed(2)} Cr</span>
+                  <span className="fin-mini-val text-amber">₹{((Number(proj.actual_spent !== undefined ? proj.actual_spent : proj.spent) || 0) / 10000000).toFixed(2)} Cr</span>
+                </div>
+                <div className="fin-col">
+                  <span className="fin-mini-label" style={{ color: '#059669' }}>Received</span>
+                  <span className="fin-mini-val" style={{ color: '#059669', fontWeight: 800 }}>
+                    {Number(proj.customer_received) >= 10000000
+                      ? `₹${(Number(proj.customer_received) / 10000000).toFixed(2)} Cr`
+                      : Number(proj.customer_received) > 0
+                        ? `₹${(Number(proj.customer_received) / 100000).toFixed(2)} L`
+                        : '₹0'}
+                  </span>
                 </div>
               </div>
 
@@ -3292,6 +3548,7 @@ export default function ProjectsView() {
                 <th>Site <span className="amp">&</span> Project Code</th>
                 <th>Location</th>
                 <th>Contract Budget</th>
+                <th>Client Received</th>
                 <th>Current Spent</th>
                 <th>Progress</th>
                 <th>Status</th>
@@ -3302,6 +3559,7 @@ export default function ProjectsView() {
               {projects.map(p => {
                 const prog = Number(p.progress_percent);
                 const isDel = p.status === 'ON_HOLD' || prog < 40;
+                const recVal = Number(p.customer_received) || 0;
 
                 return (
                   <tr key={p.id} className="clickable-row" onClick={() => handleSelectProject(p)}>
@@ -3319,9 +3577,21 @@ export default function ProjectsView() {
                       </div>
                     </td>
                     <td>
+                      <div className="table-cell-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#059669', fontWeight: 800 }}>
+                        <RupeeIcon size={12} color="#059669" />
+                        <span>
+                          {recVal >= 10000000 
+                            ? `${(recVal / 10000000).toFixed(2)} Cr` 
+                            : recVal > 0 
+                              ? `${(recVal / 100000).toFixed(2)} L` 
+                              : '₹0'}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
                       <div className="table-cell-title text-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                         <RupeeIcon size={12} color="#D97706" />
-                        <span>{(Number(p.spent) / 10000000).toFixed(2)} Cr</span>
+                        <span>{((Number(p.actual_spent !== undefined ? p.actual_spent : p.spent) || 0) / 10000000).toFixed(2)} Cr</span>
                       </div>
                     </td>
                     <td>

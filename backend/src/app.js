@@ -11,6 +11,8 @@ const reportRoutes = require('./routes/reportRoutes');
 const accountsRoutes = require('./routes/accountsRoutes');
 const modulesRoutes = require('./routes/modulesRoutes');
 const staffRoutes = require('./routes/staffRoutes');
+const usersRoutes = require('./routes/usersRoutes');
+const clientPortalRoutes = require('./routes/clientPortalRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -34,6 +36,8 @@ app.get('/api/health', (req, res) => {
 });
 
 // Domain Routes
+app.use('/api/users', usersRoutes);
+app.use('/api/client-portal', clientPortalRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/materials', materialRoutes);
 app.use('/api/labour', labourRoutes);

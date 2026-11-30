@@ -41,6 +41,8 @@ export default function DailyActivityView({ onBack }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('LOG'); // 'LOG' or 'REPORTS'
   const [uploadedPhoto, setUploadedPhoto] = useState(null);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState(null); // { id, title }
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Form State
   const [form, setForm] = useState({
@@ -154,16 +156,24 @@ export default function DailyActivityView({ onBack }) {
     }
   };
 
-  const handleDelete = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to delete "${title || 'this activity'}"?`)) return;
+  const handleDelete = (id, title) => {
+    setDeleteConfirmTarget({ id, title: title || 'this activity' });
+  };
+
+  const confirmDeleteActivity = async () => {
+    if (!deleteConfirmTarget) return;
+    setIsDeleting(true);
     try {
-      await api.delete(`/modules/daily-activities/${id}`);
-      setActivities(prev => prev.filter(a => a.id !== id));
-      setSuccessMsg('Daily site activity deleted from database.');
+      await api.delete(`/modules/daily-activities/${deleteConfirmTarget.id}`);
+      setActivities(prev => prev.filter(a => a.id !== deleteConfirmTarget.id));
+      setSuccessMsg(`Daily site activity "${deleteConfirmTarget.title}" deleted successfully.`);
       setTimeout(() => setSuccessMsg(''), 2500);
+      setDeleteConfirmTarget(null);
     } catch (err) {
       console.error(err);
       alert('Failed to delete activity.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1030,6 +1040,116 @@ export default function DailyActivityView({ onBack }) {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Theme Glass Confirmation Popup Modal (No browser alert) */}
+      {deleteConfirmTarget && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999,
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px'
+        }}>
+          <div className="glass-card animate-fade-in" style={{
+            width: '100%',
+            maxWidth: '440px',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98))',
+            borderRadius: '24px',
+            border: '1.5px solid rgba(255, 255, 255, 0.95)',
+            boxShadow: '0 25px 60px rgba(15, 23, 42, 0.25)',
+            padding: '28px 28px 24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                color: '#DC2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)'
+              }}>
+                <Trash2 size={22} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>
+                  Delete Site Activity?
+                </h3>
+                <span style={{ fontSize: '12px', color: '#64748B' }}>
+                  This action cannot be undone
+                </span>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to permanently delete <strong style={{ color: '#0F172A' }}>"{deleteConfirmTarget.title}"</strong> from the MySQL database and DSR feed?
+            </p>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '10px',
+              marginTop: '8px',
+              paddingTop: '16px',
+              borderTop: '1px solid rgba(226, 232, 240, 0.85)'
+            }}>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmTarget(null)}
+                disabled={isDeleting}
+                className="glass-pill"
+                style={{
+                  padding: '9px 18px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: '#64748B',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDeleteActivity}
+                disabled={isDeleting}
+                style={{
+                  padding: '10px 22px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #DC2626, #B91C1C)',
+                  color: '#ffffff',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)'
+                }}
+              >
+                <Trash2 size={14} />
+                <span>{isDeleting ? 'Deleting...' : 'Yes, Delete Activity'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

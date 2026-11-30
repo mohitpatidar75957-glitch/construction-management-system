@@ -3,11 +3,14 @@ const router = express.Router();
 const accountsController = require('../controllers/accountsController');
 
 router.get('/overview', accountsController.getAccountsOverview);
+router.get('/next-invoice', accountsController.getNextInvoiceNumber);
 router.post('/transactions', accountsController.createTransaction);
 
 // Client Invoices & Tax Billing Routes
 router.get('/invoices', accountsController.getClientInvoices);
 router.post('/invoices', accountsController.createClientInvoice);
+router.put('/invoices/:id', accountsController.updateClientInvoice);
+router.patch('/invoices/:id', accountsController.updateClientInvoice);
 router.post('/invoices/:id/payment', accountsController.recordInvoicePayment);
 router.delete('/invoices/:id', accountsController.deleteClientInvoice);
 

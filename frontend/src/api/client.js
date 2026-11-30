@@ -710,6 +710,8 @@ export const api = {
 
   // Projects
   getProjects: () => safeFetch(`${API_BASE}/projects`, {}, () => getStored('sitepilot_projects', DEFAULT_PROJECTS)),
+  getNextProjectCode: () => safeFetch(`${API_BASE}/projects/next-code`, {}, () => ({ nextCode: 'PRJ-010', nextSeq: 10 })),
+  getNextInvoiceNumber: () => safeFetch(`${API_BASE}/accounts/next-invoice`, {}, () => ({ nextInvoice: 'INV-014', nextSeq: 14 })),
   
   getProjectById: (id) => safeFetch(`${API_BASE}/projects/${id}`, {}, () => {
     const list = getStored('sitepilot_projects', DEFAULT_PROJECTS);
@@ -1043,6 +1045,12 @@ export const api = {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   }, () => ({ id: Date.now(), message: 'Client invoice recorded locally' })),
+
+  updateClientInvoice: (id, data) => safeFetch(`${API_BASE}/accounts/invoices/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }, () => ({ message: 'Invoice updated locally' })),
 
   recordInvoicePayment: (id, data) => safeFetch(`${API_BASE}/accounts/invoices/${id}/payment`, {
     method: 'POST',

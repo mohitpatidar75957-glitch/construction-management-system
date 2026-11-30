@@ -85,7 +85,8 @@ export default function AccountsView() {
     retention_percent: '5',
     tds_percent: '2',
     gst_rate: '18',
-    work_scope_summary: ''
+    work_scope_summary: '',
+    description: ''
   });
 
   // Payment Receipt Form
@@ -95,6 +96,10 @@ export default function AccountsView() {
     payment_date: new Date().toISOString().split('T')[0],
     reference_note: ''
   });
+
+  // Custom Delete Modal for Client Invoice
+  const [deleteInvoiceTarget, setDeleteInvoiceTarget] = useState(null);
+  const [isDeletingInvoice, setIsDeletingInvoice] = useState(false);
 
   // Retention Creation Form (Group B Point 3)
   const [retentionForm, setRetentionForm] = useState({
@@ -295,13 +300,14 @@ export default function AccountsView() {
     }
   };
 
-  // Update client name automatically when project changes
+  // Update client name and GSTIN automatically when project changes
   const handleInvoiceProjectChange = (projId) => {
     const proj = data?.sitePL?.find(s => String(s.id) === String(projId));
     setInvoiceForm(prev => ({
       ...prev,
       project_id: projId,
-      client_name: proj ? `${proj.project_name} Owner / Client` : prev.client_name
+      client_name: proj?.client_name || (proj ? proj.project_name : prev.client_name),
+      client_gstin: proj?.client_gstin || prev.client_gstin || ''
     }));
   };
 
@@ -310,8 +316,17 @@ export default function AccountsView() {
     setRetentionForm(prev => ({
       ...prev,
       project_id: projId,
-      party_name: proj ? `${proj.project_name} Client` : prev.party_name
+      party_name: proj?.client_name || (proj ? proj.project_name : prev.party_name)
     }));
+  };
+
+  const handleOpenTransactionModal = () => {
+    setShowModal(true);
+    api.getNextInvoiceNumber().then(res => {
+      if (res && res.nextInvoice) {
+        setFormData(prev => ({ ...prev, invoice_no: res.nextInvoice }));
+      }
+    }).catch(err => console.warn('Could not fetch next invoice number:', err));
   };
 
   const handleSubmitTransaction = (e) => {
@@ -337,7 +352,13 @@ export default function AccountsView() {
 
   const handleCreateInvoice = (e) => {
     e.preventDefault();
-    api.createClientInvoice(invoiceForm).then(() => {
+    const desc = (invoiceForm.work_scope_summary || invoiceForm.description || '').trim();
+    const payload = {
+      ...invoiceForm,
+      work_scope_summary: desc,
+      description: desc
+    };
+    api.createClientInvoice(payload).then(() => {
       setShowInvoiceModal(false);
       loadInvoices();
       loadData();
@@ -356,7 +377,8 @@ export default function AccountsView() {
         retention_percent: '5',
         tds_percent: '2',
         gst_rate: '18',
-        work_scope_summary: ''
+        work_scope_summary: '',
+        description: ''
       });
     });
   };
@@ -378,13 +400,24 @@ export default function AccountsView() {
     });
   };
 
-  const handleDeleteInvoice = (id, e) => {
-    e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this invoice?')) {
-      api.deleteClientInvoice(id).then(() => {
-        loadInvoices();
-        loadData();
-      });
+  const handleDeleteInvoice = (inv, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    setDeleteInvoiceTarget(inv);
+  };
+
+  const confirmDeleteInvoice = async () => {
+    if (!deleteInvoiceTarget) return;
+    setIsDeletingInvoice(true);
+    try {
+      await api.deleteClientInvoice(deleteInvoiceTarget.id);
+      loadInvoices();
+      loadData();
+      setDeleteInvoiceTarget(null);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to delete invoice.');
+    } finally {
+      setIsDeletingInvoice(false);
     }
   };
 
@@ -570,7 +603,7 @@ export default function AccountsView() {
               1. SUBCONTRACTOR & WORK TRADE CLASSIFICATION
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   PROJECT SITE *
@@ -730,7 +763,7 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   UNIT OF MEASUREMENT
@@ -781,7 +814,7 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   RETENTION DEDUCTION (%)
@@ -1031,7 +1064,7 @@ export default function AccountsView() {
               1. BANK DISBURSEMENT & LEDGER POSTING
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   DISBURSEMENT MODE *
@@ -1393,7 +1426,7 @@ export default function AccountsView() {
             </div>
 
             {/* Mode & Date */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   PAYMENT SETTLEMENT MODE
@@ -1742,7 +1775,7 @@ export default function AccountsView() {
             </div>
 
             {/* Mode & Date */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   SETTLEMENT / DISBURSEMENT MODE
@@ -2222,7 +2255,7 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   SUPERVISING INCHARGE / CUSTODIAN *
@@ -2570,43 +2603,41 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div className="form-group">
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                  CONSTRUCTION PROJECT
-                </label>
-                <FiveItemSelect
-                  value={retentionForm.project_id}
-                  onChange={val => handleRetentionProjectChange(val)}
-                  options={sitePL.map(s => ({
-                    value: s.id,
-                    label: `${s.project_name} (${s.location || 'Site'})`
-                  }))}
-                  placeholder="Select Construction Site"
-                />
-              </div>
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                CONSTRUCTION PROJECT
+              </label>
+              <FiveItemSelect
+                value={retentionForm.project_id}
+                onChange={val => handleRetentionProjectChange(val)}
+                options={sitePL.map(s => ({
+                  value: s.id,
+                  label: s.project_name
+                }))}
+                placeholder="Select Construction Site"
+              />
+            </div>
 
-              <div className="form-group">
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                  PARTY NAME (CLIENT / VENDOR) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Skyline Infra Corp"
-                  value={retentionForm.party_name}
-                  onChange={e => setRetentionForm({ ...retentionForm, party_name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    color: '#0F172A'
-                  }}
-                />
-              </div>
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                PARTY NAME (CLIENT / VENDOR) *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Skyline Infra Corp"
+                value={retentionForm.party_name}
+                onChange={e => setRetentionForm({ ...retentionForm, party_name: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(203, 213, 225, 0.8)',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  fontSize: '12.5px',
+                  color: '#0F172A'
+                }}
+              />
             </div>
 
             <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '8px', marginTop: '6px' }}>
@@ -2735,7 +2766,7 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   BANK / ESCROW INSTITUTION
@@ -3043,43 +3074,41 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div className="form-group">
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                  CONSTRUCTION PROJECT
-                </label>
-                <FiveItemSelect
-                  value={invoiceForm.project_id}
-                  onChange={val => handleInvoiceProjectChange(val)}
-                  options={sitePL.map(s => ({
-                    value: s.id,
-                    label: `${s.project_name} (${s.location || 'Site'})`
-                  }))}
-                  placeholder="Select Construction Site"
-                />
-              </div>
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                CONSTRUCTION PROJECT
+              </label>
+              <FiveItemSelect
+                value={invoiceForm.project_id}
+                onChange={val => handleInvoiceProjectChange(val)}
+                options={sitePL.map(s => ({
+                  value: s.id,
+                  label: s.project_name
+                }))}
+                placeholder="Select Construction Site"
+              />
+            </div>
 
-              <div className="form-group">
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                  CLIENT / DEVELOPER ENTITY
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Skyline Infra Corp"
-                  value={invoiceForm.client_name}
-                  onChange={e => setInvoiceForm({ ...invoiceForm, client_name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    fontSize: '12.5px',
-                    color: '#0F172A'
-                  }}
-                />
-              </div>
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                CLIENT / DEVELOPER ENTITY
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Skyline Infra Corp"
+                value={invoiceForm.client_name}
+                onChange={e => setInvoiceForm({ ...invoiceForm, client_name: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(203, 213, 225, 0.8)',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  fontSize: '12.5px',
+                  color: '#0F172A'
+                }}
+              />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
@@ -3254,14 +3283,23 @@ export default function AccountsView() {
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                WORK SCOPE & MILESTONE DESCRIPTION
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'flex', justifyContent: 'space-between' }}>
+                <span>WORK SCOPE & MILESTONE DESCRIPTION</span>
+                <span style={{ fontSize: '10.5px', color: '#2563EB', fontWeight: 600 }}>Saves to work_scope_summary in DB</span>
               </label>
               <textarea
                 rows="2"
+                name="work_scope_summary"
                 placeholder="e.g. 5th Floor slab casting, shuttering, column reinforcement & plumbing sleeve placement..."
-                value={invoiceForm.work_scope_summary}
-                onChange={e => setInvoiceForm({ ...invoiceForm, work_scope_summary: e.target.value })}
+                value={invoiceForm.work_scope_summary || invoiceForm.description || ''}
+                onChange={e => {
+                  const val = e.target.value;
+                  setInvoiceForm(prev => ({
+                    ...prev,
+                    work_scope_summary: val,
+                    description: val
+                  }));
+                }}
                 style={{
                   width: '100%',
                   padding: '10px 14px',
@@ -3273,6 +3311,9 @@ export default function AccountsView() {
                   resize: 'none'
                 }}
               />
+              <span style={{ fontSize: '10.5px', color: '#64748B', marginTop: '2px', display: 'block' }}>
+                💡 Yaha jo description enter karenge wo seedhe database ke <strong>work_scope_summary</strong> me save hoga.
+              </span>
             </div>
           </div>
 
@@ -3514,7 +3555,7 @@ export default function AccountsView() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION SITE
@@ -3658,7 +3699,8 @@ export default function AccountsView() {
                 </label>
                 <input 
                   type="text" 
-                  placeholder="INV-2026-891"
+                  readOnly
+                  placeholder="Auto-generating..."
                   value={formData.invoice_no} 
                   onChange={e => setFormData({ ...formData, invoice_no: e.target.value })}
                   style={{
@@ -3666,10 +3708,12 @@ export default function AccountsView() {
                     padding: '10px 14px',
                     borderRadius: '12px',
                     border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
+                    background: 'rgba(241, 245, 249, 0.9)',
                     fontSize: '12.5px',
-                    color: '#0F172A',
-                    outline: 'none'
+                    fontWeight: 700,
+                    color: '#2563EB',
+                    outline: 'none',
+                    cursor: 'not-allowed'
                   }}
                 />
               </div>
@@ -3947,7 +3991,7 @@ export default function AccountsView() {
 
           <button 
             className="glass-pill" 
-            onClick={() => setShowModal(true)}
+            onClick={handleOpenTransactionModal}
             style={{
               padding: '10px 18px',
               fontSize: '12.5px',
@@ -4520,6 +4564,11 @@ export default function AccountsView() {
                           <td>
                             <div style={{ fontWeight: 700, color: '#0F172A' }}>{inv.client_name}</div>
                             <div className="table-cell-sub">{inv.project_name || 'Project Site'}</div>
+                            {inv.work_scope_summary ? (
+                              <div style={{ fontSize: '11px', color: '#475569', marginTop: '3px', background: 'rgba(241, 245, 249, 0.85)', padding: '2px 8px', borderRadius: '4px', border: '1px solid #E2E8F0', maxWidth: '280px', lineHeight: 1.3 }} title={inv.work_scope_summary}>
+                                📋 {inv.work_scope_summary}
+                              </div>
+                            ) : null}
                           </td>
 
                           <td>
@@ -4605,18 +4654,23 @@ export default function AccountsView() {
 
                               <button
                                 type="button"
-                                onClick={(e) => handleDeleteInvoice(inv.id, e)}
+                                onClick={(e) => handleDeleteInvoice(inv, e)}
                                 style={{
-                                  padding: '5px 8px',
+                                  padding: '6px 9px',
                                   borderRadius: '8px',
-                                  border: '1px solid rgba(226, 232, 240, 0.9)',
-                                  background: 'rgba(255, 255, 255, 0.7)',
-                                  color: '#94A3B8',
-                                  cursor: 'pointer'
+                                  border: '1px solid #FECACA',
+                                  background: '#FEF2F2',
+                                  color: '#DC2626',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  boxShadow: '0 1px 3px rgba(220, 38, 38, 0.08)',
+                                  transition: 'all 0.15s ease'
                                 }}
                                 title="Delete Invoice"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={13} color="#DC2626" />
                               </button>
                             </div>
                           </td>
@@ -5511,6 +5565,116 @@ export default function AccountsView() {
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Theme Glass Confirmation Popup Modal for Client Invoices */}
+      {deleteInvoiceTarget && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999,
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px'
+        }}>
+          <div className="glass-card animate-fade-in" style={{
+            width: '100%',
+            maxWidth: '450px',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 252, 0.98))',
+            borderRadius: '24px',
+            border: '1.5px solid rgba(255, 255, 255, 0.95)',
+            boxShadow: '0 25px 60px rgba(15, 23, 42, 0.25)',
+            padding: '28px 28px 24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                color: '#DC2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)'
+              }}>
+                <Trash2 size={22} color="#DC2626" />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>
+                  Delete Client Invoice?
+                </h3>
+                <span style={{ fontSize: '12px', color: '#64748B' }}>
+                  This action cannot be undone
+                </span>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, fontSize: '13.5px', color: '#475569', lineHeight: 1.55 }}>
+              Are you sure you want to permanently delete invoice <strong style={{ color: '#0F172A' }}>"{deleteInvoiceTarget.invoice_number || deleteInvoiceTarget.invoice_no || `ID #${deleteInvoiceTarget.id}`}"</strong> for {deleteInvoiceTarget.client_name || 'this client'} from MySQL billing ledger?
+            </p>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '10px',
+              marginTop: '8px',
+              paddingTop: '16px',
+              borderTop: '1px solid rgba(226, 232, 240, 0.85)'
+            }}>
+              <button
+                type="button"
+                onClick={() => setDeleteInvoiceTarget(null)}
+                disabled={isDeletingInvoice}
+                className="glass-pill"
+                style={{
+                  padding: '9px 18px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: '#64748B',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDeleteInvoice}
+                disabled={isDeletingInvoice}
+                style={{
+                  padding: '10px 22px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #DC2626, #B91C1C)',
+                  color: '#ffffff',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: isDeletingInvoice ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
+                  opacity: isDeletingInvoice ? 0.7 : 1
+                }}
+              >
+                {isDeletingInvoice ? 'Deleting...' : 'Delete Invoice'}
+              </button>
             </div>
           </div>
         </div>

@@ -31,13 +31,19 @@ import {
   Phone,
   Mail,
   UserCheck,
-  Wrench
+  Wrench,
+  Edit2,
+  Trash2,
+  UserCog,
+  Save,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import FiveItemSelect from '../common/FiveItemSelect';
+import { auditService } from '../../services/auditService';
 
 export default function SettingsRolesView() {
-  const { user, usersList, addUser, updatePermissions, isSuperAdmin } = useAuth();
+  const { user, usersList, addUser, updatePermissions, updateUser, deleteUser, isSuperAdmin } = useAuth();
   const [language, setLanguage] = useState('EN');
   const [offlineSync, setOfflineSync] = useState(true);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -46,6 +52,12 @@ export default function SettingsRolesView() {
   const [editingUser, setEditingUser] = useState(null);
   const [userPermsState, setUserPermsState] = useState([]);
   const [savedSuccessMsg, setSavedSuccessMsg] = useState('');
+
+  // Selected user for Super Admin Profile View & Edit modal
+  const [viewingProfileUser, setViewingProfileUser] = useState(null);
+  const [editProfileForm, setEditProfileForm] = useState(null);
+  const [profileActionSuccess, setProfileActionSuccess] = useState('');
+  const [profileActionError, setProfileActionError] = useState('');
 
   const [newUserForm, setNewUserForm] = useState({
     name: '',
@@ -234,6 +246,82 @@ export default function SettingsRolesView() {
     }, 1200);
   };
 
+  // Open Profile View & Edit Modal for Super Admin
+  const handleOpenUserProfile = (targetUser) => {
+    setViewingProfileUser(targetUser);
+    setEditProfileForm({
+      name: targetUser.name || '',
+      email: targetUser.email || '',
+      phone: targetUser.phone || '',
+      role: targetUser.role || 'SUPERVISOR',
+      roleBadge: (targetUser.roleBadge || targetUser.role || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '').trim(),
+      site: targetUser.site || 'Skyline Commercial Hub',
+      department: targetUser.department || '',
+      password: targetUser.password || '',
+      status: targetUser.status || 'ACTIVE'
+    });
+    setProfileActionSuccess('');
+    setProfileActionError('');
+  };
+
+  const handleSaveUserProfile = (e) => {
+    e.preventDefault();
+    if (!viewingProfileUser || !editProfileForm) return;
+
+    if (!editProfileForm.name.trim()) {
+      setProfileActionError('Personnel name cannot be empty.');
+      return;
+    }
+    if (!editProfileForm.email.trim()) {
+      setProfileActionError('Email address cannot be empty.');
+      return;
+    }
+
+    try {
+      const updated = updateUser(viewingProfileUser.id, {
+        name: editProfileForm.name.trim(),
+        email: editProfileForm.email.trim(),
+        phone: editProfileForm.phone.trim(),
+        role: editProfileForm.role,
+        roleBadge: editProfileForm.roleBadge,
+        site: editProfileForm.site,
+        department: editProfileForm.department.trim(),
+        password: editProfileForm.password ? editProfileForm.password.trim() : viewingProfileUser.password,
+        status: editProfileForm.status
+      });
+
+      auditService.log(`Super Admin updated profile for personnel "${editProfileForm.name}" (${editProfileForm.roleBadge})`);
+      setViewingProfileUser(updated);
+      setProfileActionSuccess(`Profile for ${editProfileForm.name} updated successfully!`);
+      setTimeout(() => {
+        setProfileActionSuccess('');
+        setViewingProfileUser(null);
+      }, 1200);
+    } catch (err) {
+      setProfileActionError(err.message || 'Failed to update user profile.');
+    }
+  };
+
+  const handleDeleteUser = (targetUser) => {
+    if (targetUser.role === 'SUPER_ADMIN') {
+      alert('Super Admin root account cannot be deleted.');
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to permanently delete user "${targetUser.name}" (${targetUser.email})? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      deleteUser(targetUser.id);
+      auditService.log(`Super Admin permanently deleted user account "${targetUser.name}" (${targetUser.role})`);
+      setViewingProfileUser(null);
+      setSavedSuccessMsg(`User ${targetUser.name} removed successfully.`);
+      setTimeout(() => setSavedSuccessMsg(''), 3000);
+    } catch (err) {
+      alert(err.message || 'Failed to delete user.');
+    }
+  };
+
   const handleCreateUser = (e) => {
     e.preventDefault();
     if (!newUserForm.name || !newUserForm.email) return;
@@ -275,16 +363,26 @@ export default function SettingsRolesView() {
     const percentGranted = Math.round((userPermsState.length / allSystemModules.length) * 100);
 
     return (
-      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '260px' }}>
-        {/* Top Header Bar */}
+      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '40px' }}>
+        {/* Sticky Top Header Bar */}
         <div 
           style={{
+            position: 'sticky',
+            top: '0px',
+            zIndex: 40,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '24px',
+            padding: '12px 18px',
+            marginBottom: '8px',
             gap: '16px',
-            flexWrap: 'wrap'
+            flexWrap: 'wrap',
+            borderRadius: '18px',
+            background: 'rgba(232, 242, 255, 0.85)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            border: '1px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -354,22 +452,108 @@ export default function SettingsRolesView() {
           </div>
         )}
 
-        {/* 2-Column Full Screen Form & Real-time Live Clearance Card */}
+        {/* Full-Page Permission Layout: Top Summary Bar + Full-Width Module Grid */}
         <form onSubmit={handleSaveUserPermissions} style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', 
-          gap: '24px', 
-          alignItems: 'start' 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '20px', 
+          width: '100%' 
         }}>
-          {/* Left Column: All 18 Modules with Checkboxes & Quick Presets */}
-          <div className="glass-card" style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          {/* Top Full-Width User Identity, Progress Meter & Save Action Bar */}
+          <div className="glass-card" style={{ 
+            padding: '20px 26px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'space-between', 
+            flexWrap: 'wrap', 
+            gap: '20px',
+            width: '100%'
+          }}>
+            {/* User Info */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: '240px' }}>
+              <div style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '50%',
+                background: '#0F172A',
+                color: '#ffffff',
+                fontWeight: 900,
+                fontSize: '17px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.2)',
+                flexShrink: 0
+              }}>
+                {editingUser.avatar || 'U'}
+              </div>
+              <div>
+                <div style={{ fontSize: '16.5px', fontWeight: 900, color: '#0F172A' }}>
+                  {editingUser.name}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
+                  <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 800 }}>
+                    {(editingUser.roleBadge || editingUser.role || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '').trim()}
+                  </span>
+                  <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>
+                    {editingUser.site}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Clearance Progress Meter */}
+            <div style={{ flex: '1 1 280px', maxWidth: '420px', padding: '12px 16px', borderRadius: '14px', background: 'rgba(255, 255, 255, 0.78)', border: '1px solid rgba(226, 232, 240, 0.85)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', letterSpacing: '0.4px' }}>CLEARANCE LEVEL</span>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#2563EB' }}>
+                  {userPermsState.length} / {allSystemModules.length} Modules ({percentGranted}%)
+                </span>
+              </div>
+              <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden' }}>
+                <div style={{
+                  width: `${percentGranted}%`,
+                  height: '100%',
+                  borderRadius: '9999px',
+                  background: 'linear-gradient(90deg, #2563EB, #60A5FA)',
+                  transition: 'width 0.25s ease'
+                }} />
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="submit"
+                className="btn-solid-dark"
+                style={{
+                  padding: '12px 22px',
+                  borderRadius: '12px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <FileCheck size={16} />
+                <span>Save & Apply Access Permissions</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Full-Page Width Module Clearances Card */}
+          <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
                   Select Module Clearances
                 </h3>
                 <span style={{ fontSize: '12px', color: '#64748B' }}>
-                  Check the modules {editingUser.name.split(' ')[0]} is allowed to view and operate
+                  Check the modules {editingUser.name.split(' ')[0]} is allowed to view and operate across the sidebar
                 </span>
               </div>
 
@@ -379,28 +563,28 @@ export default function SettingsRolesView() {
                   type="button" 
                   onClick={handleSelectAllPerms}
                   style={{
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '8px',
                     border: '1px solid rgba(37, 99, 235, 0.3)',
                     background: 'rgba(37, 99, 235, 0.08)',
                     color: '#2563EB',
-                    fontSize: '11px',
+                    fontSize: '11.5px',
                     fontWeight: 700,
                     cursor: 'pointer'
                   }}
                 >
-                  Grant All (18)
+                  Grant All ({allSystemModules.length})
                 </button>
                 <button 
                   type="button" 
                   onClick={handleSelectFieldOnly}
                   style={{
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '8px',
                     border: '1px solid rgba(217, 119, 6, 0.3)',
                     background: 'rgba(217, 119, 6, 0.08)',
                     color: '#D97706',
-                    fontSize: '11px',
+                    fontSize: '11.5px',
                     fontWeight: 700,
                     cursor: 'pointer'
                   }}
@@ -411,12 +595,12 @@ export default function SettingsRolesView() {
                   type="button" 
                   onClick={handleSelectFinanceOnly}
                   style={{
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '8px',
                     border: '1px solid rgba(5, 150, 105, 0.3)',
                     background: 'rgba(5, 150, 105, 0.08)',
                     color: '#059669',
-                    fontSize: '11px',
+                    fontSize: '11.5px',
                     fontWeight: 700,
                     cursor: 'pointer'
                   }}
@@ -427,12 +611,12 @@ export default function SettingsRolesView() {
                   type="button" 
                   onClick={handleClearAllPerms}
                   style={{
-                    padding: '5px 12px',
+                    padding: '6px 14px',
                     borderRadius: '8px',
                     border: '1px solid rgba(203, 213, 225, 0.8)',
                     background: '#ffffff',
                     color: '#64748B',
-                    fontSize: '11px',
+                    fontSize: '11.5px',
                     fontWeight: 700,
                     cursor: 'pointer'
                   }}
@@ -442,8 +626,8 @@ export default function SettingsRolesView() {
               </div>
             </div>
 
-            {/* 18-Module Interactive Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' }}>
+            {/* Full-Width Multi-Column Interactive Module Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))', gap: '12px' }}>
               {allSystemModules.map(mod => {
                 const isChecked = userPermsState.includes(mod.id);
                 return (
@@ -451,10 +635,10 @@ export default function SettingsRolesView() {
                     key={mod.id}
                     onClick={() => handleToggleModulePerm(mod.id)}
                     style={{
-                      padding: '12px 14px',
+                      padding: '14px 16px',
                       borderRadius: '14px',
-                      background: isChecked ? 'rgba(37, 99, 235, 0.06)' : 'rgba(255, 255, 255, 0.8)',
-                      border: isChecked ? '1.5px solid #2563EB' : '1px solid rgba(226, 232, 240, 0.8)',
+                      background: isChecked ? 'rgba(37, 99, 235, 0.06)' : 'rgba(255, 255, 255, 0.85)',
+                      border: isChecked ? '1.5px solid #2563EB' : '1px solid rgba(226, 232, 240, 0.85)',
                       boxShadow: isChecked ? '0 4px 12px rgba(37, 99, 235, 0.08)' : 'none',
                       cursor: 'pointer',
                       display: 'flex',
@@ -467,18 +651,18 @@ export default function SettingsRolesView() {
                       type="checkbox" 
                       checked={isChecked}
                       onChange={() => {}} // handled by parent div
-                      style={{ marginTop: '3px', cursor: 'pointer', width: '16px', height: '16px', accentColor: '#2563EB' }}
+                      style={{ marginTop: '3px', cursor: 'pointer', width: '16px', height: '16px', accentColor: '#2563EB', flexShrink: 0 }}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <span style={{ fontSize: '12.5px', fontWeight: 800, color: isChecked ? '#0F172A' : '#64748B' }}>
                           {mod.label}
                         </span>
-                        <span style={{ fontSize: '9.5px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(241, 245, 249, 0.8)', color: '#64748B' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 700, padding: '2px 6px', borderRadius: '4px', background: 'rgba(241, 245, 249, 0.9)', color: '#64748B', flexShrink: 0 }}>
                           {mod.category}
                         </span>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
+                      <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px', lineHeight: 1.35 }}>
                         {mod.desc}
                       </div>
                     </div>
@@ -486,81 +670,47 @@ export default function SettingsRolesView() {
                 );
               })}
             </div>
-          </div>
 
-          {/* Right Column: Live User Identity Card & Access Meter */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{
-                  width: '52px',
-                  height: '52px',
-                  borderRadius: '50%',
-                  background: '#0F172A',
-                  color: '#ffffff',
-                  fontWeight: 900,
-                  fontSize: '18px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 6px 18px rgba(15, 23, 42, 0.2)'
-                }}>
-                  {editingUser.avatar || 'U'}
-                </div>
-                <div>
-                  <div style={{ fontSize: '17px', fontWeight: 900, color: '#0F172A' }}>
-                    {editingUser.name}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
-                    <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 800 }}>
-                      {(editingUser.roleBadge || editingUser.role || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/👑|🏗️|👷|💼|📦|🏛️|🔨/g, '').trim()}
-                    </span>
-                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>
-                      {editingUser.site}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Progress Meter */}
-              <div style={{ padding: '16px', borderRadius: '16px', background: 'rgba(255, 255, 255, 0.75)', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>CLEARANCE LEVEL</span>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#2563EB' }}>
-                    {userPermsState.length} / {allSystemModules.length} Modules ({percentGranted}%)
-                  </span>
-                </div>
-                <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden' }}>
-                  <div style={{
-                    width: `${percentGranted}%`,
-                    height: '100%',
-                    borderRadius: '9999px',
-                    background: 'linear-gradient(90deg, #2563EB, #60A5FA)',
-                    transition: 'width 0.25s ease'
-                  }} />
-                </div>
-              </div>
-
-              {/* Security Footnote */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '11.5px', color: '#64748B', lineHeight: 1.4 }}>
-                <ShieldCheck size={16} color="#10B981" style={{ flexShrink: 0, marginTop: '2px' }} />
+            {/* Bottom Security Footnote & Save Action Bar */}
+            <div style={{ 
+              borderTop: '1px solid rgba(226, 232, 240, 0.85)', 
+              paddingTop: '16px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between', 
+              flexWrap: 'wrap', 
+              gap: '14px' 
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#64748B' }}>
+                <ShieldCheck size={16} color="#10B981" style={{ flexShrink: 0 }} />
                 <span>
                   Admin will enforce this access policy. Unchecked modules will be hidden from {editingUser.name.split(' ')[0]}'s sidebar immediately upon saving.
                 </span>
               </div>
 
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="glass-pill"
+                  style={{
+                    padding: '10px 20px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: '#64748B',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel & Return
+                </button>
                 <button
                   type="submit"
                   className="btn-solid-dark"
                   style={{
-                    width: '100%',
-                    padding: '13px 20px',
+                    padding: '11px 24px',
                     borderRadius: '12px',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
                     gap: '8px',
                     fontSize: '13px',
                     fontWeight: 800,
@@ -570,24 +720,494 @@ export default function SettingsRolesView() {
                   <FileCheck size={16} />
                   <span>Save & Apply Access Permissions</span>
                 </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
+  // =========================================================================
+  // 1.5 FULL-PAGE VIEW & EDIT PERSONNEL PROFILE
+  // =========================================================================
+  if (viewingProfileUser && editProfileForm) {
+    return (
+      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '60px' }}>
+        {/* Sticky Top Header Bar */}
+        <div 
+          style={{
+            position: 'sticky',
+            top: '0px',
+            zIndex: 40,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 18px',
+            marginBottom: '16px',
+            gap: '16px',
+            flexWrap: 'wrap',
+            borderRadius: '18px',
+            background: 'rgba(232, 242, 255, 0.85)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            border: '1px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <button 
+              type="button"
+              onClick={() => setViewingProfileUser(null)}
+              className="glass-pill"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '9px 18px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                cursor: 'pointer',
+                background: 'rgba(255, 255, 255, 0.75)',
+                border: '1px solid rgba(255, 255, 255, 0.9)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)'
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>Back to Settings</span>
+            </button>
+
+            <div>
+              <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
+                Personnel Profile & Account: {viewingProfileUser.name}
+              </h1>
+              <p style={{ fontSize: '12px', color: '#64748B', margin: '2px 0 0 0' }}>
+                Super Admin Account Oversight, Credentials Reset, Site Assignment & Governance
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button 
+              type="button"
+              onClick={() => setViewingProfileUser(null)}
+              className="glass-pill"
+              style={{
+                padding: '8px 16px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#64748B',
+                background: 'rgba(255, 255, 255, 0.5)',
+                border: '1px solid rgba(255, 255, 255, 0.7)',
+                cursor: 'pointer'
+              }}
+            >
+              Cancel & Exit
+            </button>
+          </div>
+        </div>
+
+        {profileActionSuccess && (
+          <div style={{ 
+            padding: '12px 18px', 
+            borderRadius: '14px', 
+            background: '#D1FAE5', 
+            color: '#059669', 
+            fontSize: '13px', 
+            fontWeight: 700, 
+            marginBottom: '16px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '8px',
+            boxShadow: '0 4px 12px rgba(5, 150, 105, 0.15)'
+          }}>
+            <CheckCircle2 size={18} />
+            <span>{profileActionSuccess}</span>
+          </div>
+        )}
+
+        {profileActionError && (
+          <div style={{ 
+            padding: '12px 18px', 
+            borderRadius: '14px', 
+            background: '#FEF2F2', 
+            color: '#991B1B', 
+            fontSize: '13px', 
+            fontWeight: 700, 
+            marginBottom: '16px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '8px',
+            boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)'
+          }}>
+            <AlertTriangle size={18} />
+            <span>{profileActionError}</span>
+          </div>
+        )}
+
+        {/* 2-Column Full-Page Layout matching SitePilot Theme */}
+        <form onSubmit={handleSaveUserProfile} style={{ 
+          display: 'grid', 
+          gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 0.9fr)', 
+          gap: '24px', 
+          alignItems: 'stretch',
+          width: '100%' 
+        }}>
+          {/* Left Column: Comprehensive Edit Form */}
+          <div className="glass-card" style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '20px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '14px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                  Edit Personnel Information
+                </h3>
+                <span style={{ fontSize: '12px', color: '#64748B' }}>
+                  Update contact credentials, security password, and construction project deployment
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    FULL NAME *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editProfileForm.name}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: '#FFFFFF'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    CORPORATE EMAIL *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editProfileForm.email}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, email: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: '#FFFFFF'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    PHONE NUMBER
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="+91 98260 11223"
+                    value={editProfileForm.phone}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, phone: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: '#FFFFFF'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    LOGIN PASSWORD
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Reset account password"
+                    value={editProfileForm.password}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, password: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: '#FFFFFF'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ASSIGNED CONSTRUCTION SITE
+                  </label>
+                  <FiveItemSelect
+                    value={editProfileForm.site}
+                    onChange={(val) => setEditProfileForm({ ...editProfileForm, site: val })}
+                    options={projectSites}
+                    placeholder="Select Assigned Site"
+                    buttonStyle={{
+                      height: '44px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      padding: '0 14px',
+                      background: '#ffffff'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    DEPARTMENT / DISCIPLINE
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Civil Engineering, Site Operations"
+                    value={editProfileForm.department}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, department: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: '#FFFFFF'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ROLE BADGE / TITLE
+                  </label>
+                  <input
+                    type="text"
+                    value={editProfileForm.roleBadge}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, roleBadge: e.target.value })}
+                    disabled={viewingProfileUser.role === 'SUPER_ADMIN'}
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: viewingProfileUser.role === 'SUPER_ADMIN' ? '#F1F5F9' : '#FFFFFF'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ACCOUNT STATUS
+                  </label>
+                  <FiveItemSelect
+                    value={editProfileForm.status}
+                    onChange={(val) => setEditProfileForm({ ...editProfileForm, status: val })}
+                    options={[
+                      { value: 'ACTIVE', label: 'Active Account (Access Allowed)' },
+                      { value: 'SUSPENDED', label: 'Suspended (Access Temporarily Blocked)' }
+                    ]}
+                    placeholder="Select Status"
+                    buttonStyle={{
+                      height: '44px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      padding: '0 14px',
+                      background: '#ffffff'
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid rgba(226, 232, 240, 0.8)' }}>
+              <button
+                type="button"
+                onClick={() => setViewingProfileUser(null)}
+                className="glass-pill"
+                style={{
+                  padding: '10px 22px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: '#64748B',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel & Return
+              </button>
+
+              <button
+                type="submit"
+                className="btn-solid-dark"
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: '12px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)'
+                }}
+              >
+                <Save size={16} />
+                <span>Save Profile Changes</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right Column: Live Identity Card & Quick Account Actions */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', height: '100%', justifyContent: 'space-between' }}>
+            {/* Live Profile Telemetry Card */}
+            <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '18px', flex: 1 }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', letterSpacing: '0.4px' }}>
+                LIVE PREVIEW CARD
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div style={{
+                  width: '54px',
+                  height: '54px',
+                  borderRadius: '50%',
+                  background: '#0F172A',
+                  color: '#ffffff',
+                  fontWeight: 900,
+                  fontSize: '18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 6px 18px rgba(15, 23, 42, 0.2)',
+                  flexShrink: 0
+                }}>
+                  {(editProfileForm.name || 'U').split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <div style={{ fontSize: '17px', fontWeight: 900, color: '#0F172A' }}>
+                    {editProfileForm.name || 'Personnel Name'}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+                    <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 800 }}>
+                      {editProfileForm.roleBadge || viewingProfileUser.role}
+                    </span>
+                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>
+                      {editProfileForm.site}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ padding: '14px', borderRadius: '14px', background: 'rgba(255, 255, 255, 0.75)', border: '1px solid rgba(226, 232, 240, 0.85)', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
+                  <span>Email:</span>
+                  <span style={{ fontWeight: 700, color: '#0F172A' }}>{editProfileForm.email}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
+                  <span>Phone:</span>
+                  <span style={{ fontWeight: 700, color: '#0F172A' }}>{editProfileForm.phone || 'N/A'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
+                  <span>Department:</span>
+                  <span style={{ fontWeight: 700, color: '#0F172A' }}>{editProfileForm.department || 'Not Assigned'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
+                  <span>Account Status:</span>
+                  <span style={{
+                    fontWeight: 800,
+                    padding: '1px 8px',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    background: editProfileForm.status === 'ACTIVE' ? '#DCFCE7' : '#FEE2E2',
+                    color: editProfileForm.status === 'ACTIVE' ? '#15803D' : '#DC2626'
+                  }}>
+                    {editProfileForm.status}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '11.5px', color: '#64748B', lineHeight: 1.4 }}>
+                <ShieldCheck size={16} color="#10B981" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>
+                  Super Admin credentials update takes immediate effect. User will use the updated password to login.
+                </span>
+              </div>
+            </div>
+
+            {/* Danger Zone: Account Deletion */}
+            <div className="glass-card" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '12px', border: '1px solid rgba(239, 68, 68, 0.25)', background: 'rgba(254, 242, 242, 0.55)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#DC2626', fontWeight: 800, fontSize: '13.5px' }}>
+                <AlertTriangle size={16} />
+                <span>Account Deletion & Removal</span>
+              </div>
+              <p style={{ fontSize: '11.5px', color: '#64748B', margin: 0, lineHeight: 1.4 }}>
+                Permanently deletes this user profile from the database and revokes all construction site clearances.
+              </p>
+              {viewingProfileUser.role !== 'SUPER_ADMIN' ? (
                 <button
                   type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="glass-pill"
+                  onClick={() => handleDeleteUser(viewingProfileUser)}
                   style={{
-                    width: '100%',
-                    padding: '10px',
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    border: '1px solid #FECACA',
+                    background: '#FFFFFF',
+                    color: '#DC2626',
                     fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#64748B',
-                    textAlign: 'center',
-                    cursor: 'pointer'
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 6px rgba(220, 38, 38, 0.1)'
                   }}
                 >
-                  Cancel & Return
+                  <Trash2 size={14} />
+                  <span>Delete User Account</span>
                 </button>
-              </div>
+              ) : (
+                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
+                  Super Admin root account cannot be deleted.
+                </div>
+              )}
             </div>
           </div>
         </form>
@@ -602,16 +1222,26 @@ export default function SettingsRolesView() {
     const isContractor = newUserForm.role === 'CONTRACTOR';
 
     return (
-      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '260px' }}>
-        {/* Top Header Bar */}
+      <div className="module-view-container animate-fade-in" style={{ width: '100%', paddingBottom: '40px' }}>
+        {/* Sticky Top Header Bar */}
         <div 
           style={{
+            position: 'sticky',
+            top: '0px',
+            zIndex: 40,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '24px',
+            padding: '12px 18px',
+            marginBottom: '8px',
             gap: '16px',
-            flexWrap: 'wrap'
+            flexWrap: 'wrap',
+            borderRadius: '18px',
+            background: 'rgba(232, 242, 255, 0.85)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            border: '1px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -1132,11 +1762,11 @@ export default function SettingsRolesView() {
           <table className="dubai-table">
             <thead>
               <tr>
-                <th>Personnel Name</th>
-                <th>Role Identity</th>
-                <th>Assigned Site</th>
-                <th>Module Clearance Scope</th>
-                <th>Access Control (Admin)</th>
+                <th style={{ width: '22%' }}>Personnel Name</th>
+                <th style={{ width: '16%' }}>Role Identity</th>
+                <th style={{ width: '18%' }}>Assigned Site</th>
+                <th style={{ width: '18%', textAlign: 'center' }}>Module Clearance Scope</th>
+                <th style={{ width: '26%', textAlign: 'center' }}>Access Control (Admin)</th>
               </tr>
             </thead>
             <tbody>
@@ -1174,7 +1804,7 @@ export default function SettingsRolesView() {
                     <td style={{ color: '#475569', fontWeight: 600, fontSize: '12px' }}>
                       {u.site || 'Site Assigned'}
                     </td>
-                    <td>
+                    <td style={{ textAlign: 'center' }}>
                       <span style={{
                         padding: '3px 10px',
                         borderRadius: '9999px',
@@ -1187,28 +1817,79 @@ export default function SettingsRolesView() {
                         {grantedCount} / {allSystemModules.length} Modules Granted
                       </span>
                     </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenPermsModal(u)}
-                        style={{
-                          padding: '6px 14px',
-                          borderRadius: '10px',
-                          border: '1px solid rgba(37, 99, 235, 0.3)',
-                          background: 'rgba(37, 99, 235, 0.08)',
-                          color: '#2563EB',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <Sliders size={13} />
-                        <span>Configure Access</span>
-                      </button>
+                    <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenUserProfile(u)}
+                          title="View & Edit Personnel Profile"
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(15, 23, 42, 0.2)',
+                            background: '#FFFFFF',
+                            color: '#0F172A',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            transition: 'all 0.15s ease',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
+                          }}
+                        >
+                          <UserCog size={13} color="#2563EB" />
+                          <span>View Profile</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPermsModal(u)}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(37, 99, 235, 0.3)',
+                            background: 'rgba(37, 99, 235, 0.08)',
+                            color: '#2563EB',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          <Sliders size={13} />
+                          <span>Configure Access</span>
+                        </button>
+
+                        {u.role !== 'SUPER_ADMIN' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u)}
+                            title="Delete User Account"
+                            style={{
+                              padding: '6px 9px',
+                              borderRadius: '10px',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              background: 'rgba(239, 68, 68, 0.06)',
+                              color: '#DC2626',
+                              fontSize: '11px',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        ) : (
+                          <div style={{ width: '31px', flexShrink: 0 }} />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1341,6 +2022,390 @@ export default function SettingsRolesView() {
           </div>
         </div>
       </div>
+
+      {/* Super Admin Personnel Profile View & Edit Modal */}
+      {viewingProfileUser && editProfileForm && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999,
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px'
+        }}>
+          <div className="glass-card animate-fade-in" style={{
+            width: '100%',
+            maxWidth: '680px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98))',
+            borderRadius: '24px',
+            border: '1.5px solid rgba(255, 255, 255, 0.9)',
+            boxShadow: '0 25px 60px rgba(15, 23, 42, 0.25)',
+            padding: '28px 32px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '20px'
+          }}>
+            {/* Modal Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '50%',
+                  background: '#0F172A',
+                  color: '#ffffff',
+                  fontWeight: 900,
+                  fontSize: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+                  flexShrink: 0
+                }}>
+                  {viewingProfileUser.avatar || 'U'}
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>
+                    {viewingProfileUser.name} — Profile & Account Management
+                  </h3>
+                  <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                    Super Admin Direct Edit: Update profile info, credentials, assigned site or delete account
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setViewingProfileUser(null)}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  border: '1px solid rgba(203, 213, 225, 0.8)',
+                  background: '#ffffff',
+                  color: '#64748B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {profileActionSuccess && (
+              <div style={{
+                padding: '10px 16px',
+                borderRadius: '12px',
+                background: '#ECFDF5',
+                border: '1px solid #A7F3D0',
+                color: '#065F46',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <CheckCircle2 size={16} />
+                <span>{profileActionSuccess}</span>
+              </div>
+            )}
+
+            {profileActionError && (
+              <div style={{
+                padding: '10px 16px',
+                borderRadius: '12px',
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                color: '#991B1B',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <AlertTriangle size={16} />
+                <span>{profileActionError}</span>
+              </div>
+            )}
+
+            {/* Profile Form */}
+            <form onSubmit={handleSaveUserProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    FULL NAME *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editProfileForm.name}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    CORPORATE EMAIL *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editProfileForm.email}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, email: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    PHONE NUMBER
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="+91 98260 11223"
+                    value={editProfileForm.phone}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, phone: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    LOGIN PASSWORD
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Reset user password"
+                    value={editProfileForm.password}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, password: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ASSIGNED CONSTRUCTION SITE
+                  </label>
+                  <FiveItemSelect
+                    value={editProfileForm.site}
+                    onChange={(val) => setEditProfileForm({ ...editProfileForm, site: val })}
+                    options={projectSites}
+                    placeholder="Select Assigned Site"
+                    buttonStyle={{
+                      height: '42px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      padding: '0 14px',
+                      background: '#ffffff'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    DEPARTMENT / DISCIPLINE
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Civil Engineering, Site Operations"
+                    value={editProfileForm.department}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, department: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ROLE BADGE / TITLE
+                  </label>
+                  <input
+                    type="text"
+                    value={editProfileForm.roleBadge}
+                    onChange={(e) => setEditProfileForm({ ...editProfileForm, roleBadge: e.target.value })}
+                    disabled={viewingProfileUser.role === 'SUPER_ADMIN'}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                      outline: 'none',
+                      background: viewingProfileUser.role === 'SUPER_ADMIN' ? '#F1F5F9' : '#FFFFFF'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                    ACCOUNT STATUS
+                  </label>
+                  <FiveItemSelect
+                    value={editProfileForm.status}
+                    onChange={(val) => setEditProfileForm({ ...editProfileForm, status: val })}
+                    options={[
+                      { value: 'ACTIVE', label: 'Active Account (Access Allowed)' },
+                      { value: 'SUSPENDED', label: 'Suspended (Access Temporarily Blocked)' }
+                    ]}
+                    placeholder="Select Status"
+                    buttonStyle={{
+                      height: '42px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      padding: '0 14px',
+                      background: '#ffffff'
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Bottom Actions Bar in Modal */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginTop: '10px',
+                borderTop: '1px solid rgba(226, 232, 240, 0.85)',
+                paddingTop: '16px'
+              }}>
+                <div>
+                  {viewingProfileUser.role !== 'SUPER_ADMIN' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteUser(viewingProfileUser)}
+                      style={{
+                        padding: '9px 16px',
+                        borderRadius: '10px',
+                        border: '1px solid #FECACA',
+                        background: '#FEF2F2',
+                        color: '#DC2626',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      <span>Delete User Account</span>
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>
+                      Super Admin root account is protected and cannot be deleted.
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setViewingProfileUser(null)}
+                    className="glass-pill"
+                    style={{
+                      padding: '9px 18px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#64748B',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="btn-solid-dark"
+                    style={{
+                      padding: '10px 22px',
+                      borderRadius: '10px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Save size={15} />
+                    <span>Save Profile Changes</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

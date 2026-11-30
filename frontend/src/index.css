@@ -459,6 +459,7 @@ button.glass-pill.active-blue {
   display: flex !important;
   flex-direction: column !important;
   gap: 16px !important;
+  height: 540px !important;
 }
 
 .col-row2-right {
@@ -466,6 +467,7 @@ button.glass-pill.active-blue {
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
+  height: 540px !important;
 }
 
 @media (max-width: 1024px) {
@@ -556,8 +558,9 @@ button.glass-pill.active-blue {
 /* Blueprint Map Graphic */
 .site-locations-map {
   width: 100% !important;
-  flex: 1 !important;
-  min-height: 220px !important;
+  height: 250px !important;
+  min-height: 250px !important;
+  max-height: 250px !important;
   border-radius: 18px !important;
   background: #F0F7FF !important;
   background-image: 
@@ -1318,7 +1321,7 @@ html, body, #root,
 
 .form-group-row {
   display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 14px !important;
 }
 
@@ -1332,6 +1335,9 @@ html, body, #root,
   display: flex !important;
   flex-direction: column !important;
   gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .form-group label {

@@ -56,6 +56,8 @@ exports.getAccountsOverview = async (req, res) => {
         p.project_name,
         p.project_code,
         p.site_location,
+        p.client_name,
+        p.client_gstin,
         p.budget,
         p.spent,
         p.progress_percent,
@@ -85,6 +87,8 @@ exports.getAccountsOverview = async (req, res) => {
         project_name: s.project_name,
         code: s.project_code,
         location: s.site_location,
+        client_name: s.client_name,
+        client_gstin: s.client_gstin,
         progress: s.progress_percent,
         budget,
         spent,
@@ -104,7 +108,7 @@ exports.getAccountsOverview = async (req, res) => {
       FROM expenses e
       LEFT JOIN projects p ON e.project_id = p.id
       ORDER BY e.expense_date DESC, e.id DESC
-      LIMIT 20
+      LIMIT 500
     `);
 
     res.json({
@@ -125,6 +129,35 @@ exports.getAccountsOverview = async (req, res) => {
       sitePL,
       transactions
     });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getNextInvoiceNumber = async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT invoice_no FROM expenses WHERE invoice_no IS NOT NULL');
+    let maxSeq = 0;
+    rows.forEach(r => {
+      if (!r.invoice_no) return;
+      // Match patterns like INV-006, INV-2026-006, INV-2026-6, etc.
+      const match = r.invoice_no.match(/INV[^\d]*(\d+)/i) || r.invoice_no.match(/(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        // Exclude 4-digit years or outlier huge numbers
+        if (num > maxSeq && num !== 2026 && num !== 2025 && num < 1000) {
+          maxSeq = num;
+        }
+      }
+    });
+    // Fallback: if no 1-3 digit seq exists, count total expense rows
+    if (maxSeq === 0) {
+      const [[countRes]] = await db.query('SELECT COUNT(*) AS total FROM expenses');
+      maxSeq = countRes.total || 0;
+    }
+    const nextSeq = maxSeq + 1;
+    const nextInvoice = `INV-${String(nextSeq).padStart(3, '0')}`;
+    res.json({ nextInvoice, nextSeq });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -228,9 +261,20 @@ exports.createClientInvoice = async (req, res) => {
       gross_work_done,
       retention_percent = 5.0,
       tds_percent = 2.0,
-      gst_rate = 18.0,
-      work_scope_summary
+      gst_rate = 18.0
     } = req.body;
+
+    // Support both work_scope_summary, description, and other common aliases
+    const work_scope_summary = (
+      req.body.work_scope_summary ||
+      req.body.description ||
+      req.body.work_description ||
+      req.body.work_scope ||
+      req.body.scope ||
+      req.body.milestone_description ||
+      req.body.remarks ||
+      ''
+    ).trim();
 
     const gross = Number(gross_work_done) || 0;
     const retPct = Number(retention_percent) || 0;
@@ -336,6 +380,46 @@ exports.deleteClientInvoice = async (req, res) => {
     const { id } = req.params;
     await db.query('DELETE FROM client_invoices WHERE id = ?', [id]);
     res.json({ message: 'Invoice deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.updateClientInvoice = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      work_scope_summary,
+      description,
+      client_name,
+      client_gstin
+    } = req.body;
+
+    const summary = (work_scope_summary !== undefined ? work_scope_summary : description !== undefined ? description : null);
+
+    const updates = [];
+    const params = [];
+
+    if (summary !== null) {
+      updates.push('work_scope_summary = ?');
+      params.push(summary.trim());
+    }
+    if (client_name !== undefined) {
+      updates.push('client_name = ?');
+      params.push(client_name);
+    }
+    if (client_gstin !== undefined) {
+      updates.push('client_gstin = ?');
+      params.push(client_gstin);
+    }
+
+    if (updates.length === 0) {
+      return res.json({ message: 'No changes provided' });
+    }
+
+    params.push(id);
+    await db.query(`UPDATE client_invoices SET ${updates.join(', ')} WHERE id = ?`, params);
+    res.json({ message: 'Client invoice updated successfully', id });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

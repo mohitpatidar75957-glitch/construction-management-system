@@ -7,6 +7,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [usersList, setUsersList] = useState(() => authService.getAllUsers());
 
+  // On mount, fetch fresh users from DB
+  useEffect(() => {
+    let mounted = true;
+    authService.fetchUsersFromDb().then(dbUsers => {
+      if (mounted && Array.isArray(dbUsers)) {
+        setUsersList(dbUsers);
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
   const login = async (email, password) => {
     const u = await authService.login(email, password);
     setUser(u);
@@ -18,25 +29,40 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const addUser = (userData) => {
-    const created = authService.saveUser(userData);
+  const addUser = async (userData) => {
+    const created = await authService.saveUser(userData);
     setUsersList(authService.getAllUsers());
     return created;
   };
 
-  const updatePermissions = (userId, allowedTabs) => {
-    const updated = authService.updateUserPermissions(userId, allowedTabs);
+  const updatePermissions = async (userId, allowedTabs) => {
+    const updated = await authService.updateUserPermissions(userId, allowedTabs);
     setUsersList(updated);
     setUser(authService.getCurrentUser());
     return updated;
   };
 
-  const updateProfile = (profileData) => {
+  const updateProfile = async (profileData) => {
     if (!user) return;
-    const updated = authService.updateUserProfile(user.id, profileData);
+    const updated = await authService.updateUserProfile(user.id, profileData);
     setUser(updated);
     setUsersList(authService.getAllUsers());
     return updated;
+  };
+
+  const updateUser = async (userId, profileData) => {
+    const updatedUser = await authService.updateUserProfile(userId, profileData);
+    setUsersList(authService.getAllUsers());
+    if (user && user.id === userId) {
+      setUser(authService.getCurrentUser());
+    }
+    return updatedUser;
+  };
+
+  const deleteUser = async (userId) => {
+    const updatedList = await authService.deleteUser(userId);
+    setUsersList(updatedList);
+    return updatedList;
   };
 
   const canAccess = (tabId) => {
@@ -62,6 +88,8 @@ export function AuthProvider({ children }) {
       addUser,
       updatePermissions,
       updateProfile,
+      updateUser,
+      deleteUser,
       usersList,
       canAccess,
       roleMeta,

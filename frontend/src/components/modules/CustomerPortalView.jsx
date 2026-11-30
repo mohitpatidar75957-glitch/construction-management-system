@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import FiveItemSelect from '../common/FiveItemSelect';
+import { useAuth } from '../../context/AuthContext';
 import { 
   Globe, 
   Building2, 
@@ -13,38 +14,91 @@ import {
 } from 'lucide-react';
 
 export default function CustomerPortalView() {
-  const [selectedBuyer, setSelectedBuyer] = useState('Anand Mehta (Unit 402, Tower A)');
+  const { user } = useAuth();
+  const [buyersList, setBuyersList] = useState([]);
+  const [selectedBuyer, setSelectedBuyer] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const buyers = [
-    { name: 'Anand Mehta (Unit 402, Tower A)', project: 'Skyline Commercial Hub', bookedDate: '15 Feb, 2025', unitType: '3 BHK Executive Suite (1,850 Sqft)', agreementValue: 12500000, paidAmount: 8500000, dueAmount: 4000000, nextMilestone: 'On Completion of 5th Floor Slab (Due in 25 Days)', currentStage: 'Tower A RCC Casting', overallProgress: 75 },
-    { name: 'Dr. Priya Sharma (Unit 1204, Tower B)', project: 'Palm Residency', bookedDate: '10 Aug, 2025', unitType: '4 BHK Luxury Penthouse (2,600 Sqft)', agreementValue: 21000000, paidAmount: 14700000, dueAmount: 6300000, nextMilestone: 'On Brickwork Completion', currentStage: 'Superstructure Complete', overallProgress: 85 },
+  // Fetch from dedicated client_portal database API
+  useEffect(() => {
+    let isMounted = true;
+    fetch('http://localhost:5000/api/client-portal/clients')
+      .then(res => res.json())
+      .then(data => {
+        if (!isMounted) return;
+        if (Array.isArray(data) && data.length > 0) {
+          const formatted = data.map(u => ({
+            id: u.id,
+            name: `${u.name} (${u.unitNumber}${u.buildingTower ? `, ${u.buildingTower}` : ''})`,
+            rawBuyerName: u.name,
+            project: u.projectName,
+            bookedDate: u.bookingDate ? new Date(u.bookingDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '15 Feb, 2025',
+            unitType: u.unitType || '3 BHK Executive Suite',
+            agreementValue: Number(u.agreementValue) || 12500000,
+            paidAmount: Number(u.paidAmount) || 8500000,
+            dueAmount: Number(u.dueAmount) || 4000000,
+            nextMilestone: u.nextMilestone || 'On Completion of 5th Floor Slab',
+            currentStage: u.currentStage || 'Tower A RCC Casting',
+            overallProgress: Number(u.overallProgress) || 75,
+            demandLetters: u.demandLetters || [],
+            sitePhotos: u.sitePhotos || []
+          }));
+          setBuyersList(formatted);
+
+          // If current logged in user is a CLIENT, auto-select their matched unit
+          if (user && user.role === 'CLIENT') {
+            const matched = formatted.find(f => f.rawBuyerName.toLowerCase().includes(user.name.toLowerCase()) || user.name.toLowerCase().includes(f.rawBuyerName.toLowerCase()));
+            if (matched) {
+              setSelectedBuyer(matched.name);
+            } else {
+              setSelectedBuyer(formatted[0].name);
+            }
+          } else {
+            setSelectedBuyer(formatted[0].name);
+          }
+        }
+        setLoading(false);
+      })
+      .catch(err => {
+        console.warn('Failed to load client units from DB, using fallback:', err);
+        setLoading(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [user]);
+
+  const fallbackBuyers = [
+    { name: 'Ananya Singhania (Unit 402, Tower A)', rawBuyerName: 'Ananya Singhania', project: 'Skyline Commercial Hub', bookedDate: '15 Feb, 2025', unitType: '3 BHK Executive Corporate Suite (1,850 Sqft)', agreementValue: 12500000, paidAmount: 8500000, dueAmount: 4000000, nextMilestone: 'On Completion of 5th Floor Slab (Due in 25 Days)', currentStage: 'Tower A RCC Casting', overallProgress: 75 },
+    { name: 'Dr. Priya Sharma (Unit 1204, Tower B)', rawBuyerName: 'Dr. Priya Sharma', project: 'Grand Horizon Enclave', bookedDate: '10 Aug, 2025', unitType: '4 BHK Luxury Penthouse (2,600 Sqft)', agreementValue: 21000000, paidAmount: 14700000, dueAmount: 6300000, nextMilestone: 'On Brickwork Completion', currentStage: 'Superstructure Complete', overallProgress: 85 },
   ];
 
-  const currentB = buyers.find(b => b.name === selectedBuyer) || buyers[0];
+  const activeList = buyersList.length > 0 ? buyersList : fallbackBuyers;
+  const currentB = activeList.find(b => b.name === selectedBuyer) || activeList[0];
 
   return (
-    <div className="module-view-container">
+    <div className="module-view-container animate-fade-in">
       <div className="module-header-row">
         <div>
           <h2 className="module-title">Customer <span className="amp">&</span> Investor Portal (Client View)</h2>
           <p className="module-subtitle">Transparent real-time client tracking of slab progress, stage photos <span className="amp">&</span> milestone demand letters</p>
         </div>
-        <div style={{ width: '280px' }}>
+        <div style={{ width: '320px' }}>
           <FiveItemSelect 
-            value={selectedBuyer}
+            value={selectedBuyer || currentB?.name}
             onChange={val => setSelectedBuyer(val)}
-            options={buyers.map(b => ({
+            options={activeList.map(b => ({
               value: b.name,
               label: b.name
             }))}
             placeholder="Select Buyer..."
             buttonStyle={{
-              height: '38px',
+              height: '42px',
               borderRadius: '12px',
               border: '1.5px solid #CBD5E1',
               fontSize: '12.5px',
               fontWeight: 700,
-              padding: '0 14px'
+              padding: '0 14px',
+              background: '#ffffff'
             }}
           />
         </div>

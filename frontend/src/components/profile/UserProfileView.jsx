@@ -27,14 +27,16 @@ import { useAuth } from '../../context/AuthContext';
 export default function UserProfileView({ onBack, onNavigateSettings }) {
   const { user, logout, isSuperAdmin, updateProfile, canAccess } = useAuth();
   
-  // Inline Edit Profile State (No popup modal!)
-  const [isEditingInline, setIsEditingInline] = useState(false);
+  // Edit Profile Modal State (Full screen popup mode)
+  const [isEditingModal, setIsEditingModal] = useState(false);
   const [editForm, setEditForm] = useState({
     name: '',
     phone: '',
     email: '',
     site: '',
-    department: ''
+    department: '',
+    company_name: '',
+    company_gstin: ''
   });
 
   // Password Update Form State
@@ -55,7 +57,9 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
         phone: user.phone || '',
         email: user.email || '',
         site: user.site || 'All Sites (Headquarters)',
-        department: user.department || 'Executive Management'
+        department: user.department || 'Executive Management',
+        company_name: user.companyName || user.company_name || 'SitePilot Infratech Pvt Ltd',
+        company_gstin: user.companyGstin || user.company_gstin || '23AAACH7409R1ZZ'
       });
     }
   }, [user]);
@@ -103,8 +107,8 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
     if (updateProfile) {
       updateProfile(editForm);
     }
-    setIsEditingInline(false);
-    showToast('Profile details updated successfully! Changes saved in place.');
+    setIsEditingModal(false);
+    showToast('Company profile & GSTIN details updated successfully!');
   };
 
   const handlePasswordSubmit = (e) => {
@@ -268,197 +272,64 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
               </div>
 
               {/* Inline Edit Mode Toggle Button */}
-              {!isEditingInline ? (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingInline(true)}
-                  className="glass-pill"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '7px 14px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#2563EB',
-                    background: 'rgba(37, 99, 235, 0.08)',
-                    border: '1px solid rgba(37, 99, 235, 0.25)',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <Edit2 size={13} />
-                  <span>Edit Profile</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingInline(false)}
-                  className="glass-pill"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '7px 14px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#64748B',
-                    background: 'rgba(255, 255, 255, 0.9)',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <X size={13} />
-                  <span>Cancel Edit</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setIsEditingModal(true)}
+                className="btn-dubai-gold"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                <Edit2 size={13} />
+                <span>Edit Profile</span>
+              </button>
             </div>
 
-            {/* In-Place Editable Form or View Grid (No popup modal!) */}
-            {!isEditingInline ? (
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: '1fr 1fr', 
-                gap: '12px',
-                padding: '16px',
-                borderRadius: '16px',
-                background: 'rgba(255, 255, 255, 0.8)',
-                border: '1px solid rgba(226, 232, 240, 0.85)'
-              }}>
-                <div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Corporate Email</div>
-                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px', wordBreak: 'break-all' }}>{user?.email || 'admin@sitepilot.in'}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Assigned Site</div>
-                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{user?.site || 'All Sites (Headquarters)'}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Official Phone / Mobile</div>
-                  <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{user?.phone || '+91 98260 11223'}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase' }}>Employee ID</div>
-                  <div style={{ fontSize: '12.5px', color: '#2563EB', fontWeight: 800, marginTop: '2px' }}>{user?.empId || 'SP-001'}</div>
+            {/* Profile & Company Info Grid */}
+            <div style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', 
+              gap: '14px',
+              padding: '18px',
+              borderRadius: '16px',
+              background: 'rgba(255, 255, 255, 0.8)',
+              border: '1px solid rgba(226, 232, 240, 0.85)'
+            }}>
+              <div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Corporate Email</div>
+                <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px', wordBreak: 'break-all' }}>{user?.email || 'admin@sitepilot.in'}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Official Phone / Mobile</div>
+                <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{user?.phone || '+91 98260 11223'}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Assigned Site</div>
+                <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{user?.site || 'All Sites (Headquarters)'}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Employee ID</div>
+                <div style={{ fontSize: '12.5px', color: '#2563EB', fontWeight: 800, marginTop: '2px' }}>{user?.empId || 'SP-001'}</div>
+              </div>
+              <div style={{ gridColumn: 'span 2', borderTop: '1px solid rgba(226, 232, 240, 0.7)', paddingTop: '10px', marginTop: '2px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+                  <div>
+                    <div style={{ fontSize: '10px', color: '#2563EB', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Company / Firm Name</div>
+                    <div style={{ fontSize: '13px', color: '#0F172A', fontWeight: 800, marginTop: '2px' }}>{user?.companyName || user?.company_name || 'SitePilot Infratech Pvt Ltd'}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '10px', color: '#2563EB', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Company GSTIN No</div>
+                    <div style={{ fontSize: '13px', color: '#059669', fontWeight: 800, marginTop: '2px', fontFamily: 'monospace' }}>{user?.companyGstin || user?.company_gstin || '23AAACH7409R1ZZ'}</div>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleEditProfileSubmit} style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-                padding: '18px',
-                borderRadius: '16px',
-                background: 'rgba(255, 255, 255, 0.95)',
-                border: '1.5px solid rgba(37, 99, 235, 0.35)',
-                boxShadow: '0 8px 24px rgba(37, 99, 235, 0.08)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E2E8F0', paddingBottom: '8px' }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Edit2 size={14} color="#2563EB" />
-                    <span>Edit Profile In-Place</span>
-                  </div>
-                  <span style={{ fontSize: '11px', color: '#64748B' }}>Direct edit mode</span>
-                </div>
-
-                <div className="form-group">
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>FULL NAME *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Mohit Patidar"
-                    value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontWeight: 600, outline: 'none' }}
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div className="form-group">
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>OFFICIAL PHONE *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="+91 98260 11223"
-                      value={editForm.phone}
-                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontWeight: 600, outline: 'none' }}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>CORPORATE EMAIL *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="admin@sitepilot.in"
-                      value={editForm.email}
-                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontWeight: 600, outline: 'none' }}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div className="form-group">
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>ASSIGNED SITE</label>
-                    <input
-                      type="text"
-                      placeholder="All Sites (Headquarters)"
-                      value={editForm.site}
-                      onChange={(e) => setEditForm({ ...editForm, site: e.target.value })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontWeight: 600, outline: 'none' }}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>DEPARTMENT</label>
-                    <input
-                      type="text"
-                      placeholder="Executive Management"
-                      value={editForm.department}
-                      onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontWeight: 600, outline: 'none' }}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingInline(false)}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid #CBD5E1',
-                      background: '#F1F5F9',
-                      color: '#475569',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn-dubai-gold"
-                    style={{
-                      padding: '8px 18px',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}
-                  >
-                    <CheckCircle2 size={15} />
-                    <span>Save Profile Changes</span>
-                  </button>
-                </div>
-              </form>
-            )}
+            </div>
 
             {/* Super Admin Control Notice */}
             {isSuperAdmin && (
@@ -602,6 +473,220 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
           </div>
         </div>
       </div>
+
+      {/* Full-Page Edit Profile Modal (Glass Dubai Aesthetic) */}
+      {isEditingModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999,
+          background: 'rgba(15, 23, 42, 0.55)',
+          backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          overflowY: 'auto'
+        }}>
+          <div className="glass-card animate-fade-in" style={{
+            width: '100%',
+            maxWidth: '680px',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.98))',
+            borderRadius: '24px',
+            border: '1.5px solid rgba(255, 255, 255, 0.95)',
+            boxShadow: '0 25px 60px rgba(15, 23, 42, 0.3)',
+            padding: '32px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '20px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(226, 232, 240, 0.9)', paddingBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)'
+                }}>
+                  <Edit2 size={20} />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '19px', fontWeight: 900, color: '#0F172A', margin: 0 }}>
+                    Edit User Profile & Company Settings
+                  </h2>
+                  <span style={{ fontSize: '12px', color: '#64748B' }}>
+                    Update administrative contact, firm details and GSTIN compliance
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditingModal(false)}
+                className="glass-pill"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  border: '1px solid rgba(203, 213, 225, 0.8)'
+                }}
+              >
+                <X size={18} color="#64748B" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditProfileSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                1. Personal & Contact Details
+              </div>
+
+              <div className="form-group">
+                <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>FULL NAME *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Mohit Patidar"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>OFFICIAL PHONE *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="+91 98260 11223"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>CORPORATE EMAIL *</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="admin@sitepilot.in"
+                    value={editForm.email}
+                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>ASSIGNED SITE</label>
+                  <input
+                    type="text"
+                    placeholder="All Sites (Headquarters)"
+                    value={editForm.site}
+                    onChange={(e) => setEditForm({ ...editForm, site: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>DEPARTMENT</label>
+                  <input
+                    type="text"
+                    placeholder="Executive Management"
+                    value={editForm.department}
+                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: '8px' }}>
+                2. Company Firm & GSTIN Profile
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>COMPANY / FIRM NAME</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. SitePilot Infratech Pvt Ltd"
+                    value={editForm.company_name}
+                    onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>COMPANY GSTIN NO</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 23AAACH7409R1ZZ"
+                    value={editForm.company_gstin}
+                    onChange={(e) => setEditForm({ ...editForm, company_gstin: e.target.value.toUpperCase() })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 700, color: '#059669', outline: 'none', fontFamily: 'monospace' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: '12px',
+                marginTop: '12px',
+                paddingTop: '16px',
+                borderTop: '1px solid rgba(226, 232, 240, 0.85)'
+              }}>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingModal(false)}
+                  className="glass-pill"
+                  style={{
+                    padding: '10px 20px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: '#64748B',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="btn-dubai-gold"
+                  style={{
+                    padding: '11px 24px',
+                    borderRadius: '12px',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  <CheckCircle2 size={16} />
+                  <span>Save All Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

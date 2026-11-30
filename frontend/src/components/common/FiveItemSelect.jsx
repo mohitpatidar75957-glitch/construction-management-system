@@ -41,7 +41,7 @@ export default function FiveItemSelect({
   );
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%', zIndex: isOpen ? 99999 : 'auto', ...style }}>
+    <div ref={containerRef} style={{ position: 'relative', width: '100%', minWidth: 0, zIndex: isOpen ? 99999 : 'auto', ...style }}>
       {/* Trigger Button */}
       <button
         type="button"

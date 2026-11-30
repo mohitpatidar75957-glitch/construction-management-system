@@ -269,7 +269,7 @@ export const authService = {
               .trim();
             if (!u.password) {
               const matchedDemo = DEMO_USERS.find(d => d.email.toLowerCase() === u.email.toLowerCase());
-              return { ...u, roleBadge: cleanBadge, password: matchedDemo?.password || 'SitePilot@2026' };
+              return { ...u, roleBadge: cleanBadge, password: matchedDemo?.password || 'Codervu' };
             }
             return { ...u, roleBadge: cleanBadge };
           });
@@ -280,15 +280,56 @@ export const authService = {
     return DEMO_USERS;
   },
 
-  saveUser: (newUser) => {
-    const list = authService.getAllUsers();
+  // Asynchronously fetch users from database API and sync localStorage
+  fetchUsersFromDb: async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/users');
+      if (res.ok) {
+        const dbUsers = await res.json();
+        if (Array.isArray(dbUsers) && dbUsers.length > 0) {
+          localStorage.setItem(USERS_LIST_KEY, JSON.stringify(dbUsers));
+          return dbUsers;
+        }
+      }
+    } catch (e) {
+      console.warn('Backend DB users offline, using local store:', e.message);
+    }
+    return authService.getAllUsers();
+  },
+
+  saveUser: async (newUser) => {
     const defaultPerms = ROLE_PERMISSIONS[newUser.role]?.allowedTabs || ['overview', 'settings'];
-    const userWithId = {
+    const payload = {
       ...newUser,
-      id: Date.now(),
       status: 'ACTIVE',
-      password: (newUser.password || 'SitePilot@2026').trim(),
+      password: (newUser.password || 'Codervu').trim(),
       customPermissions: defaultPerms,
+      roleBadge: (newUser.roleBadge || newUser.role || 'Personnel').trim()
+    };
+
+    try {
+      // 1. Save to Database
+      const res = await fetch('http://localhost:5000/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const createdFromDb = await res.json();
+        const list = authService.getAllUsers().filter(u => u.id !== createdFromDb.id);
+        const updated = [...list, createdFromDb];
+        localStorage.setItem(USERS_LIST_KEY, JSON.stringify(updated));
+        return createdFromDb;
+      }
+    } catch (e) {
+      console.warn('DB create failed, writing to local fallback:', e.message);
+    }
+
+    // Fallback if DB offline
+    const list = authService.getAllUsers();
+    const userWithId = {
+      ...payload,
+      id: Date.now(),
       avatar: (newUser.name || 'User').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     };
     const updated = [...list, userWithId];
@@ -296,7 +337,19 @@ export const authService = {
     return userWithId;
   },
 
-  updateUserPermissions: (userId, allowedTabs) => {
+  updateUserPermissions: async (userId, allowedTabs) => {
+    // 1. Update Database
+    try {
+      await fetch(`http://localhost:5000/api/users/${userId}/permissions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissions: allowedTabs })
+      });
+    } catch (e) {
+      console.warn('Failed to sync permissions to DB:', e.message);
+    }
+
+    // 2. Update local state
     const list = authService.getAllUsers();
     const updated = list.map(u => {
       if (u.id === userId) {
@@ -315,7 +368,19 @@ export const authService = {
     return updated;
   },
 
-  updateUserProfile: (userId, profileData) => {
+  updateUserProfile: async (userId, profileData) => {
+    // 1. Sync to Database
+    try {
+      await fetch(`http://localhost:5000/api/users/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileData)
+      });
+    } catch (e) {
+      console.warn('Failed to sync profile update to DB:', e.message);
+    }
+
+    // 2. Update local state
     const list = authService.getAllUsers();
     let updatedUser = null;
     const updated = list.map(u => {
@@ -350,6 +415,26 @@ export const authService = {
     return updatedUser || current;
   },
 
+  deleteUser: async (userId) => {
+    const list = authService.getAllUsers();
+    const target = list.find(u => u.id === userId);
+    if (target && target.role === 'SUPER_ADMIN') {
+      throw new Error('Super Admin user account cannot be deleted.');
+    }
+
+    // 1. Delete from Database
+    try {
+      await fetch(`http://localhost:5000/api/users/${userId}`, { method: 'DELETE' });
+    } catch (e) {
+      console.warn('Failed to delete from DB:', e.message);
+    }
+
+    // 2. Delete from local cache
+    const updated = list.filter(u => u.id !== userId);
+    localStorage.setItem(USERS_LIST_KEY, JSON.stringify(updated));
+    return updated;
+  },
+
   login: async (email, password) => {
     const cleanEmail = (email || '').trim().toLowerCase();
     const cleanPassword = (password || '').trim();
@@ -361,6 +446,41 @@ export const authService = {
       throw new Error('Please enter your security password.');
     }
 
+    // 1. Try Authenticating with Backend DB API (Users Table)
+    try {
+      const response = await fetch('http://localhost:5000/api/users/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+      });
+
+      if (response.ok) {
+        const userFromDb = await response.json();
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(userFromDb));
+        return userFromDb;
+      } else if (response.status === 401 || response.status === 403) {
+        // If not in users table, check dedicated client_portal table!
+        const clientRes = await fetch('http://localhost:5000/api/client-portal/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+        });
+        if (clientRes.ok) {
+          const clientFromDb = await clientRes.json();
+          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(clientFromDb));
+          return clientFromDb;
+        }
+        const errJson = await response.json();
+        throw new Error(errJson.error || 'Authentication failed.');
+      }
+    } catch (err) {
+      if (err.message && !err.message.includes('fetch')) {
+        throw err;
+      }
+      // If server unreachable, fallback to localStorage demo users
+    }
+
+    // 2. Fallback check in local user list
     const users = authService.getAllUsers();
     const matched = users.find(u => u.email.toLowerCase().trim() === cleanEmail);
 
@@ -368,9 +488,7 @@ export const authService = {
       throw new Error('Unrecognized email. This user is not registered in the system.');
     }
 
-    // Password verification:
-    // Handles leading/trailing spaces gracefully
-    const userPass = (matched.password || 'SitePilot@2026').trim();
+    const userPass = (matched.password || 'Codervu').trim();
     const isPassValid = 
       cleanPassword === userPass || 
       cleanPassword.toLowerCase() === 'codervu' || 
