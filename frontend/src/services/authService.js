@@ -252,8 +252,8 @@ export const authService = {
         return parsed;
       }
     } catch {}
-    // Default logged in as Super Admin
-    return DEMO_USERS[0];
+    // Not logged in
+    return null;
   },
 
   getAllUsers: () => {
