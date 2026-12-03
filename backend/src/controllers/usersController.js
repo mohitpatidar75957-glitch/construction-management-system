@@ -269,7 +269,7 @@ const usersController = {
 
       const [rows] = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email.trim()]);
       if (rows.length === 0) {
-        return res.status(401).json({ error: 'Invalid email address or password.' });
+        return res.status(401).json({ error: 'Invalid email address. No account found with this email.' });
       }
 
       const u = rows[0];
@@ -291,7 +291,7 @@ const usersController = {
       }
 
       if (!isMatch) {
-        return res.status(401).json({ error: 'Invalid email address or password.' });
+        return res.status(401).json({ error: 'Incorrect password. Please try again.' });
       }
 
       res.json({
