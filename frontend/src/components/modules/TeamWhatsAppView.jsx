@@ -10,7 +10,7 @@ export default function TeamWhatsAppView() {
   const loadStaff = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/staff-payroll/staff');
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff');
       const data = await res.json();
       setStaff(Array.isArray(data) ? data : []);
     } catch (err) {

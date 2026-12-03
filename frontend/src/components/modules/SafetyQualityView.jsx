@@ -247,7 +247,7 @@ export default function SafetyQualityView() {
     else if (currentStatus === 'RESOLVED') newStatus = 'OPEN';
 
     try {
-      const fetchRes = await fetch(`/api/modules/safety/${snagId}`, {
+      const fetchRes = await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/safety/${snagId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })

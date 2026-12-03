@@ -181,7 +181,7 @@ export default function EquipmentView() {
     const targetId = deleteConfirmId;
     setDeleteConfirmId(null);
     setEquipment(prev => prev.filter(e => e.id !== targetId));
-    (api.deleteEquipment ? api.deleteEquipment(targetId) : fetch(`/api/equipment/${targetId}`, { method: 'DELETE' })).catch(console.error);
+    (api.deleteEquipment ? api.deleteEquipment(targetId) : fetch(`https://construction-management-system-6gn3.onrender.com/api/equipment/${targetId}`, { method: 'DELETE' })).catch(console.error);
   };
 
   const handleCreateDiesel = (e) => {

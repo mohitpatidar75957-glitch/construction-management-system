@@ -270,7 +270,7 @@ export default function ProjectsView() {
   };
 
   const loadStaff = () => {
-    fetch('/api/staff-payroll/staff')
+    fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff')
       .then(res => {
         if (!res.ok) throw new Error('Network error');
         return res.json();
@@ -302,19 +302,19 @@ export default function ProjectsView() {
         if (res && res.transactions) setAllExpenses(res.transactions);
       }).catch(() => { });
     }
-    fetch('/api/accounts/overview').then(r => r.json()).then(res => {
+    fetch('https://construction-management-system-6gn3.onrender.com/api/accounts/overview').then(r => r.json()).then(res => {
       if (res && res.transactions) setAllExpenses(res.transactions);
     }).catch(() => { });
-    fetch('/api/modules/purchase-orders').then(r => r.json()).then(res => {
+    fetch('https://construction-management-system-6gn3.onrender.com/api/modules/purchase-orders').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllPurchaseOrders(res);
     }).catch(() => { });
-    fetch('/api/modules/boq').then(r => r.json()).then(res => {
+    fetch('https://construction-management-system-6gn3.onrender.com/api/modules/boq').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllBoq(res);
     }).catch(() => { });
-    fetch('/api/modules/tasks').then(r => r.json()).then(res => {
+    fetch('https://construction-management-system-6gn3.onrender.com/api/modules/tasks').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllTasks(res);
     }).catch(() => { });
-    fetch('/api/modules/safety').then(r => r.json()).then(res => {
+    fetch('https://construction-management-system-6gn3.onrender.com/api/modules/safety').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllSafety(res);
     }).catch(() => { });
   };
@@ -356,7 +356,7 @@ export default function ProjectsView() {
     const roleLabel = roleLabelMap[newStaffForm.role] || newStaffForm.role.replace('_', ' ');
 
     try {
-      const res = await fetch('/api/staff-payroll/staff', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

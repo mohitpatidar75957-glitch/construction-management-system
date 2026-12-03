@@ -177,7 +177,7 @@ export default function CashBookView() {
         notes: form.payee_phone ? `Phone: ${form.payee_phone}` : form.notes
       };
 
-      const res = await fetch('/api/modules/cashbook', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/modules/cashbook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

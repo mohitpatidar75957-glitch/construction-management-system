@@ -41,7 +41,7 @@ export default function ReportsView() {
 
   const loadData = () => {
     setLoading(true);
-    Promise.all([api.getDashboard(), api.getDpr(), api.getProjects(), api.getAccounts(), fetch('/api/staff-payroll/staff').then(r => r.json()).catch(() => [])])
+    Promise.all([api.getDashboard(), api.getDpr(), api.getProjects(), api.getAccounts(), fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff').then(r => r.json()).catch(() => [])])
       .then(([dash, dpr, projs, acc, staff]) => {
         setDashboardData(dash);
         setStaffList(Array.isArray(staff) ? staff : []);

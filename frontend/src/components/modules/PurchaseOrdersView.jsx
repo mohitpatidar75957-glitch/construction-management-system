@@ -112,7 +112,7 @@ export default function PurchaseOrdersView() {
         notes: form.notes || ''
       };
 
-      const res = await fetch('/api/modules/purchase-orders', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/modules/purchase-orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -139,7 +139,7 @@ export default function PurchaseOrdersView() {
   // 1-Click Approve PO
   const handleApprove = async (id, poNum) => {
     try {
-      const res = await fetch(`/api/modules/purchase-orders/${id}/status`, {
+      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/purchase-orders/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -159,7 +159,7 @@ export default function PurchaseOrdersView() {
   // 1-Click Mark Delivered
   const handleMarkDelivered = async (id, poNum) => {
     try {
-      const res = await fetch(`/api/modules/purchase-orders/${id}/status`, {
+      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/purchase-orders/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

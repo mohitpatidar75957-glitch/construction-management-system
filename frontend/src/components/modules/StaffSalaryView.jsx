@@ -122,10 +122,10 @@ export default function StaffSalaryView() {
     try {
       setLoading(true);
       const [staffRes, payrollRes, attRes, projRes] = await Promise.all([
-        fetch('/api/staff-payroll/staff'),
-        fetch('/api/staff-payroll/payroll'),
-        fetch(`/api/staff-payroll/attendance?date=${selectedDate}`),
-        fetch('/api/projects').catch(() => null)
+        fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff'),
+        fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll'),
+        fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance?date=${selectedDate}`),
+        fetch('https://construction-management-system-6gn3.onrender.com/api/projects').catch(() => null)
       ]);
       const staffData = await staffRes.json();
       const payrollData = await payrollRes.json();
@@ -152,7 +152,7 @@ export default function StaffSalaryView() {
 
   const handleMarkAttendance = async (staffId, status) => {
     try {
-      const res = await fetch('/api/staff-payroll/attendance/mark', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/mark', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -163,7 +163,7 @@ export default function StaffSalaryView() {
         })
       });
       if (res.ok) {
-        const attRes = await fetch(`/api/staff-payroll/attendance?date=${selectedDate}`);
+        const attRes = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance?date=${selectedDate}`);
         const attData = await attRes.json();
         if (attData && Array.isArray(attData.records)) setAttendanceRecords(attData.records);
         showFeedback(`Attendance status updated to ${status}`);
@@ -176,7 +176,7 @@ export default function StaffSalaryView() {
   const handleCreateStaff = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/staff-payroll/staff', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(staffForm)
@@ -222,7 +222,7 @@ export default function StaffSalaryView() {
         notes: payForm.notes
       };
 
-      const res = await fetch('/api/staff-payroll/payroll', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -275,7 +275,7 @@ export default function StaffSalaryView() {
     if (!disburseModal.payrollId) return;
     try {
       const finalTxn = disburseModal.transactionRef.trim() || `NEFT-${Date.now().toString().slice(-6)}`;
-      const res = await fetch(`/api/staff-payroll/payroll/${disburseModal.payrollId}/status`, {
+      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll/${disburseModal.payrollId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -301,7 +301,7 @@ export default function StaffSalaryView() {
     try {
       const mStr = String(month).padStart(2, '0');
       const targetMonth = `${year}-${mStr}`;
-      const res = await fetch(`/api/staff-payroll/attendance/monthly?staff_id=${staffId}&month=${targetMonth}`);
+      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/monthly?staff_id=${staffId}&month=${targetMonth}`);
       if (res.ok) {
         const data = await res.json();
         const map = {};
@@ -379,7 +379,7 @@ export default function StaffSalaryView() {
       return;
     }
     try {
-      const res = await fetch('/api/staff-payroll/attendance/mark', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/mark', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -421,7 +421,7 @@ export default function StaffSalaryView() {
       return;
     }
     try {
-      const res = await fetch('/api/staff-payroll/attendance/holiday', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/holiday', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

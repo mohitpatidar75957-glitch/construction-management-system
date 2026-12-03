@@ -93,7 +93,7 @@ export default function SettingsRolesView() {
   ]);
 
   useEffect(() => {
-    fetch('/api/projects')
+    fetch('https://construction-management-system-6gn3.onrender.com/api/projects')
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {

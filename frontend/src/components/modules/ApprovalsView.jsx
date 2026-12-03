@@ -97,7 +97,7 @@ export default function ApprovalsView() {
   // 1-Click Approve / Reject Handler
   const handleAction = async (id, newStatus) => {
     try {
-      const fetchRes = await fetch(`/api/modules/approvals/${id}/action`, {
+      const fetchRes = await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/approvals/${id}/action`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
