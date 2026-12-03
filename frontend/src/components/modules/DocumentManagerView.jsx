@@ -69,8 +69,8 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     setLoading(true);
     try {
       const [docRes, projRes] = await Promise.all([
-        fetch('http://localhost:5000/api/modules/documents').then(r => r.json()).catch(() => []),
-        fetch('http://localhost:5000/api/projects').then(r => r.json()).catch(() => [])
+        fetch('https://construction-management-system-6gn3.onrender.com/api/modules/documents').then(r => r.json()).catch(() => []),
+        fetch('https://construction-management-system-6gn3.onrender.com/api/projects').then(r => r.json()).catch(() => [])
       ]);
 
       const docList = Array.isArray(docRes) && docRes.length > 0 ? docRes : (DEFAULT_DOCUMENTS || []);
@@ -154,7 +154,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     };
 
     try {
-      const res = await fetch('http://localhost:5000/api/modules/documents', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/modules/documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newDoc)
@@ -253,7 +253,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     const { id, title } = deleteDocTarget;
     setDeleteDocTarget(null);
     try {
-      await fetch(`http://localhost:5000/api/modules/documents/${id}`, { method: 'DELETE' });
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/documents/${id}`, { method: 'DELETE' });
     } catch (e) {
       console.error(e);
     }
@@ -269,7 +269,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
       return;
     }
     try {
-      await fetch(`http://localhost:5000/api/modules/documents/${renewDoc.id}`, {
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/modules/documents/${renewDoc.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ expiry_date: renewDate, status: 'ACTIVE' })

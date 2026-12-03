@@ -283,7 +283,7 @@ export const authService = {
   // Asynchronously fetch users from database API and sync localStorage
   fetchUsersFromDb: async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/users');
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/users');
       if (res.ok) {
         const dbUsers = await res.json();
         if (Array.isArray(dbUsers) && dbUsers.length > 0) {
@@ -309,7 +309,7 @@ export const authService = {
 
     try {
       // 1. Save to Database
-      const res = await fetch('http://localhost:5000/api/users', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -340,7 +340,7 @@ export const authService = {
   updateUserPermissions: async (userId, allowedTabs) => {
     // 1. Update Database
     try {
-      await fetch(`http://localhost:5000/api/users/${userId}/permissions`, {
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/users/${userId}/permissions`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ permissions: allowedTabs })
@@ -371,7 +371,7 @@ export const authService = {
   updateUserProfile: async (userId, profileData) => {
     // 1. Sync to Database
     try {
-      await fetch(`http://localhost:5000/api/users/${userId}`, {
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/users/${userId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profileData)
@@ -424,7 +424,7 @@ export const authService = {
 
     // 1. Delete from Database
     try {
-      await fetch(`http://localhost:5000/api/users/${userId}`, { method: 'DELETE' });
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/users/${userId}`, { method: 'DELETE' });
     } catch (e) {
       console.warn('Failed to delete from DB:', e.message);
     }

@@ -37,11 +37,11 @@ export default function CustomerPortalView() {
   // Fetch from dedicated client_portal database API
   useEffect(() => {
     let isMounted = true;
-    fetch('http://localhost:5000/api/projects')
+    fetch('https://construction-management-system-6gn3.onrender.com/api/projects')
       .then(res => res.json())
       .then(data => { if (isMounted && Array.isArray(data)) setProjects(data); })
       .catch(() => {});
-    fetch('http://localhost:5000/api/client-portal/clients')
+    fetch('https://construction-management-system-6gn3.onrender.com/api/client-portal/clients')
       .then(res => res.json())
       .then(data => {
         if (!isMounted) return;
@@ -121,7 +121,7 @@ export default function CustomerPortalView() {
               user_role: user?.role
             };
             try {
-              const res = await fetch('http://localhost:5000/api/client-portal/clients', {
+              const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/client-portal/clients', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -274,7 +274,7 @@ export default function CustomerPortalView() {
               user_role: user?.role
             };
             try {
-              const res = await fetch('http://localhost:5000/api/client-portal/clients', {
+              const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/client-portal/clients', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -589,7 +589,7 @@ export default function CustomerPortalView() {
                 user_role: user?.role
               };
               try {
-                const res = await fetch('http://localhost:5000/api/client-portal/clients', {
+                const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/client-portal/clients', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(payload)

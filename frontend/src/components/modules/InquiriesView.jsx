@@ -17,7 +17,7 @@ export default function InquiriesView() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/inquiries');
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/inquiries');
       const data = await res.json();
       setInquiries(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -33,7 +33,7 @@ export default function InquiriesView() {
 
   const handleStatusChange = async (id, status) => {
     try {
-      await fetch(`http://localhost:5000/api/inquiries/${id}`, {
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/inquiries/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
@@ -50,7 +50,7 @@ export default function InquiriesView() {
     const { id } = deleteTarget;
     setDeleteTarget(null);
     try {
-      await fetch(`http://localhost:5000/api/inquiries/${id}`, { method: 'DELETE' });
+      await fetch(`https://construction-management-system-6gn3.onrender.com/api/inquiries/${id}`, { method: 'DELETE' });
       setInquiries(prev => prev.filter(item => item.id !== id));
       showToast('Inquiry deleted.');
     } catch (err) {
@@ -61,7 +61,7 @@ export default function InquiriesView() {
   const handleAdd = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://localhost:5000/api/inquiries', {
+      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form)
