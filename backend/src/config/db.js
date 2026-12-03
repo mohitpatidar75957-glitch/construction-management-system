@@ -17,6 +17,19 @@ if (isPostgres) {
       // 1. Convert backticks `table` to "table"
       let convertedSql = sqlText.replace(/`([^`]+)`/g, '"$1"');
 
+      // 1b. Convert MySQL DATE_FORMAT(expr, 'fmt') to PostgreSQL TO_CHAR(expr, 'pg_fmt')
+      convertedSql = convertedSql.replace(/DATE_FORMAT\s*\(\s*([^,]+?)\s*,\s*'([^']+)'\s*\)/gi, (_, expr, fmt) => {
+        const pgFmt = fmt
+          .replace(/%Y/g, 'YYYY')
+          .replace(/%m/g, 'MM')
+          .replace(/%d/g, 'DD')
+          .replace(/%b/g, 'Mon')
+          .replace(/%h/g, 'HH12')
+          .replace(/%i/g, 'MI')
+          .replace(/%p/g, 'AM');
+        return `TO_CHAR(${expr}, '${pgFmt}')`;
+      });
+
       // 2. Convert ? to $1, $2, etc.
       let paramIndex = 1;
       convertedSql = convertedSql.replace(/\?/g, () => `$${paramIndex++}`);
