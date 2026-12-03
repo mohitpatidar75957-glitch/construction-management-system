@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api';
+const API_BASE = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : 'https://construction-management-system-6gn3.onrender.com/api';
 
 export const DEFAULT_PROJECTS = [
   {
