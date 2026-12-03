@@ -447,8 +447,9 @@ export const authService = {
     }
 
     // 1. Try Authenticating with Backend DB API (Users Table)
+    const apiBase = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : 'https://construction-management-system-6gn3.onrender.com/api';
     try {
-      const response = await fetch('http://localhost:5000/api/users/login', {
+      const response = await fetch(`${apiBase}/users/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
@@ -460,7 +461,7 @@ export const authService = {
         return userFromDb;
       } else if (response.status === 401 || response.status === 403) {
         // If not in users table, check dedicated client_portal table!
-        const clientRes = await fetch('http://localhost:5000/api/client-portal/login', {
+        const clientRes = await fetch(`${apiBase}/client-portal/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
