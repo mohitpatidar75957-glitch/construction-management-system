@@ -779,7 +779,7 @@ export default function Dashboard({ onNavigateTab }) {
                 <span>
                   {projectsData.length > 0 
                     ? formatCrLakh(projectsData.reduce((acc, p) => acc + (Number(p.budget) || 0), 0))
-                    : '53 Cr'}
+                    : 'Loading...'}
                 </span>
               </h2>
               <span style={{
