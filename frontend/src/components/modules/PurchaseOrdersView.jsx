@@ -112,8 +112,12 @@ export default function PurchaseOrdersView() {
         notes: form.notes || ''
       };
 
-      const res = await api.post('/modules/purchase-orders', payload);
-      if (res.status === 201 || res.status === 200) {
+      const res = await fetch('/api/modules/purchase-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok || res.status === 201 || res.status === 200) {
         showFeedback(`Purchase Order ${generatedPoNumber} created successfully!`);
         setShowAdd(false);
         setForm({
@@ -135,10 +139,15 @@ export default function PurchaseOrdersView() {
   // 1-Click Approve PO
   const handleApprove = async (id, poNum) => {
     try {
-      await api.patch(`/modules/purchase-orders/${id}/status`, {
-        status: 'APPROVED',
-        approval_by: 'Mohit Patidar (Owner)'
+      const res = await fetch(`/api/modules/purchase-orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'APPROVED',
+          approval_by: 'Mohit Patidar (Owner)'
+        })
       });
+      if (!res.ok) throw new Error('Failed to update PO approval status');
       showFeedback(`PO ${poNum} successfully approved by Owner!`);
       loadData();
     } catch (err) {
@@ -150,10 +159,15 @@ export default function PurchaseOrdersView() {
   // 1-Click Mark Delivered
   const handleMarkDelivered = async (id, poNum) => {
     try {
-      await api.patch(`/modules/purchase-orders/${id}/status`, {
-        status: 'DELIVERED',
-        approval_by: 'Mohit Patidar (Owner)'
+      const res = await fetch(`/api/modules/purchase-orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'DELIVERED',
+          approval_by: 'Mohit Patidar (Owner)'
+        })
       });
+      if (!res.ok) throw new Error('Failed to update PO status');
       showFeedback(`PO ${poNum} verified & marked as Delivered!`);
       loadData();
     } catch (err) {
@@ -270,7 +284,7 @@ export default function PurchaseOrdersView() {
         <form onSubmit={handleCreate} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '24px', alignItems: 'stretch' }}>
           {/* Left Form Column */}
           <div className="dubai-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '18px', background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(226, 232, 240, 0.9)', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
                   DELIVERY PROJECT SITE *
@@ -316,7 +330,7 @@ export default function PurchaseOrdersView() {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
                   ESTIMATED PO VALUE (₹ INR) *
@@ -443,7 +457,8 @@ export default function PurchaseOrdersView() {
         <div style={{
           position: 'fixed',
           top: '24px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: toastType === 'error' ? '#EF4444' : '#10B981',
           color: '#FFFFFF',
@@ -584,7 +599,7 @@ export default function PurchaseOrdersView() {
                   <th>Site Location</th>
                   <th>Supplier / Vendor</th>
                   <th>Order Items</th>
-                  <th>Delivery Date</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Delivery Date</th>
                   <th>PO Value</th>
                   <th>Status</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
@@ -638,8 +653,8 @@ export default function PurchaseOrdersView() {
                       <td style={{ color: '#334155', fontSize: '12px', maxWidth: '220px', lineHeight: '1.4' }}>
                         {o.items_summary}
                       </td>
-                      <td>
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
                           <Calendar size={13} color="#94A3B8" />
                           <span>{o.delivery_date || '—'}</span>
                         </div>

@@ -962,11 +962,13 @@ export default function Dashboard({ onNavigateTab }) {
                 <ArrowUpRight size={13} color="#475569" />
               </span>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: '6px 0', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-              <RupeeIcon size={19} color="#0F172A" />
+            <div style={{ fontSize: '21px', fontWeight: 800, color: '#0F172A', margin: '6px 0', display: 'inline-flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap' }}>
+              <RupeeIcon size={18} color="#0F172A" />
               <span>
                 {accountsData?.summary?.pendingCustomerPayments
-                  ? formatCrLakh(accountsData.summary.pendingCustomerPayments)
+                  ? (Number(accountsData.summary.pendingCustomerPayments) >= 10000000
+                      ? `${(Number(accountsData.summary.pendingCustomerPayments) / 10000000).toFixed(2)} Cr`
+                      : formatCrLakh(accountsData.summary.pendingCustomerPayments))
                   : '38.5 Lakh'}
               </span>
             </div>

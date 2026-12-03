@@ -23,13 +23,37 @@ exports.getAllEquipment = async (req, res) => {
 
 exports.addEquipment = async (req, res) => {
   try {
-    const { project_id, equipment_name, model_no, ownership, daily_rental_cost, fuel_litres_per_day, status, operator_name, last_service_date } = req.body;
+    const {
+      project_id, equipment_name, model_no, ownership,
+      daily_rental_cost, hourly_rental_cost, rental_days, rental_hours,
+      fuel_litres_per_day, status, operator_name, last_service_date, payment_mode
+    } = req.body;
+
+    const dailyRate = Number(daily_rental_cost || 0);
+    const hourlyRate = Number(hourly_rental_cost || 0);
+    const days = Number(rental_days || 0);
+    const hours = Number(rental_hours || 0);
+    const totalRentalCost = (days > 0 || hours > 0)
+      ? (dailyRate * days) + (hourlyRate * hours)
+      : (dailyRate > 0 ? dailyRate : hourlyRate);
+
     const [result] = await db.query(
-      `INSERT INTO equipment (project_id, equipment_name, model_no, ownership, daily_rental_cost, fuel_litres_per_day, status, operator_name, last_service_date) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [project_id, equipment_name, model_no, ownership || 'OWNED', daily_rental_cost || 0, fuel_litres_per_day || 0, status || 'OPERATIONAL', operator_name, last_service_date]
+      `INSERT INTO equipment (project_id, equipment_name, model_no, ownership, daily_rental_cost, hourly_rental_cost, rental_days, rental_hours, total_rental_cost, fuel_litres_per_day, status, operator_name, last_service_date) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [project_id, equipment_name, model_no, ownership || 'OWNED', dailyRate, hourlyRate, days, hours, totalRentalCost, fuel_litres_per_day || 0, status || 'OPERATIONAL', operator_name, last_service_date]
     );
-    res.status(201).json({ id: result.insertId, message: 'Equipment added successfully' });
+
+    // Sync machinery rental cost to project expenses so it appears in Project Details & SPENT
+    if (project_id && totalRentalCost > 0) {
+      const desc = `Machinery Rental: ${equipment_name}${model_no ? ` (${model_no})` : ''} - ${days}d / ${hours}h`;
+      await db.query(
+        `INSERT INTO expenses (project_id, category, description, amount, expense_date, payment_mode)
+         VALUES (?, 'EQUIPMENT', ?, ?, CURDATE(), ?)`,
+        [project_id, desc, totalRentalCost, payment_mode || 'BANK_TRANSFER']
+      );
+    }
+
+    res.status(201).json({ id: result.insertId, total_rental_cost: totalRentalCost, message: 'Equipment added successfully' });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -50,7 +74,10 @@ exports.updateEquipmentStatus = async (req, res) => {
 
 exports.deleteEquipment = async (req, res) => {
   try {
-    await db.query('DELETE FROM equipment WHERE id = ?', [req.params.id]);
+    const { id } = req.params;
+    try { await db.query('DELETE FROM equipment_diesel_logs WHERE equipment_id = ?', [id]); } catch (e) {}
+    try { await db.query('DELETE FROM equipment_breakdown_logs WHERE equipment_id = ?', [id]); } catch (e) {}
+    await db.query('DELETE FROM equipment WHERE id = ?', [id]);
     res.json({ message: 'Equipment deleted' });
   } catch (error) {
     res.status(500).json({ error: error.message });

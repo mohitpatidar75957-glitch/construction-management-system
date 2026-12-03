@@ -7,6 +7,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [usersList, setUsersList] = useState(() => authService.getAllUsers());
 
+  const refreshUsers = async () => {
+    const dbUsers = await authService.fetchUsersFromDb();
+    if (Array.isArray(dbUsers)) {
+      setUsersList(dbUsers);
+    }
+    return dbUsers;
+  };
+
   // On mount, fetch fresh users from DB
   useEffect(() => {
     let mounted = true;
@@ -91,6 +99,7 @@ export function AuthProvider({ children }) {
       updateUser,
       deleteUser,
       usersList,
+      refreshUsers,
       canAccess,
       roleMeta,
       isSuperAdmin: user?.role === 'SUPER_ADMIN',

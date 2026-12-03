@@ -90,11 +90,18 @@ export default function BoqEstimatesView() {
         actual_qty: parseFloat(newItem.actual_qty) || 0
       };
 
-      const res = await api.post('/modules/boq', payload);
-      const createdItem = res?.data || res;
-      setBoqItems(prev => [createdItem, ...prev]);
-
-      setSuccessMsg(`BOQ Item "${payload.description}" saved to MySQL!`);
+      if (editingItemId) {
+        const res = await api.put(`/modules/boq/${editingItemId}`, payload);
+        const updatedItem = res?.data || res || { ...payload, id: editingItemId };
+        setBoqItems(prev => prev.map(item => (item.id === editingItemId ? { ...item, ...updatedItem } : item)));
+        setSuccessMsg(`BOQ Item "${payload.description}" updated in MySQL!`);
+        setEditingItemId(null);
+      } else {
+        const res = await api.post('/modules/boq', payload);
+        const createdItem = res?.data || res;
+        setBoqItems(prev => [createdItem, ...prev]);
+        setSuccessMsg(`BOQ Item "${payload.description}" saved to MySQL!`);
+      }
       setTimeout(() => {
         setSuccessMsg('');
         setShowAdd(false);
@@ -118,10 +125,17 @@ export default function BoqEstimatesView() {
 
   const handleStartEdit = (b) => {
     setEditingItemId(b.id);
-    setEditValues({ 
-      actualQty: String(b.actual_qty || 0), 
-      unitRate: String(b.unit_rate || 0) 
+    setNewItem({
+      project_id: b.project_id || projects[0]?.id || '',
+      item_code: b.item_code || '',
+      description: b.description || '',
+      category: b.category || 'Concrete',
+      unit: b.unit || 'Cu.M',
+      estimated_qty: String(b.estimated_qty || ''),
+      unit_rate: String(b.unit_rate || ''),
+      actual_qty: String(b.actual_qty || '')
     });
+    setShowAdd(true);
   };
 
   const handleSaveEdit = async (b) => {
@@ -149,8 +163,16 @@ export default function BoqEstimatesView() {
     }
   };
 
-  const handleDelete = async (id, code) => {
-    if (!window.confirm(`Are you sure you want to delete ${code || 'this BOQ item'}?`)) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const handleDelete = (id, code) => {
+    setDeleteTarget({ id, code: code || 'this BOQ item' });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
     try {
       await api.delete(`/modules/boq/${id}`);
       setBoqItems(prev => prev.filter(item => item.id !== id));
@@ -158,7 +180,6 @@ export default function BoqEstimatesView() {
       setTimeout(() => setSuccessMsg(''), 2000);
     } catch (err) {
       console.error('Error deleting BOQ item:', err);
-      alert('Failed to delete BOQ item.');
     }
   };
 
@@ -224,7 +245,7 @@ export default function BoqEstimatesView() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
             <button 
               type="button" 
-              onClick={() => setShowAdd(false)}
+              onClick={() => { setShowAdd(false); setEditingItemId(null); }}
               className="glass-pill"
               style={{
                 display: 'inline-flex',
@@ -248,7 +269,7 @@ export default function BoqEstimatesView() {
 
             <div>
               <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>
-                Create New BOQ Line Item <span className="amp">&</span> Material Takeoff
+                {editingItemId ? 'Edit BOQ Line Item' : 'Create New BOQ Line Item'} <span className="amp">&</span> Material Takeoff
               </h1>
               <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
                 Define engineering estimates, tender quantity baselines, and link spot procurement rates
@@ -258,7 +279,7 @@ export default function BoqEstimatesView() {
 
           <button 
             type="button" 
-            onClick={() => setShowAdd(false)}
+            onClick={() => { setShowAdd(false); setEditingItemId(null); }}
             className="glass-pill"
             style={{
               padding: '8px 18px',
@@ -345,7 +366,7 @@ export default function BoqEstimatesView() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
-                <div>
+                <div style={{ pointerEvents: editingItemId ? 'none' : 'auto', opacity: editingItemId ? 0.65 : 1 }}>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     CONSTRUCTION PROJECT SITE *
                   </label>
@@ -360,7 +381,7 @@ export default function BoqEstimatesView() {
                   />
                 </div>
 
-                <div>
+                <div style={{ pointerEvents: editingItemId ? 'none' : 'auto', opacity: editingItemId ? 0.65 : 1 }}>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
                     TRADE CATEGORY *
                   </label>
@@ -596,7 +617,7 @@ export default function BoqEstimatesView() {
                   {previewVarAmt > 0 ? '⚠️ Budget Cost Overrun' : '✓ Budget Under Control'}
                 </span>
                 <span style={{ fontSize: '14px', fontWeight: 900, color: previewVarAmt > 0 ? '#B91C1C' : '#15803D' }}>
-                  {previewVarAmt > 0 ? '+' : ''}₹{previewVarAmt.toLocaleString('en-IN')}
+                  {previewVarAmt > 0 ? '+' : ''}₹{Math.abs(previewVarAmt).toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
@@ -611,7 +632,7 @@ export default function BoqEstimatesView() {
             }}>
               <button 
                 type="button" 
-                onClick={() => setShowAdd(false)}
+                onClick={() => { setShowAdd(false); setEditingItemId(null); }}
                 className="glass-pill"
                 style={{
                   padding: '12px 24px',
@@ -647,7 +668,7 @@ export default function BoqEstimatesView() {
                 }}
               >
                 <Plus size={16} />
-                <span>Save & Publish BOQ Takeoff Item</span>
+                <span>{editingItemId ? 'Update BOQ Takeoff Item' : 'Save & Publish BOQ Takeoff Item'}</span>
               </button>
             </div>
           </div>
@@ -674,7 +695,11 @@ export default function BoqEstimatesView() {
         </div>
         <button 
           className="btn-dubai-gold" 
-          onClick={() => setShowAdd(true)}
+          onClick={() => {
+            const nextNum = (boqItems?.length || 0) + 1;
+            setNewItem(prev => ({ ...prev, item_code: `BOQ-${String(nextNum).padStart(3, '0')}` }));
+            setShowAdd(true);
+          }}
           style={{ 
             flexShrink: 0, 
             whiteSpace: 'nowrap',
@@ -1032,8 +1057,8 @@ export default function BoqEstimatesView() {
                           <span>₹{uRate.toLocaleString('en-IN')}</span>
                         )}
                       </td>
-                      <td>₹{(estTotal / 100000).toFixed(2)} L</td>
-                      <td><b>₹{(actualTotal / 100000).toFixed(2)} L</b></td>
+                      <td style={{ whiteSpace: 'nowrap' }}>₹{Math.round(estTotal).toLocaleString('en-IN')}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}><b>₹{Math.round(actualTotal).toLocaleString('en-IN')}</b></td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <span className={`status-tag ${isOver ? 'tag-rose' : 'tag-green'}`} style={{
                           display: 'inline-flex',
@@ -1047,7 +1072,7 @@ export default function BoqEstimatesView() {
                           color: isOver ? '#DC2626' : '#15803D',
                           border: isOver ? '1px solid #FECACA' : '1px solid #A7F3D0'
                         }}>
-                          {isOver ? `+${variance}%` : `${variance}%`} ({b.status || 'ON_TRACK'})
+                          {Math.abs(Number(variance))}% ({b.status || 'ON_TRACK'})
                         </span>
                       </td>
                       <td>
@@ -1136,6 +1161,52 @@ export default function BoqEstimatesView() {
           </table>
         </div>
       </div>
+
+      {deleteTarget && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Delete BOQ Item?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to delete <strong>{deleteTarget.code}</strong>?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

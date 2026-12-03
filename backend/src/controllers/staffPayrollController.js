@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const bcrypt = require('bcryptjs');
 
 // Get all staff members with assigned project
 exports.getAllStaff = async (req, res, next) => {
@@ -16,12 +17,33 @@ exports.getAllStaff = async (req, res, next) => {
 // Add new staff / manager
 exports.createStaff = async (req, res, next) => {
   try {
-    const { name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status } = req.body;
+    const { name, role, project_id, phone, email, password, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status } = req.body;
+
+    if (email) {
+      const [existingStaff] = await pool.query('SELECT id FROM site_staff WHERE email = ?', [email]);
+      const [existingUser] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
+      if (existingStaff.length > 0 || existingUser.length > 0) {
+        return res.status(400).json({ message: 'This email is already registered. Please use a different email.' });
+      }
+    }
+
     const [result] = await pool.query(
       `INSERT INTO site_staff (name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [name, role, project_id || null, phone, email, monthly_salary || 0, bank_account_no, ifsc_code, pan_no, joining_date || new Date(), status || 'ACTIVE']
     );
+
+    // If email and password are provided, also create/update user login account in users table
+    if (email && password) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      await pool.query(
+        `INSERT INTO users (name, email, password, role, role_title, phone, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE name = VALUES(name), password = VALUES(password), role = VALUES(role), role_title = VALUES(role_title), phone = VALUES(phone)`,
+        [name, email, hashedPassword, role || 'SUPERVISOR', role || 'Staff', phone || null, status || 'ACTIVE']
+      );
+    }
+
     res.status(201).json({ id: result.insertId, ...req.body });
   } catch (err) { next(err); }
 };

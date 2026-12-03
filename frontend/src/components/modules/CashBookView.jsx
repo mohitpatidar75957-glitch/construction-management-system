@@ -174,16 +174,15 @@ export default function CashBookView() {
         recipient_payer: form.recipient_payer || (form.type === 'INFLOW' ? 'Head Office Transfer' : 'Site Supervisor'),
         voucher_no: generatedVoucher,
         payment_mode: form.payment_mode || 'CASH',
-        notes: [
-          form.notes,
-          form.bill_number ? `Ref: ${form.bill_number}` : '',
-          form.payee_phone ? `Phone: ${form.payee_phone}` : '',
-          form.hasGst && form.vendorGstin ? `GSTIN: ${form.vendorGstin}` : ''
-        ].filter(Boolean).join(' • ')
+        notes: form.payee_phone ? `Phone: ${form.payee_phone}` : form.notes
       };
 
-      const res = await api.post('/modules/cashbook', payload);
-      if (res.status === 201 || res.status === 200) {
+      const res = await fetch('/api/modules/cashbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok || res.status === 201 || res.status === 200) {
         auditService.log(
           `Recorded Site Cash Voucher #${generatedVoucher} (${payload.type === 'INFLOW' ? 'Cash Inflow' : 'Expense Outflow'} ₹${amt.toLocaleString('en-IN')} - ${payload.recipient_payer})`
         );
@@ -214,15 +213,21 @@ export default function CashBookView() {
     }
   };
 
+  const [deleteVoucherTarget, setDeleteVoucherTarget] = useState(null);
+
   // Handle Delete Cash Voucher
-  const handleDelete = async (id, voucherNo) => {
-    if (!window.confirm(`Are you sure you want to delete Voucher ${voucherNo || id}? This will reverse its balance impact.`)) {
-      return;
-    }
+  const handleDelete = (id, voucherNo) => {
+    setDeleteVoucherTarget({ id, voucherNo: voucherNo || id });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteVoucherTarget) return;
+    const { id, voucherNo } = deleteVoucherTarget;
+    setDeleteVoucherTarget(null);
     try {
       await api.delete(`/modules/cashbook/${id}`);
-      auditService.log(`Deleted Site Cash Voucher #${voucherNo || id}`);
-      showFeedback(`Voucher ${voucherNo || id} deleted successfully.`);
+      auditService.log(`Deleted Site Cash Voucher #${voucherNo}`);
+      showFeedback(`Voucher ${voucherNo} deleted successfully.`);
       loadData();
     } catch (err) {
       console.error('Failed to delete cashbook entry:', err);
@@ -939,7 +944,11 @@ export default function CashBookView() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
           <button 
             className="btn-dubai-gold" 
-            onClick={() => setShowAdd(true)}
+            onClick={() => {
+              const nextBillNum = `BILL-${String((entries?.length || 0) + 1).padStart(3, '0')}`;
+              setForm(prev => ({ ...prev, bill_number: nextBillNum }));
+              setShowAdd(true);
+            }}
             style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
           >
             <Plus size={16} />
@@ -1070,7 +1079,7 @@ export default function CashBookView() {
                   return (
                     <tr key={e.id}>
                       <td>
-                        <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px' }}>{e.voucher_no || `CB-${e.id}`}</div>
+                        <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px', whiteSpace: 'nowrap' }}>{e.voucher_no || `CB-${e.id}`}</div>
                         <div style={{ fontSize: '11px', color: '#64748B' }}>{e.formatted_date || e.entry_date || '—'}</div>
                       </td>
                       <td>
@@ -1118,7 +1127,9 @@ export default function CashBookView() {
                       </td>
                       <td>
                         <div style={{ color: '#0F172A', fontWeight: 600, fontSize: '12px', maxWidth: '200px' }}>
-                          {e.notes || 'Site spot expense'}
+                          {e.notes && e.notes.includes('Phone:')
+                            ? e.notes.replace(/.*?(Phone:\s*\S+).*/, '$1')
+                            : (e.notes || 'Site spot expense')}
                         </div>
                       </td>
                       <td>
@@ -1320,6 +1331,52 @@ export default function CashBookView() {
                 style={{ padding: '9px 20px', fontSize: '12px', fontWeight: 800, borderRadius: '9999px', cursor: 'pointer' }}
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteVoucherTarget && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Delete Cash Voucher?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to delete Voucher <strong>{deleteVoucherTarget.voucherNo}</strong>? This will reverse its balance impact.
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteVoucherTarget(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
               </button>
             </div>
           </div>

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import FiveItemSelect from '../common/FiveItemSelect';
+import { useAuth } from '../../context/AuthContext';
 import { auditService } from '../../services/auditService';
 
 const fallbackProjects = [
@@ -33,6 +34,9 @@ const fallbackProjects = [
 ];
 
 export default function ApprovalsView() {
+  const { user } = useAuth();
+  const canApprove = user?.role === 'SUPER_ADMIN' || user?.role === 'PROJECT_MANAGER';
+  const canPay = user?.role === 'SUPER_ADMIN' || user?.role === 'ACCOUNTANT';
   const [requests, setRequests] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -93,11 +97,17 @@ export default function ApprovalsView() {
   // 1-Click Approve / Reject Handler
   const handleAction = async (id, newStatus) => {
     try {
-      const res = await api.patch(`/modules/approvals/${id}/action`, {
-        action: newStatus,
-        action_by: 'Mohit Patidar (Executive Owner)'
+      const fetchRes = await fetch(`/api/modules/approvals/${id}/action`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: newStatus,
+          action_by: `${user?.name || 'Mohit Patidar'} (${user?.role || 'SUPER_ADMIN'})`,
+          user_role: user?.role || 'SUPER_ADMIN'
+        })
       });
-      const updated = res?.data || res;
+      if (!fetchRes.ok) throw new Error('Failed to update approval in database');
+      const updated = await fetchRes.json();
 
       setRequests(prev => prev.map(r => r.id === id ? {
         ...r,
@@ -123,10 +133,17 @@ export default function ApprovalsView() {
     }
   };
 
-  // Delete Approval Requisition
-  const handleDelete = async (id) => {
-    if (!window.confirm(`Are you sure you want to remove approval requisition ${id}?`)) return;
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
+  // Delete Approval Requisition
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
     try {
       await api.delete(`/modules/approvals/${id}`);
       setRequests(prev => prev.filter(r => r.id !== id));
@@ -713,7 +730,8 @@ export default function ApprovalsView() {
         <div style={{
           position: 'fixed',
           top: '20px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: feedback.type === 'success' ? '#10B981' : '#EF4444',
           color: '#FFFFFF',
@@ -855,7 +873,7 @@ export default function ApprovalsView() {
               transition: 'all 0.15s ease'
             }}
           >
-            ⏳ Pending Queue ({pendingList.length})
+            Pending Queue ({pendingList.length})
           </button>
           <button 
             onClick={() => setActiveTab('APPROVED')}
@@ -1017,16 +1035,24 @@ export default function ApprovalsView() {
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <span style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Amount Requested</span>
-                    <div style={{ fontSize: '20px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap' }}>
                       ₹{req.amount.toLocaleString('en-IN')}
                     </div>
                   </div>
 
-                  {req.status === 'PENDING' ? (
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                  {req.status === 'PENDING' && !canApprove ? (
+                    <span style={{
+                      padding: '6px 12px', borderRadius: '8px',
+                      background: '#FEF3C7', color: '#B45309',
+                      fontSize: '11.5px', fontWeight: 700, whiteSpace: 'nowrap'
+                    }}>
+                      Awaiting Manager Approval
+                    </span>
+                  ) : req.status === 'PENDING' ? (
+                    <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap' }}>
                       <button 
                         onClick={() => handleAction(req.id, 'APPROVED')}
                         style={{
@@ -1073,12 +1099,31 @@ export default function ApprovalsView() {
                         borderRadius: '9999px',
                         fontSize: '11.5px',
                         fontWeight: 800,
-                        background: req.status === 'APPROVED' ? '#ECFDF5' : '#FEF2F2',
-                        color: req.status === 'APPROVED' ? '#059669' : '#DC2626',
-                        border: req.status === 'APPROVED' ? '1px solid #A7F3D0' : '1px solid #FECACA'
+                        background: req.status === 'REJECTED' ? '#FEF2F2' : '#ECFDF5',
+                        color: req.status === 'REJECTED' ? '#DC2626' : '#059669',
+                        border: req.status === 'REJECTED' ? '1px solid #FECACA' : '1px solid #A7F3D0'
                       }}>
                         {req.status}
                       </span>
+                      {req.status === 'APPROVED' && canPay && (
+                        <button
+                          type="button"
+                          onClick={() => handleAction(req.id, 'PAID')}
+                          style={{
+                            padding: '6px 14px',
+                            borderRadius: '9999px',
+                            border: 'none',
+                            background: '#059669',
+                            color: '#FFFFFF',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          Mark Paid
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDelete(req.id)}
                         style={{
@@ -1100,6 +1145,52 @@ export default function ApprovalsView() {
           )}
         </div>
       </div>
+
+      {deleteTargetId && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Remove Requisition?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to remove approval requisition <strong>{deleteTargetId}</strong>?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

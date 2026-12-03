@@ -53,6 +53,10 @@ export default function EquipmentView() {
     model_no: '',
     ownership: 'RENTED',
     daily_rental_cost: '',
+    hourly_rental_cost: '',
+    rental_days: '',
+    rental_hours: '',
+    payment_mode: 'BANK_TRANSFER',
     fuel_litres_per_day: '35',
     status: 'OPERATIONAL',
     operator_name: '',
@@ -132,6 +136,10 @@ export default function EquipmentView() {
       model_no: formData.model_no || 'Standard',
       ownership: formData.ownership,
       daily_rental_cost: parseFloat(formData.daily_rental_cost) || 0,
+      hourly_rental_cost: parseFloat(formData.hourly_rental_cost) || 0,
+      rental_days: parseInt(formData.rental_days, 10) || 0,
+      rental_hours: parseFloat(formData.rental_hours) || 0,
+      payment_mode: formData.payment_mode || 'BANK_TRANSFER',
       fuel_litres_per_day: parseFloat(formData.fuel_litres_per_day) || 30,
       status: formData.status,
       operator_name: formData.operator_name || 'Assigned Operator',
@@ -151,6 +159,10 @@ export default function EquipmentView() {
       model_no: '',
       ownership: 'RENTED',
       daily_rental_cost: '',
+    hourly_rental_cost: '',
+    rental_days: '',
+    rental_hours: '',
+    payment_mode: 'BANK_TRANSFER',
       fuel_litres_per_day: '35',
       status: 'OPERATIONAL',
       operator_name: '',
@@ -158,11 +170,18 @@ export default function EquipmentView() {
     });
   };
 
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+
   const handleDelete = (id) => {
-    if (window.confirm('Delete machinery record?')) {
-      api.deleteEquipment(id).catch(console.error);
-      setEquipment(equipment.filter(e => e.id !== id));
-    }
+    setDeleteConfirmId(id);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteConfirmId) return;
+    const targetId = deleteConfirmId;
+    setDeleteConfirmId(null);
+    setEquipment(prev => prev.filter(e => e.id !== targetId));
+    (api.deleteEquipment ? api.deleteEquipment(targetId) : fetch(`/api/equipment/${targetId}`, { method: 'DELETE' })).catch(console.error);
   };
 
   const handleCreateDiesel = (e) => {
@@ -1313,7 +1332,48 @@ export default function EquipmentView() {
 
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                  ESTIMATED FUEL BURN (L/DAY)
+                  HOURLY RENTAL RATE (₹/HR)
+                </label>
+                <input 
+                  type="number" 
+                  placeholder="e.g. 800 (Optional)"
+                  value={formData.hourly_rental_cost} 
+                  onChange={e => setFormData({ ...formData, hourly_rental_cost: e.target.value })}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+              <div className="form-group">
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                  DURATION (DAYS)
+                </label>
+                <input 
+                  type="number" 
+                  placeholder="e.g. 10"
+                  value={formData.rental_days} 
+                  onChange={e => setFormData({ ...formData, rental_days: e.target.value })}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                  DURATION (HOURS)
+                </label>
+                <input 
+                  type="number" 
+                  placeholder="e.g. 8"
+                  value={formData.rental_hours} 
+                  onChange={e => setFormData({ ...formData, rental_hours: e.target.value })}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '12.5px', color: '#0F172A' }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                  FUEL BURN (L/DAY)
                 </label>
                 <input 
                   type="number" 
@@ -1354,6 +1414,23 @@ export default function EquipmentView() {
                 />
               </div>
             </div>
+
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                PAYMENT MODE
+              </label>
+              <FiveItemSelect
+                value={formData.payment_mode}
+                onChange={val => setFormData({ ...formData, payment_mode: val })}
+                options={[
+                  { value: 'BANK_TRANSFER', label: 'Bank Transfer (NEFT / RTGS)' },
+                  { value: 'CASH', label: 'Cash' },
+                  { value: 'UPI', label: 'UPI / GPay / PhonePe' },
+                  { value: 'CHEQUE', label: 'Cheque' }
+                ]}
+                placeholder="Select Payment Mode"
+              />
+            </div>
           </div>
 
           {/* Right Column (EQUAL HEIGHT) */}
@@ -1386,9 +1463,28 @@ export default function EquipmentView() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12.5px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed rgba(203, 213, 225, 0.8)' }}>
-                  <span style={{ color: '#64748B' }}>Daily Rental Cost:</span>
+                  <span style={{ color: '#64748B' }}>Rental Rate:</span>
                   <span style={{ fontWeight: 800, color: '#0F172A' }}>
-                    {rentCost > 0 ? `₹${rentCost.toLocaleString('en-IN')}/day` : 'Company Asset'}
+                    {rentCost > 0
+                      ? `₹${rentCost.toLocaleString('en-IN')}/day`
+                      : Number(formData.hourly_rental_cost) > 0
+                        ? `₹${Number(formData.hourly_rental_cost).toLocaleString('en-IN')}/hr`
+                        : formData.ownership === 'OWNED'
+                          ? 'Company Asset'
+                          : '₹0'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed rgba(203, 213, 225, 0.8)' }}>
+                  <span style={{ color: '#64748B' }}>Total Rental Cost:</span>
+                  <span style={{ fontWeight: 900, color: '#2563EB' }}>
+                    {(() => {
+                      const dRate = Number(formData.daily_rental_cost) || 0;
+                      const hRate = Number(formData.hourly_rental_cost) || 0;
+                      const d = Number(formData.rental_days) || 0;
+                      const h = Number(formData.rental_hours) || 0;
+                      const total = (d > 0 || h > 0) ? (dRate * d + hRate * h) : (dRate > 0 ? dRate : hRate);
+                      return `₹${total.toLocaleString('en-IN')}`;
+                    })()}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed rgba(203, 213, 225, 0.8)' }}>
@@ -1694,7 +1790,13 @@ export default function EquipmentView() {
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           <span style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>
-                            {Number(eq.daily_rental_cost) > 0 ? `₹${Number(eq.daily_rental_cost).toLocaleString('en-IN')}/day` : 'Company Asset'}
+                            {Number(eq.daily_rental_cost) > 0
+                              ? `₹${Number(eq.daily_rental_cost).toLocaleString('en-IN')}/day`
+                              : Number(eq.hourly_rental_cost) > 0
+                                ? `₹${Number(eq.hourly_rental_cost).toLocaleString('en-IN')}/hr`
+                                : eq.ownership === 'OWNED'
+                                  ? 'Company Asset'
+                                  : '₹0/day'}
                           </span>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
@@ -1957,6 +2059,29 @@ export default function EquipmentView() {
             </div>
           </div>
 
+          {/* Breakdown Tickets Filter Pills */}
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+            {['ALL', 'UNDER_REPAIR', 'RESOLVED_OPERATIONAL'].map(st => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setBreakdownFilterStatus(st)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '9999px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  border: breakdownFilterStatus === st ? '1px solid #0F172A' : '1px solid rgba(203, 213, 225, 0.7)',
+                  background: breakdownFilterStatus === st ? '#0F172A' : 'rgba(255, 255, 255, 0.75)',
+                  color: breakdownFilterStatus === st ? '#ffffff' : '#64748B',
+                  cursor: 'pointer'
+                }}
+              >
+                {st === 'ALL' ? 'All Tickets' : st.replace(/_/g, ' ')}
+              </button>
+            ))}
+          </div>
+
           {/* Breakdown Tickets Table */}
           <div className="dubai-card clear-table-card">
             <div className="table-header-group">
@@ -1969,30 +2094,6 @@ export default function EquipmentView() {
                   <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
                     Emergency stoppage logs, severity levels, mechanic assignments, spares replacements & 1-click machine restoration
                   </span>
-                </div>
-              </div>
-
-              <div className="table-actions-right">
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  {['ALL', 'UNDER_REPAIR', 'RESOLVED_OPERATIONAL'].map(st => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setBreakdownFilterStatus(st)}
-                      style={{
-                        padding: '4px 12px',
-                        borderRadius: '9999px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        border: breakdownFilterStatus === st ? '1px solid #0F172A' : '1px solid rgba(203, 213, 225, 0.7)',
-                        background: breakdownFilterStatus === st ? '#0F172A' : 'rgba(255, 255, 255, 0.6)',
-                        color: breakdownFilterStatus === st ? '#ffffff' : '#64748B',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {st === 'ALL' ? 'All Tickets' : st.replace(/_/g, ' ')}
-                    </button>
-                  ))}
                 </div>
               </div>
             </div>
@@ -2146,7 +2247,8 @@ export default function EquipmentView() {
                                       boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
                                       display: 'inline-flex',
                                       alignItems: 'center',
-                                      gap: '4px'
+                                      gap: '4px',
+                                      whiteSpace: 'nowrap'
                                     }}
                                   >
                                     <CheckCircle2 size={12} />
@@ -2182,6 +2284,52 @@ export default function EquipmentView() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteConfirmId !== null && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '380px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '16px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Delete Machinery Record?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to remove this machinery record from the fleet?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmId(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

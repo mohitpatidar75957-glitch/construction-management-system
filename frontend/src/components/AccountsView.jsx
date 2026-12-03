@@ -4525,7 +4525,7 @@ export default function AccountsView() {
                     <th>Invoice / RA Bill</th>
                     <th>Site & Client</th>
                     <th>Gross Work</th>
-                    <th>Retention / TDS</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Retention / TDS</th>
                     <th>Taxable + GST</th>
                     <th>Total Invoiced</th>
                     <th>Paid / Balance</th>
@@ -4565,8 +4565,9 @@ export default function AccountsView() {
                             <div style={{ fontWeight: 700, color: '#0F172A' }}>{inv.client_name}</div>
                             <div className="table-cell-sub">{inv.project_name || 'Project Site'}</div>
                             {inv.work_scope_summary ? (
-                              <div style={{ fontSize: '11px', color: '#475569', marginTop: '3px', background: 'rgba(241, 245, 249, 0.85)', padding: '2px 8px', borderRadius: '4px', border: '1px solid #E2E8F0', maxWidth: '280px', lineHeight: 1.3 }} title={inv.work_scope_summary}>
-                                📋 {inv.work_scope_summary}
+                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '4px', fontSize: '11px', color: '#475569', marginTop: '3px', padding: '0', maxWidth: '280px', lineHeight: 1.35 }} title={inv.work_scope_summary}>
+                                <span style={{ flexShrink: 0 }}>📋</span>
+                                <span>{inv.work_scope_summary}</span>
                               </div>
                             ) : null}
                           </td>
@@ -4590,8 +4591,8 @@ export default function AccountsView() {
                             <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>
                               ₹{Number(inv.net_taxable_amount).toLocaleString('en-IN')}
                             </div>
-                            <div style={{ fontSize: '10.5px', color: '#2563EB', fontWeight: 600 }}>
-                              + GST: ₹{Number(inv.cgst_amount + inv.sgst_amount + inv.igst_amount).toLocaleString('en-IN')}
+                            <div style={{ fontSize: '10.5px', color: '#2563EB', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                              + GST: ₹{(Number(inv.cgst_amount || 0) + Number(inv.sgst_amount || 0) + Number(inv.igst_amount || 0)).toLocaleString('en-IN')}
                             </div>
                           </td>
 
@@ -4606,7 +4607,7 @@ export default function AccountsView() {
                               ₹{paid.toLocaleString('en-IN')}
                             </div>
                             {balance > 0 ? (
-                              <div style={{ fontSize: '11px', color: '#E11D48', fontWeight: 600 }}>
+                              <div style={{ fontSize: '11px', color: '#E11D48', fontWeight: 600, whiteSpace: 'nowrap' }}>
                                 Due: ₹{balance.toLocaleString('en-IN')}
                               </div>
                             ) : (
@@ -4617,10 +4618,13 @@ export default function AccountsView() {
                           </td>
 
                           <td>
-                            <span className={`status-tag ${
-                              inv.payment_status === 'PAID' ? 'tag-green' :
-                              inv.payment_status === 'PARTIALLY_PAID' ? 'tag-amber' : 'tag-rose'
-                            }`}>
+                            <span
+                              className={`status-tag ${
+                                inv.payment_status === 'PAID' ? 'tag-green' :
+                                inv.payment_status === 'PARTIALLY_PAID' ? 'tag-amber' : 'tag-rose'
+                              }`}
+                              style={{ whiteSpace: 'nowrap' }}
+                            >
                               <span className="status-dot"></span>
                               {inv.payment_status.replace('_', ' ')}
                             </span>

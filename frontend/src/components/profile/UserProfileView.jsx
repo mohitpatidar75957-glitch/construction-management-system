@@ -59,7 +59,8 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
         site: user.site || 'All Sites (Headquarters)',
         department: user.department || 'Executive Management',
         company_name: user.companyName || user.company_name || 'SitePilot Infratech Pvt Ltd',
-        company_gstin: user.companyGstin || user.company_gstin || '23AAACH7409R1ZZ'
+        company_gstin: user.companyGstin || user.company_gstin || '23AAACH7409R1ZZ',
+        office_address: user.officeAddress || user.office_address || '101, Corporate Hub, Vijay Nagar, Indore, MP'
       });
     }
   }, [user]);
@@ -326,6 +327,10 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
                   <div>
                     <div style={{ fontSize: '10px', color: '#2563EB', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Company GSTIN No</div>
                     <div style={{ fontSize: '13px', color: '#059669', fontWeight: 800, marginTop: '2px', fontFamily: 'monospace' }}>{user?.companyGstin || user?.company_gstin || '23AAACH7409R1ZZ'}</div>
+                  </div>
+                  <div style={{ gridColumn: 'span 2' }}>
+                    <div style={{ fontSize: '10px', color: '#2563EB', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Office Address</div>
+                    <div style={{ fontSize: '12.5px', color: '#0F172A', fontWeight: 700, marginTop: '2px' }}>{user?.officeAddress || user?.office_address || '101, Corporate Hub, Vijay Nagar, Indore, MP'}</div>
                   </div>
                 </div>
               </div>
@@ -637,6 +642,17 @@ export default function UserProfileView({ onBack, onNavigateSettings }) {
                     value={editForm.company_gstin}
                     onChange={(e) => setEditForm({ ...editForm, company_gstin: e.target.value.toUpperCase() })}
                     style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 700, color: '#059669', outline: 'none', fontFamily: 'monospace' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>OFFICE ADDRESS</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 101, Corporate Hub, Vijay Nagar, Indore, MP"
+                    value={editForm.office_address || ''}
+                    onChange={(e) => setEditForm({ ...editForm, office_address: e.target.value })}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', fontWeight: 600, outline: 'none' }}
                   />
                 </div>
               </div>

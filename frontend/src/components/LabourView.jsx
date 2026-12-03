@@ -2589,7 +2589,7 @@ export default function LabourView() {
                     <td>
                       <div className="table-cell-title">{w.worker_name}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
-                        <span className="trade-pill">{w.category}</span>
+                        <span className="trade-pill" style={{ paddingLeft: 0, background: 'transparent' }}>{w.category}</span>
                         {w.phone && (
                           <span style={{ fontSize: '10.5px', color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                             <PhoneIcon size={11} color="#64748B" />

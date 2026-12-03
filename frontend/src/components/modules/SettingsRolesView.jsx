@@ -43,7 +43,11 @@ import FiveItemSelect from '../common/FiveItemSelect';
 import { auditService } from '../../services/auditService';
 
 export default function SettingsRolesView() {
-  const { user, usersList, addUser, updatePermissions, updateUser, deleteUser, isSuperAdmin } = useAuth();
+  const { user, usersList, refreshUsers, addUser, updatePermissions, updateUser, deleteUser, isSuperAdmin } = useAuth();
+
+  useEffect(() => {
+    if (refreshUsers) refreshUsers();
+  }, []);
   const [language, setLanguage] = useState('EN');
   const [offlineSync, setOfflineSync] = useState(true);
   const [showAddUserModal, setShowAddUserModal] = useState(false);

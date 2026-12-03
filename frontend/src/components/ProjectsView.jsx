@@ -243,7 +243,7 @@ export default function ProjectsView() {
     client_gstin: '',
     client_contact: '',
     client_email: '',
-    contractor_name: '',
+    contractor_name: 'SitePilot Infratech Pvt Ltd',
     project_manager: '',
     site_engineer: '',
     budget: '',
@@ -295,28 +295,28 @@ export default function ProjectsView() {
     if (api && api.getMaterials) {
       api.getMaterials().then(res => {
         if (Array.isArray(res)) setAllMaterials(res);
-      }).catch(() => {});
+      }).catch(() => { });
     }
     if (api && api.getAccounts) {
       api.getAccounts().then(res => {
         if (res && res.transactions) setAllExpenses(res.transactions);
-      }).catch(() => {});
+      }).catch(() => { });
     }
     fetch('/api/accounts/overview').then(r => r.json()).then(res => {
       if (res && res.transactions) setAllExpenses(res.transactions);
-    }).catch(() => {});
+    }).catch(() => { });
     fetch('/api/modules/purchase-orders').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllPurchaseOrders(res);
-    }).catch(() => {});
+    }).catch(() => { });
     fetch('/api/modules/boq').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllBoq(res);
-    }).catch(() => {});
+    }).catch(() => { });
     fetch('/api/modules/tasks').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllTasks(res);
-    }).catch(() => {});
+    }).catch(() => { });
     fetch('/api/modules/safety').then(r => r.json()).then(res => {
       if (Array.isArray(res)) setAllSafety(res);
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   useEffect(() => {
@@ -440,7 +440,7 @@ export default function ProjectsView() {
         client_gstin: '',
         client_contact: '',
         client_email: '',
-        contractor_name: '',
+        contractor_name: 'SitePilot Infratech Pvt Ltd',
         project_manager: '',
         site_engineer: '',
         budget: '',
@@ -554,7 +554,7 @@ export default function ProjectsView() {
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
           gap: '24px',
-          alignItems: 'start'
+          alignItems: 'stretch'
         }}>
 
           {/* Left Column: Core Identity, Site Location & Timeline Dates */}
@@ -701,7 +701,7 @@ export default function ProjectsView() {
                   <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
                     CITY & STATE
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '0.75fr 1.25fr', gap: '8px' }}>
                     <input
                       type="text"
                       placeholder="Indore"
@@ -996,6 +996,54 @@ export default function ProjectsView() {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Action Buttons Aligned on the Left Column Bottom */}
+            <div style={{ display: 'flex', gap: '12px', marginTop: '36px' }}>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="glass-pill"
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '9999px',
+                  border: '1px solid rgba(255, 255, 255, 0.8)',
+                  background: 'rgba(255, 255, 255, 0.6)',
+                  color: '#475569',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: '13px 24px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  background: '#0F172A',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <Plus size={16} />
+                <span>Launch & Register Construction Site</span>
+              </button>
             </div>
 
           </div>
@@ -1354,54 +1402,6 @@ export default function ProjectsView() {
                 <ShieldCheck size={14} />
                 <span>Site telemetry & auto-sync enabled</span>
               </div>
-            </div>
-
-            {/* Action Buttons Symmetrically Aligned on the Right Column Bottom */}
-            <div style={{ display: 'flex', gap: '12px', marginTop: 'auto' }}>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="glass-pill"
-                style={{
-                  padding: '12px 24px',
-                  borderRadius: '9999px',
-                  border: '1px solid rgba(255, 255, 255, 0.8)',
-                  background: 'rgba(255, 255, 255, 0.6)',
-                  color: '#475569',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                style={{
-                  flex: 1,
-                  padding: '13px 24px',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  background: '#0F172A',
-                  color: '#ffffff',
-                  fontSize: '13.5px',
-                  fontWeight: 800,
-                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <Plus size={16} />
-                <span>Launch & Register Construction Site</span>
-              </button>
             </div>
 
           </div>
@@ -2832,6 +2832,54 @@ export default function ProjectsView() {
               </div>
             </div>
 
+            {/* Action Buttons Aligned on the Left Column Bottom */}
+            <div style={{ display: 'flex', gap: '12px', marginTop: '36px' }}>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="glass-pill"
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '9999px',
+                  border: '1px solid rgba(255, 255, 255, 0.8)',
+                  background: 'rgba(255, 255, 255, 0.6)',
+                  color: '#475569',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: '13px 24px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  background: '#0F172A',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <Plus size={16} />
+                <span>Launch & Register Construction Site</span>
+              </button>
+            </div>
+
           </div>
         )}
 
@@ -2901,9 +2949,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <Layers size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi BOQ Record Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No BOQ / Takeoff Records Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    Jab aap BOQ module me <strong>"{selectedProject.project_name}"</strong> ke liye items add karenge, tabhi yaha show honge.
+                    Items added for <strong>"{selectedProject.project_name}"</strong> in the BOQ module will appear here.
                   </p>
                 </div>
               )}
@@ -2964,9 +3012,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <Calendar size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi Milestone Scheduled Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No Construction Milestones Scheduled Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    <strong>"{selectedProject.project_name}"</strong> ke tasks aur milestones schedule karne par yaha live progress dikhegi.
+                    Live progress will appear here once tasks and milestones are scheduled for <strong>"{selectedProject.project_name}"</strong>.
                   </p>
                 </div>
               )}
@@ -3034,9 +3082,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <ShieldCheck size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Safety / Quality Record Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No Safety / Quality Records Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    <strong>"{selectedProject.project_name}"</strong> ke safety audits aur snags log karne par yaha show honge.
+                    Safety audits and snags logged for <strong>"{selectedProject.project_name}"</strong> will appear here.
                   </p>
                 </div>
               )}
@@ -3120,9 +3168,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <Cube size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Material Record Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No Material Records Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    Jab aap Materials section me jakar <strong>"{selectedProject.project_name}"</strong> ke liye material add karenge, tabhi yaha material show hoga. Dusri site ka material mix nahi hoga.
+                    Materials added for <strong>"{selectedProject.project_name}"</strong> in the Materials section will appear here.
                   </p>
                 </div>
               )}
@@ -3188,9 +3236,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <Banknotes size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Par Koi Direct Kharcha Logged Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No Direct Site Expenses Logged Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    Jab aap Accounts ya Direct Expense me is project (<strong>{selectedProject.project_name}</strong>) ka kharcha dalege, tabhi yaha show hoga.
+                    Expenses recorded for <strong>"{selectedProject.project_name}"</strong> in Accounts or Direct Expense will appear here.
                   </p>
                 </div>
               )}
@@ -3257,9 +3305,9 @@ export default function ProjectsView() {
               ) : (
                 <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '14px', border: '1px dashed #CBD5E1' }}>
                   <ShoppingCart size={36} color="#94A3B8" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>Abhi Is Site Ka Koi Purchase Order (PO) Nahi Hai</div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>No Purchase Orders (PO) Yet</div>
                   <p style={{ fontSize: '12px', color: '#64748B', maxWidth: '420px', margin: '6px auto 0 auto' }}>
-                    Jab aap <strong>"{selectedProject.project_name}"</strong> ke liye koi PO banayenge, tabhi yaha show hoga.
+                    Purchase orders created for <strong>"{selectedProject.project_name}"</strong> will appear here.
                   </p>
                 </div>
               )}
@@ -3270,14 +3318,17 @@ export default function ProjectsView() {
         {/* Subtab: Budget Tracking & Cost Variance Analysis */}
         {projectSubTab === 'BUDGET_TRACKING' && (() => {
           const projectExpenses = allExpenses.filter(e => String(e.project_id) === String(selectedProject.id) && e.category !== 'CUSTOMER_PAYMENT');
-          const sumByCat = (cat) => projectExpenses.filter(e => e.category === cat).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const sumByCat = (...cats) => projectExpenses.filter(e => cats.includes(e.category)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const countByCat = (...cats) => projectExpenses.filter(e => cats.includes(e.category)).length;
+          const projectMaterialsList = (allMaterials || []).filter(m => String(m.project_id) === String(selectedProject.id));
+          const projectMaterialsSpent = projectMaterialsList.reduce((s, m) => s + (Number(m.current_stock || 0) * Number(m.unit_price || 0)), 0);
 
           const divisions = [
-            { div: 'Materials & Civil Supplies', catKey: 'MATERIAL', alloc: Math.round(totalContractBudget * 0.40), spent: sumByCat('MATERIAL'), count: projectExpenses.filter(e => e.category === 'MATERIAL').length },
-            { div: 'Contractor & Subcontractor Bills', catKey: 'CONTRACTOR', alloc: Math.round(totalContractBudget * 0.30), spent: sumByCat('CONTRACTOR'), count: projectExpenses.filter(e => e.category === 'CONTRACTOR').length },
-            { div: 'Labour Agency & Trades Muster', catKey: 'LABOUR', alloc: Math.round(totalContractBudget * 0.15), spent: sumByCat('LABOUR'), count: projectExpenses.filter(e => e.category === 'LABOUR').length },
-            { div: 'Machinery Rental & Equipment', catKey: 'EQUIPMENT', alloc: Math.round(totalContractBudget * 0.10), spent: sumByCat('EQUIPMENT'), count: projectExpenses.filter(e => e.category === 'EQUIPMENT').length },
-            { div: 'Site Misc & Petty Overheads', catKey: 'MISC', alloc: Math.round(totalContractBudget * 0.05), spent: sumByCat('MISC'), count: projectExpenses.filter(e => e.category === 'MISC').length },
+            { div: 'Materials & Civil Supplies', catKey: 'MATERIAL', alloc: Math.round(totalContractBudget * 0.40), spent: sumByCat('MATERIAL') + projectMaterialsSpent, count: countByCat('MATERIAL') + projectMaterialsList.length },
+            { div: 'Contractor & Subcontractor Bills', catKey: 'CONTRACTOR', alloc: Math.round(totalContractBudget * 0.30), spent: sumByCat('CONTRACTOR'), count: countByCat('CONTRACTOR') },
+            { div: 'Labour Agency & Trades Muster', catKey: 'LABOUR', alloc: Math.round(totalContractBudget * 0.15), spent: sumByCat('LABOUR'), count: countByCat('LABOUR') },
+            { div: 'Machinery Rental & Equipment', catKey: 'EQUIPMENT', alloc: Math.round(totalContractBudget * 0.10), spent: sumByCat('EQUIPMENT', 'EQUIPMENT_RENTAL', 'MACHINERY'), count: countByCat('EQUIPMENT', 'EQUIPMENT_RENTAL', 'MACHINERY') },
+            { div: 'Site Misc & Petty Overheads', catKey: 'MISC', alloc: Math.round(totalContractBudget * 0.05), spent: sumByCat('MISC'), count: countByCat('MISC') },
           ].map(row => {
             const variance = row.alloc - row.spent;
             const pct = row.alloc > 0 ? Math.round((row.spent / row.alloc) * 100) : 0;
@@ -3385,23 +3436,6 @@ export default function ProjectsView() {
                             {row.spent > 0 ? (
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                 <b style={{ color: '#DC2626' }}>₹{row.spent.toLocaleString('en-IN')}</b>
-                                <button
-                                  type="button"
-                                  onClick={() => setProjectSubTab('EXPENSES')}
-                                  style={{
-                                    padding: '2px 8px',
-                                    fontSize: '10px',
-                                    fontWeight: 700,
-                                    color: '#2563EB',
-                                    background: '#EFF6FF',
-                                    border: '1px solid #BFDBFE',
-                                    borderRadius: '5px',
-                                    cursor: 'pointer'
-                                  }}
-                                  title="View Voucher in Site Expenses"
-                                >
-                                  View Voucher ({row.count}) →
-                                </button>
                               </div>
                             ) : (
                               <span style={{ color: '#94A3B8' }}>₹0</span>
@@ -3580,10 +3614,10 @@ export default function ProjectsView() {
                       <div className="table-cell-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#059669', fontWeight: 800 }}>
                         <RupeeIcon size={12} color="#059669" />
                         <span>
-                          {recVal >= 10000000 
-                            ? `${(recVal / 10000000).toFixed(2)} Cr` 
-                            : recVal > 0 
-                              ? `${(recVal / 100000).toFixed(2)} L` 
+                          {recVal >= 10000000
+                            ? `${(recVal / 10000000).toFixed(2)} Cr`
+                            : recVal > 0
+                              ? `${(recVal / 100000).toFixed(2)} L`
                               : '₹0'}
                         </span>
                       </div>

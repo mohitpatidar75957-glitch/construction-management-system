@@ -27,7 +27,7 @@ exports.getAllProjects = async (req, res) => {
         p.*,
         COALESCE(inv.total_invoiced, 0) AS total_invoiced,
         COALESCE(inv.total_received, 0) AS customer_received,
-        COALESCE(exp.actual_spent, p.spent) AS actual_spent
+        (COALESCE(exp.actual_spent, p.spent, 0) + COALESCE(mat.material_spent, 0)) AS actual_spent
       FROM projects p
       LEFT JOIN (
         SELECT 
@@ -45,6 +45,13 @@ exports.getAllProjects = async (req, res) => {
         WHERE category != 'CUSTOMER_PAYMENT' 
         GROUP BY project_id
       ) exp ON p.id = exp.project_id
+      LEFT JOIN (
+        SELECT
+          project_id,
+          SUM(COALESCE(current_stock, 0) * COALESCE(unit_price, 0)) AS material_spent
+        FROM materials
+        GROUP BY project_id
+      ) mat ON p.id = mat.project_id
       ORDER BY p.id ASC
     `;
     const [rows] = await db.query(query);
@@ -61,7 +68,7 @@ exports.getProjectById = async (req, res) => {
         p.*,
         COALESCE(inv.total_invoiced, 0) AS total_invoiced,
         COALESCE(inv.total_received, 0) AS customer_received,
-        COALESCE(exp.actual_spent, p.spent) AS actual_spent
+        (COALESCE(exp.actual_spent, p.spent, 0) + COALESCE(mat.material_spent, 0)) AS actual_spent
       FROM projects p
       LEFT JOIN (
         SELECT 

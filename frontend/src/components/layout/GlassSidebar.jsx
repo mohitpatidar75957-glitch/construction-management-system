@@ -18,6 +18,8 @@ import {
   HiOutlineShieldCheck,
   HiOutlineGlobeAlt,
   HiOutlineBellAlert,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlinePhone,
   HiOutlineCircleStack,
   HiOutlineCog6Tooth,
   HiChevronUp,
@@ -107,6 +109,8 @@ export default function GlassSidebar({ activeTab, setActiveTab }) {
     { id: 'cashbook', label: 'Site Cash Book & Petty Cash Float', icon: HiOutlineCreditCard },
     { id: 'safety_quality', label: 'Safety Checklists & Snag List', icon: HiOutlineShieldCheck },
     { id: 'customer_portal', label: 'Customer & Investor Portal', icon: HiOutlineGlobeAlt },
+    { id: 'inquiries', label: 'Website Inquiries & Leads', icon: HiOutlineChatBubbleLeftRight },
+    { id: 'team_whatsapp', label: 'Team WhatsApp Connect', icon: HiOutlinePhone },
     { id: 'notifications', label: 'Notifications (WhatsApp / SMS Alerts)', icon: HiOutlineBellAlert },
     { id: 'audit_backup', label: 'System Audit Log & Daily Backups', icon: HiOutlineCircleStack },
   ];

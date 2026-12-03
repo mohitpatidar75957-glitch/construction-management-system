@@ -29,6 +29,7 @@ import { auditService } from '../../services/auditService';
 
 export default function NotificationsView() {
   const [notifications, setNotifications] = useState([]);
+  const [projects, setProjects] = useState(DEFAULT_PROJECTS);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL'); // 'ALL', 'PAYMENT', 'PROJECT_UPDATE', 'MATERIAL_SHORTAGE'
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,6 +70,7 @@ export default function NotificationsView() {
 
   useEffect(() => {
     loadNotifications();
+    api.getProjects().then(p => { if (Array.isArray(p) && p.length > 0) setProjects(p); }).catch(() => {});
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -345,12 +347,10 @@ export default function NotificationsView() {
                 <FiveItemSelect
                   value={dispatchForm.site}
                   onChange={(val) => setDispatchForm({ ...dispatchForm, site: val })}
-                  options={[
-                    { value: 'Skyline Commercial Hub (Project A)', label: 'Skyline Commercial Hub (Project A)' },
-                    { value: 'Grand Horizon Enclave (Project B)', label: 'Grand Horizon Enclave (Project B)' },
-                    { value: 'Mahakal Metro Package (Project C)', label: 'Mahakal Metro Package (Project C)' },
-                    { value: 'Chamunda Industrial Park (Project D)', label: 'Chamunda Industrial Park (Project D)' }
-                  ]}
+                  options={projects.map(p => ({
+                    value: p.project_name,
+                    label: p.project_name
+                  }))}
                   placeholder="Select Site"
                   buttonStyle={{
                     height: '42px',

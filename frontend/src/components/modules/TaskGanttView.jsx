@@ -42,7 +42,7 @@ export default function TaskGanttView() {
     project_id: '',
     start: new Date().toISOString().split('T')[0],
     end: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    lead: '',
+    lead: 'SitePilot Infratech Pvt Ltd',
     weight: '15',
     priority: 'MEDIUM',
     demandTrigger: ''
@@ -111,7 +111,7 @@ export default function TaskGanttView() {
         project_id: projects[0]?.id || '',
         start: new Date().toISOString().split('T')[0],
         end: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        lead: '',
+        lead: 'SitePilot Infratech Pvt Ltd',
         weight: '15',
         priority: 'MEDIUM',
         demandTrigger: ''
@@ -161,8 +161,16 @@ export default function TaskGanttView() {
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete milestone "${name || 'this task'}"?`)) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name: name || 'this task' });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
     try {
       await api.delete(`/modules/tasks/${id}`);
       setTasks(prev => prev.filter(t => t.id !== id));
@@ -170,7 +178,6 @@ export default function TaskGanttView() {
       setTimeout(() => setSuccessMsg(''), 2500);
     } catch (err) {
       console.error(err);
-      alert('Failed to delete milestone.');
     }
   };
 
@@ -1076,6 +1083,52 @@ export default function TaskGanttView() {
           )}
         </div>
       </div>
+
+      {deleteTarget && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Delete Milestone?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to delete milestone <strong>"{deleteTarget.name}"</strong>?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

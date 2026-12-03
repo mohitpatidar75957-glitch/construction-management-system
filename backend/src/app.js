@@ -39,6 +39,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/users', usersRoutes);
 app.use('/api/client-portal', clientPortalRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/inquiries', require('./routes/inquiriesRoutes'));
 app.use('/api/materials', materialRoutes);
 app.use('/api/labour', labourRoutes);
 app.use('/api/equipment', equipmentRoutes);

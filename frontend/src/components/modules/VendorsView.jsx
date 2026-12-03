@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Store, 
-  Plus, 
-  Phone, 
-  MapPin, 
-  IndianRupee, 
-  CheckCircle2, 
+import {
+  Store,
+  Plus,
+  Phone,
+  MapPin,
+  IndianRupee,
+  CheckCircle2,
   AlertCircle,
   ArrowLeft,
   Truck,
@@ -104,7 +104,7 @@ export default function VendorsView() {
   // Filtering
   const filteredVendors = vendors.filter(v => {
     if (selectedCategory !== 'ALL' && v.category !== selectedCategory) return false;
-    
+
     if (balanceFilter === 'PENDING' && (v.pendingPayable || 0) <= 0) return false;
     if (balanceFilter === 'SETTLED' && (v.pendingPayable || 0) > 0) return false;
 
@@ -273,7 +273,7 @@ export default function VendorsView() {
     return (
       <div className="module-view-container animate-fade-in" style={{ width: '100%' }}>
         {/* Top Header Bar */}
-        <div 
+        <div
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -284,7 +284,7 @@ export default function VendorsView() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => setShowAddEditModal(false)}
               className="glass-pill"
@@ -316,7 +316,7 @@ export default function VendorsView() {
             </div>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={() => setShowAddEditModal(false)}
             className="glass-pill"
@@ -335,21 +335,21 @@ export default function VendorsView() {
         </div>
 
         {/* 2-Column Full Screen Form & Real-time Live Supplier Card */}
-        <form onSubmit={handleSaveVendor} style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', 
-          gap: '24px', 
+        <form onSubmit={handleSaveVendor} style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)',
+          gap: '24px',
           alignItems: 'stretch',
           width: '100%'
         }}>
           {/* Left Column: Form Controls */}
-          <div className="glass-card" style={{ 
-            padding: '28px 30px', 
-            display: 'flex', 
-            flexDirection: 'column', 
-            justifyContent: 'space-between', 
+          <div className="glass-card" style={{
+            padding: '28px 30px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
             gap: '18px',
-            height: '100%' 
+            height: '100%'
           }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
               <div className="form-group">
@@ -533,11 +533,11 @@ export default function VendorsView() {
           </div>
 
           {/* Right Column: Live Supplier Card Preview & Unified Equal-Height Card with Buttons Inside */}
-          <div className="glass-card" style={{ 
-            padding: '28px 30px', 
-            display: 'flex', 
-            flexDirection: 'column', 
-            justifyContent: 'space-between', 
+          <div className="glass-card" style={{
+            padding: '28px 30px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
             height: '100%',
             gap: '20px'
           }}>
@@ -627,35 +627,35 @@ export default function VendorsView() {
             </div>
 
             {/* Bottom Action Buttons Inside Right Glass Card - Equal Height Guaranteed */}
-            <div style={{ 
-              display: 'flex', 
-              gap: '12px', 
-              paddingTop: '18px', 
+            <div style={{
+              display: 'flex',
+              gap: '12px',
+              paddingTop: '18px',
               borderTop: '1px solid rgba(226, 232, 240, 0.8)',
               marginTop: 'auto'
             }}>
-              <button 
-                type="button" 
-                className="btn-glass-outline" 
-                onClick={() => setShowAddEditModal(false)} 
+              <button
+                type="button"
+                className="btn-glass-outline"
+                onClick={() => setShowAddEditModal(false)}
                 style={{ padding: '12px 24px', borderRadius: '9999px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
               >
                 Cancel
               </button>
-              <button 
-                type="submit" 
-                style={{ 
-                  flex: 1, 
-                  padding: '13px 24px', 
-                  borderRadius: '9999px', 
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: '13px 24px',
+                  borderRadius: '9999px',
                   background: '#0F172A',
                   color: '#ffffff',
                   fontSize: '13.5px',
                   fontWeight: 800,
                   border: 'none',
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   gap: '8px',
                   cursor: 'pointer',
                   boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
@@ -679,7 +679,8 @@ export default function VendorsView() {
         <div style={{
           position: 'fixed',
           top: '24px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: 'linear-gradient(135deg, #0F172A, #1E293B)',
           color: '#FFFFFF',
@@ -698,6 +699,8 @@ export default function VendorsView() {
         </div>
       )}
 
+      {!selectedVendorDossier && (
+        <>
       {/* Header Row */}
       <div className="module-header-row">
         <div>
@@ -895,7 +898,7 @@ export default function VendorsView() {
                     </td>
 
                     <td>
-                      <span className="status-tag tag-cyan">
+                      <span className="status-tag tag-cyan" style={{ whiteSpace: 'nowrap' }}>
                         {v.category}
                       </span>
                     </td>
@@ -906,13 +909,13 @@ export default function VendorsView() {
                           {v.contact_person || 'Sales Rep'}
                         </span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <a 
-                            href={`tel:${v.contact.replace(/\s+/g, '')}`} 
+                          <a
+                            href={`tel:${v.contact.replace(/\s+/g, '')}`}
                             style={{ fontSize: '11px', color: '#2563EB', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                           >
                             <Phone size={11} /> {v.contact}
                           </a>
-                          <a 
+                          <a
                             href={`https://wa.me/${v.contact.replace(/[^0-9]/g, '')}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -932,7 +935,7 @@ export default function VendorsView() {
                     </td>
 
                     <td>
-                      <span className="trade-pill" style={{ fontSize: '10.5px' }}>
+                      <span className="trade-pill" style={{ fontSize: '10.5px', whiteSpace: 'nowrap' }}>
                         {v.payment_terms || 'Net 30 Days'}
                       </span>
                     </td>
@@ -945,10 +948,10 @@ export default function VendorsView() {
 
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ 
-                          fontWeight: 800, 
+                        <span style={{
+                          fontWeight: 800,
                           fontSize: '12.5px',
-                          color: (v.pendingPayable || 0) > 0 ? '#DC2626' : '#10B981' 
+                          color: (v.pendingPayable || 0) > 0 ? '#DC2626' : '#10B981'
                         }}>
                           ₹{((v.pendingPayable || 0) / 100000).toFixed(2)} L
                         </span>
@@ -1048,21 +1051,33 @@ export default function VendorsView() {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* ========================================================
           RECORD VENDOR PAYMENT MODAL
       ======================================================== */}
       {paymentVendor && (
         <div className="modal-backdrop">
-          <div className="dubai-modal-box" style={{ maxWidth: '540px' }}>
-            <div className="modal-header">
+          <div style={{
+            width: '100%',
+            maxWidth: '540px',
+            padding: '28px 32px',
+            background: 'rgba(255, 255, 255, 0.38)',
+            backdropFilter: 'blur(24px)',
+            WebkitBackdropFilter: 'blur(24px)',
+            border: '1px solid rgba(255, 255, 255, 0.75)',
+            borderRadius: '24px',
+            boxShadow: '0 24px 60px rgba(15, 23, 42, 0.2)'
+          }}>
+            <div className="modal-header" style={{ paddingBottom: '14px', marginBottom: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#059669', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <CreditCard size={22} />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Record Supplier Settlement</h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>
+                  <div style={{ fontSize: '12px', color: '#1E293B', fontWeight: 600 }}>
                     Payout to {paymentVendor.name}
                   </div>
                 </div>
@@ -1156,7 +1171,7 @@ export default function VendorsView() {
               </div>
 
               <div className="modal-actions-bar">
-                <button type="button" className="btn-glass-outline" onClick={() => setPaymentVendor(null)}>
+                <button type="button" className="btn-glass-outline" style={{ padding: '8px 18px', fontSize: '13px', fontWeight: 700, borderRadius: '9999px', height: '40px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setPaymentVendor(null)}>
                   Cancel
                 </button>
                 <button type="submit" className="btn-dubai-gold">
@@ -1173,9 +1188,38 @@ export default function VendorsView() {
           VENDOR DOSSIER, RATE CONTRACTS & LEDGER MODAL
       ======================================================== */}
       {selectedVendorDossier && (
-        <div className="modal-backdrop">
-          <div className="dubai-modal-box large-modal" style={{ maxWidth: '880px' }}>
-            <div className="modal-header">
+        <div className="animate-fade-in" style={{ width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
+            <button
+              type="button"
+              className="glass-pill"
+              onClick={() => setSelectedVendorDossier(null)}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '9999px',
+                border: '1px solid rgba(255, 255, 255, 0.8)',
+                background: 'rgba(255, 255, 255, 0.7)',
+                color: '#0F172A',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              ← Back to Vendors
+            </button>
+          </div>
+          <div className="glass-card" style={{
+            width: '100%',
+            background: 'rgba(255, 255, 255, 0.78)',
+            backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.9)',
+            borderRadius: '24px', padding: '28px 32px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.06)'
+          }}>
+            <div className="modal-header" style={{ paddingBottom: '14px', marginBottom: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Store size={22} />
@@ -1336,10 +1380,10 @@ export default function VendorsView() {
               </div>
 
               <div className="modal-actions-bar">
-                <button className="btn-glass-outline" onClick={() => setSelectedVendorDossier(null)}>
+                <button type="button" className="btn-glass-outline" style={{ padding: '8px 20px', fontSize: '13px', fontWeight: 700, borderRadius: '9999px', height: '40px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setSelectedVendorDossier(null)}>
                   Close Dossier
                 </button>
-                <button 
+                <button
                   className="btn-dubai-gold"
                   onClick={() => {
                     const target = selectedVendorDossier;

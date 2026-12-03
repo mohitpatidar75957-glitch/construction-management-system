@@ -247,7 +247,13 @@ export default function SafetyQualityView() {
     else if (currentStatus === 'RESOLVED') newStatus = 'OPEN';
 
     try {
-      const res = await api.patch(`/modules/safety/${snagId}`, { status: newStatus });
+      const fetchRes = await fetch(`/api/modules/safety/${snagId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      if (!fetchRes.ok) throw new Error('Failed to update status in database');
+      const res = await fetchRes.json();
       const updated = res?.data || res;
 
       setInspections(prev => prev.map(item => item.id === snagId ? { ...item, status: newStatus } : item));
@@ -258,10 +264,17 @@ export default function SafetyQualityView() {
     }
   };
 
-  // Delete inspection record
-  const handleDelete = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to delete inspection record #${id} (${title})?`)) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
+  // Delete inspection record
+  const handleDelete = (id, title) => {
+    setDeleteTarget({ id, title });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
     try {
       await api.delete(`/modules/safety/${id}`);
       setInspections(prev => prev.filter(i => i.id !== id));
@@ -1046,7 +1059,8 @@ export default function SafetyQualityView() {
         <div style={{
           position: 'fixed',
           top: '20px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: feedback.type === 'success' ? '#10B981' : '#EF4444',
           color: '#FFFFFF',
@@ -1545,7 +1559,8 @@ export default function SafetyQualityView() {
                       <td style={{ padding: '12px 14px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                           <button
-                            onClick={() => advanceSnagStatus(sn.id, sn.status)}
+                            disabled={sn.status === 'RESOLVED'}
+                            onClick={() => { if (sn.status !== 'RESOLVED') advanceSnagStatus(sn.id, sn.status); }}
                             style={{
                               padding: '5px 12px',
                               borderRadius: '8px',
@@ -1554,12 +1569,17 @@ export default function SafetyQualityView() {
                               fontSize: '11px',
                               fontWeight: 700,
                               color: sn.status === 'OPEN' ? '#2563EB' : sn.status === 'IN_PROGRESS' ? '#10B981' : '#64748B',
-                              cursor: 'pointer'
+                              cursor: sn.status === 'RESOLVED' ? 'default' : 'pointer'
                             }}
                           >
-                            {sn.status === 'OPEN' && 'Start Fix →'}
-                            {sn.status === 'IN_PROGRESS' && 'Verify & Close ✓'}
-                            {sn.status === 'RESOLVED' && 'Reopen ↺'}
+                            {sn.status === 'RESOLVED' ? (
+                              <span style={{ color: '#059669', fontWeight: 800 }}>✓ Done</span>
+                            ) : (
+                              <>
+                                {sn.status === 'OPEN' && 'Start Fix →'}
+                                {sn.status === 'IN_PROGRESS' && 'Verify & Close ✓'}
+                              </>
+                            )}
                           </button>
                           <button
                             onClick={() => handleDelete(sn.id, sn.findings || 'Snag')}
@@ -1581,6 +1601,52 @@ export default function SafetyQualityView() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Delete Record?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to delete record <strong>#{deleteTarget.id}</strong> ({deleteTarget.title})?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

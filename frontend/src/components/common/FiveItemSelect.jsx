@@ -93,7 +93,7 @@ export default function FiveItemSelect({
             top: 'calc(100% + 4px)',
             left: 0,
             right: 0,
-            maxHeight: '206px', // Fits 5 items (~40px each), then smooth scroll
+            maxHeight: '166px', // Fits 4 items (~41px each), then smooth scroll
             overflowY: 'auto',
             background: '#ffffff',
             border: '1px solid rgba(203, 213, 225, 0.95)',

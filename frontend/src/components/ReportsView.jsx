@@ -24,6 +24,7 @@ export default function ReportsView() {
   const [dprReports, setDprReports] = useState(DEFAULT_DPR);
   const [projects, setProjects] = useState(DEFAULT_PROJECTS);
   const [accounts, setAccounts] = useState(DEFAULT_ACCOUNTS);
+  const [staffList, setStaffList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showDprModal, setShowDprModal] = useState(false);
 
@@ -40,9 +41,10 @@ export default function ReportsView() {
 
   const loadData = () => {
     setLoading(true);
-    Promise.all([api.getDashboard(), api.getDpr(), api.getProjects(), api.getAccounts()])
-      .then(([dash, dpr, projs, acc]) => {
+    Promise.all([api.getDashboard(), api.getDpr(), api.getProjects(), api.getAccounts(), fetch('/api/staff-payroll/staff').then(r => r.json()).catch(() => [])])
+      .then(([dash, dpr, projs, acc, staff]) => {
         setDashboardData(dash);
+        setStaffList(Array.isArray(staff) ? staff : []);
         setDprReports(dpr);
         setProjects(projs);
         setAccounts(acc);
@@ -162,7 +164,7 @@ export default function ReportsView() {
             
             {/* Site & Date */}
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
-              <div className="form-group">
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   CONSTRUCTION SITE
                 </label>
@@ -253,53 +255,20 @@ export default function ReportsView() {
               </div>
             </div>
 
-            {/* Detailed Description */}
-            <div className="form-group">
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
-                DETAILED WORK DESCRIPTION & LOGS
-              </label>
-              <textarea 
-                rows="3" 
-                required 
-                placeholder="Details of batch plant cement poured, workers deployed, shuttering, conduit verification, cube test sampling..."
-                value={dprForm.work_description} 
-                onChange={e => setDprForm({ ...dprForm, work_description: e.target.value })}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(203, 213, 225, 0.8)',
-                  background: 'rgba(255, 255, 255, 0.85)',
-                  fontSize: '12.5px',
-                  color: '#0F172A',
-                  outline: 'none',
-                  resize: 'none'
-                }}
-              />
-            </div>
-
             {/* Supervisor & Bottlenecks */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div className="form-group">
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   SITE INCHARGE / SUPERVISOR
                 </label>
-                <input 
-                  type="text" 
-                  required 
-                  placeholder="Er. Ankit Sharma"
-                  value={dprForm.supervisor_name} 
-                  onChange={e => setDprForm({ ...dprForm, supervisor_name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(203, 213, 225, 0.8)',
-                    background: 'rgba(255, 255, 255, 0.85)',
-                    fontSize: '12.5px',
-                    color: '#0F172A',
-                    outline: 'none'
-                  }}
+                <FiveItemSelect
+                  value={dprForm.supervisor_name}
+                  onChange={val => setDprForm({ ...dprForm, supervisor_name: val })}
+                  options={staffList.map(s => ({
+                    value: s.name,
+                    label: `${s.name} (${(s.role || 'Staff').replace(/_/g, ' ')})`
+                  }))}
+                  placeholder="Select Site Incharge / Supervisor"
                 />
               </div>
 
@@ -324,6 +293,31 @@ export default function ReportsView() {
                   }}
                 />
               </div>
+            </div>
+
+            {/* Detailed Description */}
+            <div className="form-group">
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                DETAILED WORK DESCRIPTION & LOGS
+              </label>
+              <textarea 
+                rows="3" 
+                required 
+                placeholder="Details of batch plant cement poured, workers deployed, shuttering, conduit verification, cube test sampling..."
+                value={dprForm.work_description} 
+                onChange={e => setDprForm({ ...dprForm, work_description: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(203, 213, 225, 0.8)',
+                  background: 'rgba(255, 255, 255, 0.85)',
+                  fontSize: '12.5px',
+                  color: '#0F172A',
+                  outline: 'none',
+                  resize: 'none'
+                }}
+              />
             </div>
           </div>
 

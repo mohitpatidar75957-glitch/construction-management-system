@@ -37,6 +37,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
   // File input ref for real file picker
   const fileInputRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFileData, setSelectedFileData] = useState('');
 
   // Modals state
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -101,6 +102,11 @@ export default function DocumentManagerView({ filterProjectId = null }) {
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
       const sizeStr = sizeMb < 0.1 ? `${Math.round(file.size / 1024)} KB` : `${sizeMb} MB`;
       setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onload = () => {
+        setSelectedFileData(reader.result);
+      };
+      reader.readAsDataURL(file);
       setFormData(prev => ({
         ...prev,
         fileName: file.name,
@@ -123,6 +129,8 @@ export default function DocumentManagerView({ filterProjectId = null }) {
 
     const newDoc = {
       title: formData.title,
+      file_data: selectedFileData || undefined,
+      preview_url: selectedFileData || undefined,
       doc_title: formData.title,
       category: formData.category,
       doc_category: formData.category,
@@ -151,8 +159,14 @@ export default function DocumentManagerView({ filterProjectId = null }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newDoc)
       });
-      const created = await res.json();
-      setDocs(prev => [created, ...prev]);
+      const created = res.ok ? await res.json() : {};
+      setDocs(prev => [{
+        ...newDoc,
+        ...created,
+        id: created.id || `DOC-${Date.now().toString().slice(-4)}`,
+        file_data: selectedFileData || created.file_data,
+        preview_url: selectedFileData || created.preview_url
+      }, ...prev]);
       showToast(`Blueprint & Document "${formData.title}" uploaded to vault successfully!`);
     } catch (err) {
       console.error('Error saving document to MySQL:', err);
@@ -176,6 +190,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
       fileSize: ''
     });
     setSelectedFile(null);
+    setSelectedFileData('');
   };
 
   // Compute Expiry Stats safely
@@ -226,17 +241,24 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     return true;
   });
 
+  const [deleteDocTarget, setDeleteDocTarget] = useState(null);
+
   // Handle Delete
-  const handleDelete = async (id, title) => {
-    if (window.confirm(`Are you sure you want to remove "${title}" from the document vault?`)) {
-      try {
-        await fetch(`http://localhost:5000/api/modules/documents/${id}`, { method: 'DELETE' });
-      } catch (e) {
-        console.error(e);
-      }
-      setDocs(prev => prev.filter(d => d.id !== id));
-      showToast(`Document "${title}" removed from vault.`);
+  const handleDelete = (id, title) => {
+    setDeleteDocTarget({ id, title });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteDocTarget) return;
+    const { id, title } = deleteDocTarget;
+    setDeleteDocTarget(null);
+    try {
+      await fetch(`http://localhost:5000/api/modules/documents/${id}`, { method: 'DELETE' });
+    } catch (e) {
+      console.error(e);
     }
+    setDocs(prev => prev.filter(d => d.id !== id));
+    showToast(`Document "${title}" removed from vault.`);
   };
 
   // Handle Renew Expiry
@@ -255,7 +277,13 @@ export default function DocumentManagerView({ filterProjectId = null }) {
     } catch (e) {
       console.error(e);
     }
-    setDocs(prev => prev.map(d => d.id === renewDoc.id ? { ...d, expiry_date: renewDate, status: 'ACTIVE' } : d));
+    setDocs(prev => prev.map(d => d.id === renewDoc.id ? {
+      ...d,
+      expiry_date: renewDate,
+      status: 'ACTIVE',
+      file_data: renewDoc.file_data || d.file_data,
+      preview_url: renewDoc.preview_url || d.preview_url
+    } : d));
     setRenewDoc(null);
     setRenewDate('');
     showToast(`Document "${renewDoc.title}" renewed until ${renewDate}!`);
@@ -436,6 +464,30 @@ export default function DocumentManagerView({ filterProjectId = null }) {
               >
                 + 3 Years (Dec 2030)
               </button>
+            </div>
+
+            <div className="form-group" style={{ marginTop: '14px' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                UPLOAD RENEWED NOC / DOCUMENT (PDF / IMAGE)
+              </label>
+              <input
+                type="file"
+                accept=".pdf,image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setRenewDoc(prev => ({ ...prev, file_data: reader.result, preview_url: reader.result }));
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                style={{
+                  width: '100%', padding: '9px 12px', borderRadius: '12px',
+                  border: '1px dashed #94A3B8', background: 'rgba(255,255,255,0.75)',
+                  fontSize: '12px', color: '#334155', cursor: 'pointer'
+                }}
+              />
             </div>
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
@@ -1040,7 +1092,8 @@ export default function DocumentManagerView({ filterProjectId = null }) {
         <div style={{
           position: 'fixed',
           top: '24px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: 'linear-gradient(135deg, #0F172A, #1E293B)',
           color: '#FFFFFF',
@@ -1059,6 +1112,8 @@ export default function DocumentManagerView({ filterProjectId = null }) {
         </div>
       )}
 
+      {!previewDoc && (
+        <>
       {/* Header Row */}
       <div className="module-header-row">
         <div>
@@ -1524,12 +1579,44 @@ export default function DocumentManagerView({ filterProjectId = null }) {
         </div>
       </div>
 
+        </>
+      )}
+
       {/* ========================================================
           BLUEPRINT / DOCUMENT PREVIEW MODAL
       ======================================================== */}
       {previewDoc && (
-        <div className="modal-backdrop">
-          <div className="dubai-modal-box large-modal" style={{ maxWidth: '880px' }}>
+        <div className="animate-fade-in" style={{ width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
+            <button
+              type="button"
+              className="glass-pill"
+              onClick={() => setPreviewDoc(null)}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '9999px',
+                border: '1px solid rgba(255, 255, 255, 0.8)',
+                background: 'rgba(255, 255, 255, 0.75)',
+                color: '#0F172A',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              ← Back to Document Manager
+            </button>
+          </div>
+          <div className="glass-card" style={{
+            width: '100%',
+            background: 'rgba(255, 255, 255, 0.82)',
+            backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.9)',
+            borderRadius: '24px', padding: '28px 32px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.06)'
+          }}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1548,46 +1635,78 @@ export default function DocumentManagerView({ filterProjectId = null }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* Image / CAD Blueprint Viewer Frame */}
-              <div style={{
-                width: '100%',
-                height: '320px',
-                borderRadius: '20px',
-                overflow: 'hidden',
-                position: 'relative',
-                border: '1.5px solid rgba(255, 255, 255, 0.8)',
-                boxShadow: '0 12px 30px rgba(0, 0, 0, 0.15)',
-                background: '#0B1329'
-              }}>
-                <img
-                  src={previewDoc.preview_url}
-                  alt={previewDoc.title}
-                  style={{
+              {/* Clean Document / Blueprint Viewer */}
+              {(() => {
+                const fileSrc = previewDoc.file_data || previewDoc.file_url || (previewDoc.preview_url && !previewDoc.preview_url.includes('unsplash') && !previewDoc.preview_url.includes('pexels') ? previewDoc.preview_url : '');
+                if (fileSrc) {
+                  const isPdf = fileSrc.startsWith('data:application/pdf') || fileSrc.toLowerCase().endsWith('.pdf');
+                  return (
+                    <div style={{ width: '100%', borderRadius: '18px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#0B1329', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '12px' }}>
+                      {isPdf ? (
+                        <iframe src={fileSrc} title={previewDoc.title} style={{ width: '100%', height: '480px', border: 'none', background: '#FFFFFF', borderRadius: '10px' }} />
+                      ) : (
+                        <img src={fileSrc} alt={previewDoc.title} style={{ width: '100%', maxHeight: '480px', objectFit: 'contain', borderRadius: '10px' }} />
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <div style={{
                     width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    filter: previewDoc.category === 'Blueprint' ? 'contrast(125%) saturate(85%) hue-rotate(185deg)' : 'none'
-                  }}
-                />
-                <div style={{
-                  position: 'absolute',
-                  bottom: '14px',
-                  left: '14px',
-                  background: 'rgba(15, 23, 42, 0.85)',
-                  backdropFilter: 'blur(12px)',
-                  color: '#FFFFFF',
-                  padding: '6px 14px',
-                  borderRadius: '10px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}>
-                  <Layers size={13} color="#38BDF8" />
-                  CAD Layer Stack: 24 Architectural Layers Verified
-                </div>
-              </div>
+                    padding: '28px 32px',
+                    borderRadius: '18px',
+                    border: '2px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '16px',
+                    textAlign: 'left'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #0F172A', paddingBottom: '12px' }}>
+                      <div>
+                        <div style={{ fontSize: '10px', fontWeight: 800, color: '#2563EB', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                          Government & Municipal Statutory Compliance
+                        </div>
+                        <div style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A', marginTop: '2px' }}>
+                          {previewDoc.title}
+                        </div>
+                      </div>
+                      <div style={{
+                        padding: '6px 14px', borderRadius: '9999px',
+                        background: '#DCFCE7', border: '1px solid #86EFAC',
+                        color: '#15803D', fontSize: '11px', fontWeight: 800
+                      }}>
+                        ✓ VERIFIED NOC
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: '13px', color: '#334155', lineHeight: 1.65 }}>
+                      This is to certify that <strong>{previewDoc.site || 'Skyline Commercial Hub (Project A)'}</strong> has been inspected and granted clearance under <strong>{previewDoc.category || 'Fire Safety'}</strong> norms. All structural, safety, and municipal compliance guidelines have been verified as per <strong>{previewDoc.version || 'Rev 1.0'}</strong>.
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                      <div>
+                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Certificate Ref</div>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>NOC-2026-00{previewDoc.id}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Valid Until</div>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>{previewDoc.expiry_date || '2026-12-15'}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Issuing Authority</div>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#2563EB', marginTop: '2px' }}>{previewDoc.issuing_authority || previewDoc.authority || 'Authorized Statutory Authority'}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '12px', borderTop: '1px dashed #CBD5E1', fontSize: '11.5px', color: '#64748B' }}>
+                      <span>Digitally Signed & Sealed • SitePilot Compliance Vault</span>
+                      <span style={{ fontWeight: 800, color: '#0F172A' }}>Authorized Signatory</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Detailed Metadata Grid */}
               <div className="modal-details-grid">
@@ -1627,7 +1746,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
               )}
 
               <div className="modal-actions-bar">
-                <button className="btn-glass-outline" onClick={() => setPreviewDoc(null)}>
+                <button type="button" className="btn-glass-outline" style={{ padding: '8px 20px', fontSize: '13px', fontWeight: 700, borderRadius: '9999px', height: '40px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setPreviewDoc(null)}>
                   Close Preview
                 </button>
                 <button 
@@ -1641,6 +1760,52 @@ export default function DocumentManagerView({ filterProjectId = null }) {
                   <span>Download Blueprint Package</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteDocTarget && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div className="glass-card" style={{
+            width: '100%', maxWidth: '400px', padding: '24px',
+            background: '#FFFFFF', borderRadius: '20px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            display: 'flex', flexDirection: 'column', gap: '14px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+              Remove Document?
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to remove <strong>"{deleteDocTarget.title}"</strong> from the document vault?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteDocTarget(null)}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: '1px solid #CBD5E1', background: '#F8FAFC',
+                  color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{
+                  padding: '9px 18px', borderRadius: '10px',
+                  border: 'none', background: '#E11D48',
+                  color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

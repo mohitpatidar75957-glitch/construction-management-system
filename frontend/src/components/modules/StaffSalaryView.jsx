@@ -100,6 +100,7 @@ export default function StaffSalaryView() {
     project_id: 1,
     phone: '',
     email: '',
+    password: '',
     monthly_salary: '65000',
     bank_account_no: '',
     ifsc_code: 'HDFC0001824',
@@ -643,17 +644,31 @@ export default function StaffSalaryView() {
                   </div>
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>
-                    Official Email Address
-                  </label>
-                  <input 
-                    type="email" 
-                    placeholder="e.g. engineer.ankit@sitepilot.in" 
-                    value={staffForm.email} 
-                    onChange={e => setStaffForm({ ...staffForm, email: e.target.value })} 
-                    style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }} 
-                  />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>
+                      Official Email Address (Login ID)
+                    </label>
+                    <input 
+                      type="email" 
+                      placeholder="e.g. engineer.ankit@sitepilot.in" 
+                      value={staffForm.email} 
+                      onChange={e => setStaffForm({ ...staffForm, email: e.target.value })} 
+                      style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }} 
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '12.5px', color: '#334155', marginBottom: '6px' }}>
+                      Login Password
+                    </label>
+                    <input 
+                      type="password" 
+                      placeholder="Set user login password" 
+                      value={staffForm.password} 
+                      onChange={e => setStaffForm({ ...staffForm, password: e.target.value })} 
+                      style={{ width: '100%', padding: '11px 14px', border: '1.5px solid #CBD5E1', borderRadius: '12px', fontSize: '13px', outline: 'none', background: '#FFFFFF' }} 
+                    />
+                  </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
@@ -782,7 +797,7 @@ export default function StaffSalaryView() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#334155' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <Phone size={14} color="#64748B" />
-                      <span>{staffForm.phone || '+91 Not provided'}</span>
+                      <span>{staffForm.phone ? staffForm.phone.replace(/^\+91\s*/, '') : 'Not provided'}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <CreditCard size={14} color="#64748B" />
@@ -2079,7 +2094,7 @@ export default function StaffSalaryView() {
                             {stf.name}
                           </span>
                           <span style={{ fontSize: '11px', color: '#64748B' }}>
-                            {stf.phone || '+91 98260 00000'}
+                            {(stf.phone || '98260 00000').replace(/^\+91\s*/, '')}
                           </span>
                         </div>
                       </td>
@@ -2339,7 +2354,7 @@ export default function StaffSalaryView() {
                         </div>
                         <div>
                           <strong style={{ color: '#1D4ED8', textDecoration: 'underline', textUnderlineOffset: '3px' }}>{stf.name}</strong>
-                          <span style={{ fontSize: '11px', color: '#64748B', display: 'block' }}>{stf.phone || '+91 98260 00000'}</span>
+                          <span style={{ fontSize: '11px', color: '#64748B', display: 'block' }}>{(stf.phone || '98260 00000').replace(/^\+91\s*/, '')}</span>
                         </div>
                       </div>
                     </td>

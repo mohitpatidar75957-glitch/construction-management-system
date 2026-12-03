@@ -22,6 +22,8 @@ import DocumentManagerView from '../components/modules/DocumentManagerView';
 import CashBookView from '../components/modules/CashBookView';
 import SafetyQualityView from '../components/modules/SafetyQualityView';
 import CustomerPortalView from '../components/modules/CustomerPortalView';
+import InquiriesView from '../components/modules/InquiriesView';
+import TeamWhatsAppView from '../components/modules/TeamWhatsAppView';
 import NotificationsView from '../components/modules/NotificationsView';
 import AuditBackupView from '../components/modules/AuditBackupView';
 import SettingsRolesView from '../components/modules/SettingsRolesView';
@@ -88,6 +90,10 @@ export default function AppRoutes({ activeTab, setActiveTab }) {
       return <SafetyQualityView />;
     case 'customer_portal':
       return <CustomerPortalView />;
+    case 'inquiries':
+      return <InquiriesView />;
+    case 'team_whatsapp':
+      return <TeamWhatsAppView />;
     case 'notifications':
       return <NotificationsView />;
     case 'audit_backup':

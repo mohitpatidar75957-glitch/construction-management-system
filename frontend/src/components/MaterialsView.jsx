@@ -209,7 +209,7 @@ export default function MaterialsView() {
           display: 'grid', 
           gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', 
           gap: '24px', 
-          alignItems: 'start' 
+          alignItems: 'stretch' 
         }}>
           
           {/* Left Column: Form Controls */}
@@ -249,7 +249,7 @@ export default function MaterialsView() {
 
             {/* Material Name & Site */}
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
-              <div className="form-group">
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   MATERIAL DESCRIPTION / BRAND
                 </label>
@@ -273,7 +273,7 @@ export default function MaterialsView() {
                 />
               </div>
 
-              <div className="form-group">
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
                 <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
                   DELIVERY SITE
                 </label>
@@ -406,13 +406,14 @@ export default function MaterialsView() {
           </div>
 
           {/* Right Column: Live Material Asset Card Preview */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', height: '100%', justifyContent: 'space-between' }}>
             <div className="glass-card" style={{ 
               padding: '24px', 
               background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35))',
               display: 'flex',
               flexDirection: 'column',
-              gap: '16px'
+              gap: '16px',
+              flex: 1
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -1094,15 +1095,15 @@ export default function MaterialsView() {
                     <td>
                       <div style={{ fontWeight: 600 }}>{m.project_name}</div>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 800, fontSize: '13px' }}>
                         {m.current_stock} {m.unit}
                       </span>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ color: '#64748B' }}>{m.min_threshold} {m.unit}</span>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                         <RupeeIcon size={12} color="#475569" />
                         <span>{m.unit_price} / {m.unit}</span>
@@ -1115,7 +1116,7 @@ export default function MaterialsView() {
                       </span>
                     </td>
                     <td>
-                      <span className={`status-tag ${isLow ? 'tag-rose' : 'tag-green'}`}>
+                      <span className={`status-tag ${isLow ? 'tag-rose' : 'tag-green'}`} style={{ whiteSpace: 'nowrap' }}>
                         <span className="status-dot"></span>
                         {isLow ? 'Low Stock Alert' : 'Sufficient'}
                       </span>

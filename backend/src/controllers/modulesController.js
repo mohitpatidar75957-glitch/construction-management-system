@@ -884,11 +884,18 @@ exports.createApproval = async (req, res, next) => {
 exports.actionApproval = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { action, action_by, remarks } = req.body;
+    const { action, action_by, remarks, user_role } = req.body;
 
-    const newStatus = action === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+    if ((action === 'APPROVED' || action === 'REJECTED') && user_role && user_role !== 'SUPER_ADMIN' && user_role !== 'PROJECT_MANAGER') {
+      return res.status(403).json({ error: 'Only Super Admin or Project Manager can approve or reject requisitions.' });
+    }
+    if (action === 'PAID' && user_role && user_role !== 'SUPER_ADMIN' && user_role !== 'ACCOUNTANT') {
+      return res.status(403).json({ error: 'Only Accountant or Super Admin can mark requisitions as paid.' });
+    }
+
+    const newStatus = action === 'REJECTED' ? 'REJECTED' : action === 'PAID' ? 'PAID' : 'APPROVED';
     const finalActor = action_by || 'Mohit Patidar (Executive Owner)';
-    const finalRemarks = remarks || (newStatus === 'APPROVED' ? 'Digitally authorized and released for disbursement.' : 'Rejected by Executive Authority.');
+    const finalRemarks = remarks || (newStatus === 'PAID' ? 'Disbursed and marked as Paid by Accounts.' : newStatus === 'APPROVED' ? 'Digitally authorized and released for disbursement.' : 'Rejected by Executive Authority.');
 
     const isNum = !isNaN(Number(id));
     const [existing] = await pool.query(
