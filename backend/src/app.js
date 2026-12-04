@@ -56,6 +56,17 @@ app.use('/api/approvals', (req, res, next) => {
 });
 app.use('/api/staff-payroll', staffRoutes);
 
+// Notifications endpoint
+app.get('/api/notifications', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    const [rows] = await pool.query('SELECT * FROM notifications ORDER BY id DESC LIMIT 50');
+    res.json(rows);
+  } catch (err) {
+    res.json([]);
+  }
+});
+
 // Centralized error handler
 app.use(errorMiddleware);
 

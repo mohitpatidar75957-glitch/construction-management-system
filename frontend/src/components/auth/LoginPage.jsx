@@ -61,9 +61,12 @@ export default function LoginPage() {
         className="login-glass-shell animate-fade-in"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '32px',
-          alignItems: 'center'
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+          gap: '24px',
+          alignItems: 'center',
+          width: '100%',
+          maxWidth: '960px',
+          boxSizing: 'border-box'
         }}
       >
         {/* Left Side: Brand Overview & Enterprise Highlights */}
@@ -149,8 +152,8 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Security & Offline Badges (Single Line Flex) */}
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'nowrap', paddingTop: '4px' }}>
+          {/* Security & Offline Badges */}
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', paddingTop: '4px' }}>
             <span className="glass-pill" style={{ padding: '5px 10px', fontSize: '10.5px', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>
               ⚡ 19 Modules
             </span>

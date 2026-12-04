@@ -481,7 +481,56 @@ button.glass-pill.active-blue {
 
 @media (max-width: 768px) {
   .glass-sidebar-capsule {
-    display: none !important;
+    position: fixed !important;
+    bottom: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 4px 8px !important;
+    gap: 6px !important;
+    z-index: 50 !important;
+    border-radius: 9999px !important;
+  }
+
+  .glass-sidebar-capsule > * {
+    flex-shrink: 0 !important;
+  }
+
+  .glass-sidebar-capsule > div,
+  .glass-sidebar-capsule nav {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: max-content !important;
+    height: 100% !important;
+    overflow: visible !important;
+  }
+
+  .dashboard-view-scroll-container {
+    padding-bottom: 72px !important;
+  }
+
+  /* Ensure tables & bottom tab pills scroll horizontally on mobile instead of clipping */
+  .dashboard-view-scroll-container table {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .dashboard-view-scroll-container .glass-pill {
+    max-width: 100% !important;
+    overflow-x: auto !important;
   }
 }
 
@@ -1625,5 +1674,41 @@ html, body, #root {
   .min-h-screen h2 {
     font-size: 1.35rem !important;
     word-break: break-word !important;
+  }
+}
+
+/* Comprehensive Mobile Fix for Inline Grids, Forms, Dropdowns & All 20+ Sidebar Modules */
+@media (max-width: 768px) {
+  /* Stack inline multi-column grids (like DailyActivityView 2-col form + preview) */
+  .dashboard-view-scroll-container [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Prevent inputs/selects/buttons from overflowing cards */
+  .dashboard-view-scroll-container input,
+  .dashboard-view-scroll-container select,
+  .dashboard-view-scroll-container textarea {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Prevent profile/notification dropdowns from clipping on left/right edges */
+  header [class*="absolute"],
+  .glass-topbar [class*="absolute"] {
+    max-width: calc(100vw - 24px) !important;
+  }
+}
+
+/* Prevent any card, chart, or flex child from overflowing 360px-768px mobile viewports */
+@media (max-width: 768px) {
+  .dashboard-view-scroll-container > *,
+  .dashboard-view-scroll-container .glass-card {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-view-scroll-container canvas,
+  .dashboard-view-scroll-container .recharts-responsive-container {
+    max-width: 100% !important;
   }
 }
