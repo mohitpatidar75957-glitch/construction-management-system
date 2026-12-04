@@ -1712,3 +1712,11 @@ html, body, #root {
     max-width: 100% !important;
   }
 }
+
+/* Fix fixed-height glass-cards overlapping on mobile when inner grids stack */
+@media (max-width: 768px) {
+  .dashboard-view-scroll-container .glass-card {
+    height: auto !important;
+    max-height: none !important;
+  }
+}
