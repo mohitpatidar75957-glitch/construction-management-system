@@ -1808,11 +1808,24 @@ html, body, #root {
   }
 }
 
-/* Keep mobile buttons single-line and compact instead of tall multi-line pills */
+/* Keep mobile buttons single-line and compact, EXCEPT circular icon buttons */
 @media (max-width: 640px) {
-  .dashboard-view-scroll-container button {
-    white-space: nowrap !important;
+  .dashboard-view-scroll-container button:not(.rounded-full):not([style*="border-radius: 50%"]):not([style*="border-radius:9999px"]) {
     font-size: 12px !important;
     padding: 8px 12px !important;
+  }
+
+  /* Fix StatCard top-right circular arrow buttons so they never stretch into wide pills */
+  .dashboard-view-scroll-container button[style*="border-radius: 50%"],
+  .dashboard-view-scroll-container button.rounded-full {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 }
