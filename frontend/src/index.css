@@ -1612,6 +1612,8 @@ html, body, #root {
 
   /* Topbar wraps cleanly on mobile */
   .glass-topbar,
+  .glass-topbar.glass-pill,
+  header.glass-pill,
   header {
     flex-wrap: wrap !important;
     gap: 8px !important;
@@ -1701,9 +1703,9 @@ html, body, #root {
   }
 
   /* Prevent profile/notification dropdowns from clipping on left/right edges */
+  .glass-dropdown-menu,
   header [class*="absolute"],
-  .glass-topbar [class*="absolute"],
-  .glass-topbar [style*="position: absolute"] {
+  .glass-topbar [class*="absolute"] {
     position: fixed !important;
     left: 12px !important;
     right: 12px !important;
@@ -1742,5 +1744,14 @@ html, body, #root {
   .dashboard-view-scroll-container [style*="grid-template-columns"] > div {
     height: auto !important;
     max-height: none !important;
+  }
+}
+
+/* Force compact rounded-rect topbar on mobile (overrides glass-pill 9999px) */
+@media (max-width: 768px) {
+  .dashboard-main-content > div:first-child,
+  .dashboard-main-content > header:first-child {
+    border-radius: 18px !important;
+    padding: 10px !important;
   }
 }
