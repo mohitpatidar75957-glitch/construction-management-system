@@ -1752,10 +1752,9 @@ html, body, #root {
   }
 }
 
-/* Compact mobile topbar: hide Welcome pill, Search bar, and Ctrl+K shortcut on small screens */
+/* Compact mobile topbar: hide Welcome pill (not hamburger button), Search bar, and Ctrl+K shortcut */
 @media (max-width: 640px) {
-  .dashboard-main-content > header:first-child > div:first-child,
-  .dashboard-main-content > div:first-child > div:first-child,
+  .dashboard-main-content > header:first-child > div:first-child > div,
   .dashboard-main-content > header:first-child > div:nth-child(2),
   .dashboard-main-content > div:first-child > div:nth-child(2) {
     display: none !important;
