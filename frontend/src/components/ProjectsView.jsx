@@ -2292,6 +2292,7 @@ export default function ProjectsView() {
             </button>
           </div>
         </div>
+        {deleteConfirmModal}
 
         {/* Row 1: 4 Contract Financial Intelligence Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>

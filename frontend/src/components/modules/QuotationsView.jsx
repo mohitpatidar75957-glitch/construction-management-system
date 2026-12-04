@@ -561,20 +561,28 @@ export default function QuotationsView() {
           </form>
         </div>
       )}
-      {/* Custom Delete Confirmation Modal */}
+      {/* Custom Delete Confirmation Modal (Matching Accounts Theme) */}
       {deleteConfirmQuote && (
-        <div className="fixed inset-0 z-[130] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div style={{ padding: '24px' }} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm space-y-4">
-            <h3 className="font-extrabold text-slate-900 text-lg">Delete Quotation?</h3>
-            <p className="text-sm text-slate-600">
-              Are you sure you want to delete quotation <strong>{deleteConfirmQuote.id}</strong> ({deleteConfirmQuote.clientName})?
+        <div className="fixed inset-0 z-[130] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div style={{ padding: '24px' }} className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/80 w-full max-w-md space-y-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-red-50 border border-red-100 text-red-500 flex items-center justify-center shrink-0">
+                <HiOutlineTrash size={20} />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-base">Delete Quotation?</h3>
+                <p className="text-xs text-slate-500">This action cannot be undone</p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Are you sure you want to permanently delete quotation <strong>"{deleteConfirmQuote.id}"</strong> for <strong>{deleteConfirmQuote.clientName}</strong>?
             </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setDeleteConfirmQuote(null)} style={{ padding: '8px 16px' }} className="rounded-xl border border-slate-300 text-sm font-semibold cursor-pointer">
+            <div className="border-t border-slate-200/80 pt-4 flex justify-end gap-2.5">
+              <button type="button" onClick={() => setDeleteConfirmQuote(null)} style={{ padding: '8px 18px' }} className="rounded-full border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 cursor-pointer">
                 Cancel
               </button>
-              <button type="button" onClick={confirmDelete} style={{ padding: '8px 16px' }} className="rounded-xl bg-red-600 text-white text-sm font-bold cursor-pointer">
-                Delete
+              <button type="button" onClick={confirmDelete} style={{ padding: '8px 18px' }} className="rounded-full bg-red-600 text-white text-xs font-bold hover:bg-red-700 shadow-sm cursor-pointer">
+                Delete Quotation
               </button>
             </div>
           </div>
