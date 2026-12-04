@@ -481,20 +481,7 @@ button.glass-pill.active-blue {
 
 @media (max-width: 768px) {
   .glass-sidebar-capsule {
-    position: relative !important;
-    width: 46px !important;
-    min-width: 46px !important;
-    max-width: 46px !important;
-    height: 100% !important;
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding: 6px 3px !important;
-    gap: 6px !important;
-    border-radius: 9999px !important;
+    display: none !important;
   }
 
   .glass-sidebar-capsule > * {
