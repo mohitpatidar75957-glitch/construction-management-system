@@ -3679,6 +3679,7 @@ export default function ProjectsView() {
           </table>
         </div>
       </div>
+      {deleteConfirmModal}
     </div>
   );
 }
