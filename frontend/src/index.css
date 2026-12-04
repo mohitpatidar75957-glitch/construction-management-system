@@ -1501,3 +1501,104 @@ select option:checked {
   font-weight: 800 !important;
   color: #0F172A !important;
 }
+
+
+/* ==========================================================================
+   GLOBAL RESPONSIVE OVERRIDES (Mobile, Tablet & All Screen Sizes)
+   ========================================================================== */
+
+/* Smooth touch scrolling & prevent horizontal page overflow */
+html, body, #root {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Responsive tables everywhere: wrap & scroll horizontally on small screens */
+.dashboard-view-scroll-container table {
+  min-width: 640px;
+}
+
+.dashboard-view-scroll-container .overflow-x-auto,
+.dashboard-view-scroll-container [class*="table"],
+.dashboard-view-scroll-container [class*="register"] {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tablet & Small Laptop (<= 1024px) */
+@media (max-width: 1024px) {
+  .glass-shell {
+    padding: 14px !important;
+    border-radius: 22px !important;
+  }
+
+  .dashboard-layout-row {
+    gap: 12px !important;
+  }
+}
+
+/* Mobile & Small Tablet (<= 768px) */
+@media (max-width: 768px) {
+  .glass-shell {
+    padding: 10px !important;
+    border-radius: 16px !important;
+  }
+
+  .dashboard-layout-row {
+    gap: 8px !important;
+  }
+
+  /* Keep sidebar compact on mobile so main content has plenty of room */
+  .glass-sidebar,
+  aside.glass-pill {
+    width: 48px !important;
+    min-width: 48px !important;
+    padding: 8px 4px !important;
+  }
+
+  /* Topbar wraps cleanly on mobile */
+  .glass-topbar,
+  header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  /* Ensure headings & KPI numbers scale nicely on mobile */
+  h1, .page-title, .module-title {
+    font-size: 1.25rem !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Modals fit mobile viewports without clipping */
+  [role="dialog"],
+  .fixed.inset-0 > div {
+    max-width: calc(100vw - 20px) !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Small Mobile (<= 640px) */
+@media (max-width: 640px) {
+  .glass-shell {
+    padding: 8px !important;
+    border-radius: 14px !important;
+  }
+
+  /* Collapse rigid multi-column grids on phones */
+  .dashboard-view-scroll-container .grid-cols-3,
+  .dashboard-view-scroll-container .grid-cols-4,
+  .dashboard-view-scroll-container .grid-cols-5 {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+
+  /* Allow 2-col KPI grids to stay 2-col if needed, or stack on very narrow phones */
+  .dashboard-view-scroll-container .grid-cols-2 {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+
+  /* Header action buttons wrap cleanly */
+  .dashboard-view-scroll-container .flex.items-center.justify-between {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+}
