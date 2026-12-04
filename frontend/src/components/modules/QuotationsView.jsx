@@ -1,0 +1,502 @@
+import React, { useState } from 'react';
+import {
+  HiOutlineDocumentText,
+  HiOutlinePlus,
+  HiOutlinePrinter,
+  HiOutlineEye,
+  HiOutlineTrash,
+  HiOutlineCheckCircle,
+  HiOutlineXMark
+} from 'react-icons/hi2';
+
+const DEFAULT_QUOTATIONS = [
+  {
+    id: 'QT-2026-001',
+    clientName: 'Mr. DABI JI',
+    location: 'DHAR ROAD, INDORE',
+    date: '2026-11-19',
+    packageName: 'Premium Package (Civil Work)',
+    ratePerSqft: 1600,
+    builtUpArea: 2000,
+    gstPercent: 18,
+    timeline: '8-10 MONTHS',
+    status: 'SENT',
+    studioName: 'DOT THREE DESIGN STUDIO',
+    studioTagline: 'ARCHITECTURE | INTERIOR | LANDSCAPE | FURNITURE',
+    phone: '9806050877, 7509933333',
+    email: 'dotthreedesignstudio@gmail.com',
+    website: 'www.dotthreedesignstudio.com'
+  }
+];
+
+const SCOPE_OF_WORK = [
+  'Setting Out work (Site Layout) — (साईट लेआउट)',
+  'Excavation for Foundation — (नीव की खुदाई)',
+  'Back filling and Compaction — (मुर्रम का भराव एवं कुटाई)',
+  'Construction of RCC Foundation, Columns, Plinth Beam, Roof Beam and Slab (Reinforcing steel, Placing concrete, Vibrating, Curing)',
+  'Brickwork — (जुडाई का कार्य)',
+  'Electrical conduiting & Modular box fixing — (बिजली के पाईप व मॉड्युलर बॉक्स फिक्सिंग)',
+  'Plastering (Internal & External) — (प्लॉस्टर का कार्य)',
+  'Putty and paint work',
+  'Door / Window fixing',
+  'Flooring work',
+  'Quality control check by client engineer shall be binding on builder',
+  'Mode of measurements are as per prevailing market standards (छत नपती का तरीका मौजुदा बाजार तरीके के अनुसार रहेगा)'
+];
+
+const PAYMENT_STAGES = [
+  { sno: 1, pct: '15%', stage: 'Advance Before Starting of Construction' },
+  { sno: 2, pct: '15%', stage: 'On Completion of Plinth Level & Start of brick work' },
+  { sno: 3, pct: '20%', stage: 'On Casting of 1st Slab & Start of brick work' },
+  { sno: 4, pct: '15%', stage: 'On Casting of 2nd Slab & Start of brick work' },
+  { sno: 5, pct: '10%', stage: 'On Start of Plaster Work' },
+  { sno: 6, pct: '10%', stage: 'On Start of Flooring Work' },
+  { sno: 7, pct: '5%', stage: 'On Start of Painting Work' },
+  { sno: 8, pct: '5%', stage: 'On Start of Electric Work' },
+  { sno: 9, pct: '5%', stage: 'On Possession (handover)' }
+];
+
+const PACKAGE_SPECS = [
+  { sno: 1, element: 'Design & Drawings', activity: '2D floor plan, 3D Elevation, GFC, Structural & Soil report', brand: 'Consultant Architect / NABL Labs', rate: '35/- Sq.ft (Included)' },
+  { sno: 2, element: 'Sub Structure', activity: 'Excavation upto 8 ft, Backfilling, Anti-termite (IS 6313)', brand: 'Premise / Equivalent', rate: 'Included in package' },
+  { sno: 3, element: 'Structural Work', activity: 'Plinth 2 ft, Floor height 11 ft, Steel 3 kg/sqft, M20 Concrete, Red Brick Masonry', brand: 'Shivangi / Amba Shakti / Moira • Wonder / Mycem / JK Super', rate: 'Steel 70/kg • Cement 320/Bag' },
+  { sno: 4, element: 'Plaster', activity: 'Internal (2 coat) & External plaster (2 coat with waterproofing)', brand: 'River sand (balu) / M-sand', rate: 'As per market rate' },
+  { sno: 5, element: 'Waterproofing', activity: 'Washroom Brickbat coba & Terrace Dr. Fixit Fastflex (2 Coat)', brand: 'Dr. Fixit / IT Flooring', rate: 'Included in package' },
+  { sno: 6, element: 'Flooring & Tiles', activity: 'Vitrified Tiles, Kitchen Dado, Anti-Skid Balcony/Toilet, Granite Staircase', brand: 'Kajaria / Somany / Johnson', rate: 'Tiles 45-50/sqft • Granite 110-140/sqft' },
+  { sno: 7, element: 'Electrical & Plumbing', activity: 'FRLS Wires, Modular Switches, UPVC/CPVC & SWR Pipes', brand: 'Polycab / Anchor / Legrand • Finolex / Kisan', rate: 'Included in package' },
+  { sno: 8, element: 'Doors & Windows', activity: 'Veneer Main Door, Mica Internal Doors, WPC Washroom, 3-track Aluminium Windows', brand: 'Godrej / SS Hardware • Domal Section', rate: 'Main 15k • Int 9k • Win 350/sqft' },
+  { sno: 9, element: 'Painting & POP', activity: '2 coat Putty + Primer + 2 coat Silk Paint, Plain Gypsum POP (25%)', brand: 'Asian / Berger / Dulux', rate: 'POP upto 70/- sqft' },
+  { sno: 10, element: 'CP Fittings & Water Tank', activity: 'Wall mounted EWC, Diverter, 6000L UG Tank + 1000L OH Tank', brand: 'Jaquar / Plumber / Parryware', rate: 'Master Toilet upto 25,000/-' }
+];
+
+const ASSUMPTIONS = [
+  'Water & electricity will be client scope',
+  'Excavation up to 8\' depth including dewatering (additional cost above 8\' or hard rock)',
+  '1 washroom considered for every 500 sq.ft area',
+  'All work will be concealed, Electric points will be as per drawing',
+  'All material prices are only indicative and subject to market changes',
+  'Wall thickness: Internal = 4", External = 8", Parapet wall (3\' ht) in 4" red bricks',
+  'Floor to floor height will be 11\'-0" & Headroom clear height 9 feet',
+  'Only 1 kitchen & 1 waist-slab staircase considered for this quotation'
+];
+
+const EXCLUSIONS = [
+  'Special Elevation Features (Deviations from standard Architectural Elevation)',
+  'Setback development area outside plinth / Built-up area',
+  'Surrounding Boundary wall, Main Gate outside built up area',
+  'Septic tank, soak pit & Bore well / Rain water harvesting',
+  'Isolated Foundation above 6\' depth & Circular/Helical staircase & Lift',
+  'External and Internal Electrical & lighting Fixtures, Solar System & DG Back up',
+  'Video Door Phone, Geyser, Inverter, Home Automation, Camera, Wi-Fi Line',
+  'Interior Designs, Landscaping works, Furniture work, Vanity, Terrace Gazebo'
+];
+
+export default function QuotationsView() {
+  const [quotations, setQuotations] = useState(DEFAULT_QUOTATIONS);
+  const [selectedQuote, setSelectedQuote] = useState(null);
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [form, setForm] = useState({
+    clientName: '',
+    location: 'INDORE',
+    ratePerSqft: 1600,
+    builtUpArea: 1500,
+    timeline: '8-10 MONTHS',
+    packageName: 'Premium Package (Civil Work)'
+  });
+
+  const handleCreate = (e) => {
+    e.preventDefault();
+    if (!form.clientName.trim()) return;
+    const newQ = {
+      id: `QT-2026-00${quotations.length + 1}`,
+      clientName: form.clientName.trim(),
+      location: form.location.trim() || 'INDORE',
+      date: new Date().toISOString().split('T')[0],
+      packageName: form.packageName,
+      ratePerSqft: Number(form.ratePerSqft) || 1600,
+      builtUpArea: Number(form.builtUpArea) || 1500,
+      gstPercent: 18,
+      timeline: form.timeline || '8-10 MONTHS',
+      status: 'DRAFT',
+      studioName: 'DOT THREE DESIGN STUDIO',
+      studioTagline: 'ARCHITECTURE | INTERIOR | LANDSCAPE | FURNITURE',
+      phone: '9806050877, 7509933333',
+      email: 'dotthreedesignstudio@gmail.com',
+      website: 'www.dotthreedesignstudio.com'
+    };
+    setQuotations([newQ, ...quotations]);
+    setSelectedQuote(newQ);
+    setShowNewModal(false);
+    setForm({ clientName: '', location: 'INDORE', ratePerSqft: 1600, builtUpArea: 1500, timeline: '8-10 MONTHS', packageName: 'Premium Package (Civil Work)' });
+  };
+
+  const handleDelete = (id) => {
+    setQuotations(quotations.filter(q => q.id !== id));
+    if (selectedQuote?.id === id) setSelectedQuote(null);
+  };
+
+  const totalValue = (q) => q.ratePerSqft * q.builtUpArea;
+
+  return (
+    <div className="module-view-container space-y-5 pb-8">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Client Quotations & BOQ Proposals
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Generate, preview, and print complete civil work quotations with Annexure A, Package Specs, Exclusions & Payment Stages.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNewModal(true)}
+          style={{ padding: '10px 20px' }}
+          className="inline-flex items-center gap-2 rounded-full bg-slate-900 text-white text-sm font-bold shadow-md hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <HiOutlinePlus size={18} />
+          New Quotation
+        </button>
+      </div>
+
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="glass-card p-4">
+          <div className="text-xs font-bold text-slate-500 uppercase">Total Quotations</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1">{quotations.length}</div>
+        </div>
+        <div className="glass-card p-4">
+          <div className="text-xs font-bold text-slate-500 uppercase">Standard Rate</div>
+          <div className="text-2xl font-extrabold text-blue-600 mt-1">₹ 1,600 / sq.ft</div>
+        </div>
+        <div className="glass-card p-4">
+          <div className="text-xs font-bold text-slate-500 uppercase">Sent / Active</div>
+          <div className="text-2xl font-extrabold text-emerald-600 mt-1">
+            {quotations.filter(q => q.status === 'SENT' || q.status === 'APPROVED').length}
+          </div>
+        </div>
+        <div className="glass-card p-4">
+          <div className="text-xs font-bold text-slate-500 uppercase">Total Quoted Value</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1">
+            ₹ {(quotations.reduce((acc, q) => acc + totalValue(q), 0) / 100000).toFixed(2)} L
+          </div>
+        </div>
+      </div>
+
+      {/* Quotations List */}
+      <div className="glass-card p-4 md:p-5 overflow-x-auto">
+        <h2 className="text-base font-extrabold text-slate-900 mb-3">Saved Quotations</h2>
+        <table className="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr className="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+              <th className="py-2.5 px-3">Quote ID</th>
+              <th className="py-2.5 px-3">Client & Location</th>
+              <th className="py-2.5 px-3">Rate / Sq.ft</th>
+              <th className="py-2.5 px-3">Area (Sq.ft)</th>
+              <th className="py-2.5 px-3">Est. Value</th>
+              <th className="py-2.5 px-3">Status</th>
+              <th className="py-2.5 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 text-sm">
+            {quotations.map((q) => (
+              <tr key={q.id} className="hover:bg-white/60 transition-colors">
+                <td className="py-3 px-3 font-bold text-blue-600">{q.id}</td>
+                <td className="py-3 px-3">
+                  <div className="font-bold text-slate-900">{q.clientName}</div>
+                  <div className="text-xs text-slate-500">{q.location} • {q.date}</div>
+                </td>
+                <td className="py-3 px-3 font-semibold">₹ {q.ratePerSqft.toLocaleString('en-IN')}</td>
+                <td className="py-3 px-3">{q.builtUpArea.toLocaleString('en-IN')} sq.ft</td>
+                <td className="py-3 px-3 font-bold text-slate-900">
+                  ₹ {(totalValue(q) / 100000).toFixed(2)} Lakhs
+                </td>
+                <td className="py-3 px-3">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">
+                    <HiOutlineCheckCircle size={14} />
+                    {q.status}
+                  </span>
+                </td>
+                <td className="py-3 px-3 text-right">
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedQuote(q)}
+                      style={{ padding: '6px 14px' }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer"
+                    >
+                      <HiOutlineEye size={14} /> Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(q.id)}
+                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
+                      title="Delete"
+                    >
+                      <HiOutlineTrash size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Full Quotation Document Preview Modal */}
+      {selectedQuote && (
+        <div className="fixed inset-0 z-[120] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90dvh] flex flex-col overflow-hidden">
+            <div style={{ padding: '14px 20px' }} className="flex items-center justify-between border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="font-extrabold text-slate-900">{selectedQuote.id} — {selectedQuote.clientName}</h3>
+                <p className="text-xs text-slate-500">{selectedQuote.studioName}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{ padding: '7px 14px' }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  <HiOutlinePrinter size={15} /> Print / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedQuote(null)}
+                  className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
+                >
+                  <HiOutlineXMark size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div style={{ padding: '20px 24px' }} className="overflow-y-auto space-y-5 text-sm text-slate-800 leading-relaxed">
+              {/* Page 1: Letterhead & Cover Letter */}
+              <div style={{ padding: '20px', pageBreakAfter: 'always' }} className="border border-slate-300 rounded-xl space-y-3 bg-white">
+                <div className="h-2 w-full bg-gradient-to-r from-slate-900 via-slate-800 to-amber-600 rounded-t-lg -mt-1 mb-3"></div>
+                <div className="border-b-2 border-amber-600 pb-3 flex flex-wrap justify-between gap-2">
+                  <div>
+                    <div className="text-lg font-black text-slate-900">{selectedQuote.studioName}</div>
+                    <div className="text-[11px] font-semibold text-slate-500">{selectedQuote.studioTagline}</div>
+                  </div>
+                  <div className="text-xs text-right text-slate-600">
+                    <div>Date: {selectedQuote.date}</div>
+                    <div>{selectedQuote.phone}</div>
+                  </div>
+                </div>
+                <div className="font-bold">To, {selectedQuote.clientName}</div>
+                <div className="text-xs text-slate-600">{selectedQuote.location}</div>
+                <p className="font-semibold">Sub: We are pleased to offer you, our consultancy for the following project.</p>
+                <p>
+                  <strong>PART - A:</strong> Civil work costing @ <strong>Rs {selectedQuote.ratePerSqft} per sq.ft only</strong> ({selectedQuote.builtUpArea} sq.ft = ₹ {(totalValue(selectedQuote) / 100000).toFixed(2)} Lakhs + {selectedQuote.gstPercent}% GST).
+                  Time required for completion: <strong>"{selectedQuote.timeline}"</strong>.
+                </p>
+              </div>
+
+              {/* Page 3-5: Package Specifications (Purple Table) */}
+              <div style={{ padding: '16px', pageBreakAfter: 'always' }} className="border border-slate-300 rounded-xl space-y-2 bg-white overflow-x-auto">
+                <h4 className="font-black text-slate-900">Fully Customizable Packages — Specifications ({selectedQuote.packageName})</h4>
+                <table className="w-full text-xs border border-slate-400">
+                  <thead className="bg-slate-200 font-bold">
+                    <tr>
+                      <th className="p-2 border border-slate-400">S.No</th>
+                      <th className="p-2 border border-slate-400">Element</th>
+                      <th className="p-2 border border-slate-400">Activities</th>
+                      <th className="p-2 border border-slate-400">Brand (if applicable)</th>
+                      <th className="p-2 border border-slate-400">Rates (incl. tax)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-purple-100/70">
+                    {PACKAGE_SPECS.map((sp) => (
+                      <tr key={sp.sno}>
+                        <td className="p-2 border border-slate-400 text-center font-bold">{sp.sno}</td>
+                        <td className="p-2 border border-slate-400 font-bold">{sp.element}</td>
+                        <td className="p-2 border border-slate-400">{sp.activity}</td>
+                        <td className="p-2 border border-slate-400">{sp.brand}</td>
+                        <td className="p-2 border border-slate-400 font-semibold">{sp.rate}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Page 2: Annexure A */}
+              <div className="border border-slate-200 rounded-xl p-5 space-y-2">
+                <h4 className="font-black text-slate-900 underline">ANNEXURE A — SCOPE OF WORK (कार्य का दायरा)</h4>
+                <ul className="list-disc pl-5 space-y-1 text-xs">
+                  {SCOPE_OF_WORK.map((item, idx) => <li key={idx}>{item}</li>)}
+                </ul>
+                <p className="text-xs font-bold text-amber-800 bg-amber-50 p-2 rounded-lg mt-2">
+                  NOTE: Electricity, Water supply, Space for raw material storage & labour hutments will be in client's scope.
+                </p>
+              </div>
+
+              {/* Page 6 & 7: Exclusions & Assumptions (Yellow Header Tables) */}
+              <div style={{ padding: '16px', pageBreakAfter: 'always' }} className="border border-slate-300 rounded-xl space-y-3 bg-white">
+                <table className="w-full text-xs border border-slate-400">
+                  <thead style={{ background: '#FFFF00' }} className="font-black text-slate-900">
+                    <tr>
+                      <th className="p-2 border border-slate-400 w-14">S.No</th>
+                      <th className="p-2 border border-slate-400">Exclusion List</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {EXCLUSIONS.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="p-1.5 border border-slate-400 text-center font-semibold">{idx + 1}</td>
+                        <td className="p-1.5 border border-slate-400">{item}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <table className="w-full text-xs border border-slate-400">
+                  <thead style={{ background: '#FFFF00' }} className="font-black text-slate-900">
+                    <tr>
+                      <th className="p-2 border border-slate-400 w-14">S.No</th>
+                      <th className="p-2 border border-slate-400">Assumptions & Conditions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ASSUMPTIONS.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="p-1.5 border border-slate-400 text-center font-semibold">{idx + 1}</td>
+                        <td className="p-1.5 border border-slate-400">{item}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Page 8: Payment Terms */}
+              <div className="border border-slate-200 rounded-xl p-5 space-y-2">
+                <h4 className="font-black text-slate-900">Payment Terms & Conditions (100%)</h4>
+                <table className="w-full text-xs border border-slate-200">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="p-2 border border-slate-200">S.No</th>
+                      <th className="p-2 border border-slate-200">%</th>
+                      <th className="p-2 border border-slate-200">Amount (₹)</th>
+                      <th className="p-2 border border-slate-200">Stage of Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PAYMENT_STAGES.map((st) => {
+                      const pctNum = parseFloat(st.pct) / 100;
+                      const stageAmt = Math.round(totalValue(selectedQuote) * pctNum);
+                      return (
+                        <tr key={st.sno}>
+                          <td className="p-2 border border-slate-200 text-center">{st.sno}</td>
+                          <td className="p-2 border border-slate-200 font-bold text-center">{st.pct}</td>
+                          <td className="p-2 border border-slate-200 font-bold text-right">₹ {stageAmt.toLocaleString('en-IN')}</td>
+                          <td className="p-2 border border-slate-200">{st.stage}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Page 9: General Terms & Signatures */}
+              <div style={{ padding: '16px' }} className="border border-slate-200 rounded-xl space-y-4">
+                <h4 className="font-black text-slate-900">General Terms & Conditions</h4>
+                <p className="text-xs text-slate-600">
+                  <strong>NOTE: MAKE TO BE APPROVED BY CLIENT / PMC BEFORE EXECUTING THE WORK.</strong> Further, in case if all of the above approved makes of a particular item is not available in the market due to certain reason, equivalent make to be approved by Client/Engineer/PMC before use.
+                </p>
+                <div className="grid grid-cols-2 gap-6 pt-6 text-xs font-bold text-slate-700">
+                  <div>
+                    <div>Client Sign:</div>
+                    <div className="border-b border-slate-400 mt-8 w-44"></div>
+                  </div>
+                  <div className="text-right">
+                    <div>Architect's Sign ({selectedQuote.studioName}):</div>
+                    <div className="border-b border-slate-400 mt-8 ml-auto w-44"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Quotation Modal */}
+      {showNewModal && (
+        <div className="fixed inset-0 z-[120] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleCreate} style={{ padding: '24px' }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-slate-900 text-lg">Create New Quotation</h3>
+              <button type="button" onClick={() => setShowNewModal(false)} className="p-1 text-slate-500 cursor-pointer">
+                <HiOutlineXMark size={20} />
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Client Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.clientName}
+                  onChange={e => setForm({ ...form, clientName: e.target.value })}
+                  placeholder="e.g. Mr. DABI JI"
+                  style={{ padding: '10px 12px' }}
+                  className="w-full rounded-xl border border-slate-300"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Site Location</label>
+                <input
+                  type="text"
+                  value={form.location}
+                  onChange={e => setForm({ ...form, location: e.target.value })}
+                  style={{ padding: '10px 12px' }}
+                  className="w-full rounded-xl border border-slate-300"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Rate (₹ / sq.ft)</label>
+                  <input
+                    type="number"
+                    value={form.ratePerSqft}
+                    onChange={e => setForm({ ...form, ratePerSqft: e.target.value })}
+                    style={{ padding: '10px 12px' }}
+                    className="w-full rounded-xl border border-slate-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Built-up Area (sq.ft)</label>
+                  <input
+                    type="number"
+                    value={form.builtUpArea}
+                    onChange={e => setForm({ ...form, builtUpArea: e.target.value })}
+                    style={{ padding: '10px 12px' }}
+                    className="w-full rounded-xl border border-slate-300"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Completion Timeline</label>
+                <input
+                  type="text"
+                  value={form.timeline}
+                  onChange={e => setForm({ ...form, timeline: e.target.value })}
+                  style={{ padding: '10px 12px' }}
+                  className="w-full rounded-xl border border-slate-300"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '9px 18px' }} className="rounded-xl border border-slate-300 text-sm font-semibold cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" style={{ padding: '9px 18px' }} className="rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer">
+                Create Quotation
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

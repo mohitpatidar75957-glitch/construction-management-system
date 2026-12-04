@@ -17,6 +17,7 @@ import PurchaseOrdersView from '../components/modules/PurchaseOrdersView';
 import VendorsView from '../components/modules/VendorsView';
 import TaskGanttView from '../components/modules/TaskGanttView';
 import BoqEstimatesView from '../components/modules/BoqEstimatesView';
+import QuotationsView from '../components/modules/QuotationsView';
 import ApprovalsView from '../components/modules/ApprovalsView';
 import DocumentManagerView from '../components/modules/DocumentManagerView';
 import CashBookView from '../components/modules/CashBookView';
@@ -80,6 +81,8 @@ export default function AppRoutes({ activeTab, setActiveTab }) {
       return <TaskGanttView />;
     case 'boq_estimates':
       return <BoqEstimatesView />;
+    case 'quotations':
+      return <QuotationsView />;
     case 'approvals':
       return <ApprovalsView />;
     case 'documents':

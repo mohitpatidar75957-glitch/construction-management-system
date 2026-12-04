@@ -469,17 +469,34 @@ export default function ProjectsView() {
 
   const handleDelete = (id, e) => {
     e.stopPropagation();
-    if (window.confirm("Are you sure you want to delete this construction site?")) {
-      api.deleteProject(id).then(() => {
-        setSelectedProject(null);
-        loadProjects();
-      });
-    }
+    setDeleteConfirmId(id);
+  };
+
+  const confirmDeleteSite = () => {
+    if (!deleteConfirmId) return;
+    api.deleteProject(deleteConfirmId).then(() => {
+      setDeleteConfirmId(null);
+      setSelectedProject(null);
+      loadProjects();
+    });
   };
 
   if (loading) {
     return <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>Loading all construction sites...</div>;
   }
+
+  const deleteConfirmModal = deleteConfirmId ? (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+      <div style={{ background: '#fff', borderRadius: '20px', padding: '24px', maxWidth: '400px', width: '100%', boxShadow: '0 24px 50px rgba(0,0,0,0.2)' }}>
+        <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', marginBottom: '8px' }}>Delete Construction Site?</h3>
+        <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '20px' }}>Are you sure you want to delete this construction site? This action cannot be undone.</p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <button type="button" onClick={() => setDeleteConfirmId(null)} style={{ padding: '8px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={confirmDeleteSite} style={{ padding: '8px 16px', borderRadius: '10px', background: '#DC2626', color: '#fff', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Delete Site</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   // =========================================================================
   // 1. FULL-SCREEN / FULL-VIEW REGISTER NEW SITE (Website Theme Matching)
