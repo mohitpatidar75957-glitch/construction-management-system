@@ -528,9 +528,15 @@ button.glass-pill.active-blue {
     -webkit-overflow-scrolling: touch !important;
   }
 
+  .col-row2-right > div:last-child,
   .dashboard-view-scroll-container .glass-pill {
     max-width: 100% !important;
-    overflow-x: auto !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    border-radius: 18px !important;
+    gap: 4px !important;
+    padding: 6px !important;
   }
 }
 
@@ -1715,7 +1721,17 @@ html, body, #root {
 
 /* Fix fixed-height glass-cards overlapping on mobile when inner grids stack */
 @media (max-width: 768px) {
+  .dashboard-view-scroll-container > div,
+  .dashboard-view-scroll-container > div > div,
   .dashboard-view-scroll-container .glass-card {
+    height: auto !important;
+    max-height: none !important;
+    flex: none !important;
+  }
+
+  .col-row2-left,
+  .col-row2-right,
+  .dashboard-view-scroll-container [style*="grid-template-columns"] > div {
     height: auto !important;
     max-height: none !important;
   }
