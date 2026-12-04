@@ -487,18 +487,18 @@ button.glass-pill.active-blue {
     right: 8px !important;
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
-    height: 54px !important;
+    height: auto !important;
     min-height: 54px !important;
-    max-height: 54px !important;
+    max-height: none !important;
     flex-direction: row !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    justify-content: flex-start !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    padding: 4px 8px !important;
-    gap: 6px !important;
+    justify-content: center !important;
+    overflow: visible !important;
+    padding: 6px 8px !important;
+    gap: 4px !important;
     z-index: 50 !important;
-    border-radius: 9999px !important;
+    border-radius: 20px !important;
   }
 
   .glass-sidebar-capsule > * {
@@ -509,15 +509,17 @@ button.glass-pill.active-blue {
   .glass-sidebar-capsule nav {
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 6px !important;
-    width: max-content !important;
-    height: 100% !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
   }
 
   .dashboard-view-scroll-container {
-    padding-bottom: 72px !important;
+    padding-bottom: 110px !important;
   }
 
   /* Ensure tables & bottom tab pills scroll horizontally on mobile instead of clipping */
