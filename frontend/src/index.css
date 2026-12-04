@@ -1703,6 +1703,8 @@ html, body, #root {
   /* Prevent profile/notification dropdowns from clipping on left/right edges */
   header [class*="absolute"],
   .glass-topbar [class*="absolute"] {
+    left: 0 !important;
+    right: auto !important;
     max-width: calc(100vw - 24px) !important;
   }
 }
