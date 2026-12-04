@@ -1602,3 +1602,28 @@ html, body, #root {
     gap: 10px !important;
   }
 }
+
+/* Fix 360px mobile right-edge clipping on Login & Dashboard cards */
+@media (max-width: 480px) {
+  .glass-shell,
+  .glass-shell > div,
+  .dashboard-main-content,
+  .dashboard-view-scroll-container {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* Login page card & inner padding on narrow phones (360px) */
+  .min-h-screen .rounded-3xl,
+  .min-h-screen .rounded-2xl {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 16px !important;
+  }
+
+  .min-h-screen h1,
+  .min-h-screen h2 {
+    font-size: 1.35rem !important;
+    word-break: break-word !important;
+  }
+}
