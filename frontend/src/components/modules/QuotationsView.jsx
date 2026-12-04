@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   HiOutlineDocumentText,
   HiOutlinePlus,
@@ -91,10 +91,41 @@ const EXCLUSIONS = [
   'Interior Designs, Landscaping works, Furniture work, Vanity, Terrace Gazebo'
 ];
 
+const API_QUOTES = 'https://construction-management-system-6gn3.onrender.com/api/quotations';
+
 export default function QuotationsView() {
   const [quotations, setQuotations] = useState(DEFAULT_QUOTATIONS);
   const [selectedQuote, setSelectedQuote] = useState(null);
+  const [deleteConfirmQuote, setDeleteConfirmQuote] = useState(null);
   const [showNewModal, setShowNewModal] = useState(false);
+
+  useEffect(() => {
+    fetch(API_QUOTES)
+      .then(r => r.json())
+      .then(rows => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setQuotations(rows.map(r => ({
+            id: r.quote_code || `QT-${r.id}`,
+            dbId: r.id,
+            clientName: r.client_name,
+            location: r.location || 'INDORE',
+            date: r.quote_date || '',
+            packageName: r.package_name || 'Premium Package (Civil Work)',
+            ratePerSqft: Number(r.rate_per_sqft) || 1600,
+            builtUpArea: Number(r.built_up_area) || 1500,
+            gstPercent: Number(r.gst_percent) || 18,
+            timeline: r.timeline || '8-10 MONTHS',
+            status: r.status || 'SENT',
+            studioName: 'DOT THREE DESIGN STUDIO',
+            studioTagline: 'ARCHITECTURE | INTERIOR | LANDSCAPE | FURNITURE',
+            phone: '9806050877, 7509933333',
+            email: 'dotthreedesignstudio@gmail.com',
+            website: 'www.dotthreedesignstudio.com'
+          })));
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [form, setForm] = useState({
     clientName: '',
     location: 'INDORE',
@@ -104,20 +135,46 @@ export default function QuotationsView() {
     packageName: 'Premium Package (Civil Work)'
   });
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.clientName.trim()) return;
+    const quoteCode = `QT-2026-00${quotations.length + 1}`;
+    const today = new Date().toISOString().split('T')[0];
+    let dbId = null;
+    try {
+      const res = await fetch(API_QUOTES, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quote_code: quoteCode,
+          client_name: form.clientName.trim(),
+          location: form.location.trim() || 'INDORE',
+          quote_date: today,
+          package_name: form.packageName,
+          rate_per_sqft: Number(form.ratePerSqft) || 1600,
+          built_up_area: Number(form.builtUpArea) || 1500,
+          gst_percent: 18,
+          timeline: form.timeline || '8-10 MONTHS',
+          status: 'SENT'
+        })
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        dbId = saved.id;
+      }
+    } catch {}
     const newQ = {
-      id: `QT-2026-00${quotations.length + 1}`,
+      id: quoteCode,
+      dbId,
       clientName: form.clientName.trim(),
       location: form.location.trim() || 'INDORE',
-      date: new Date().toISOString().split('T')[0],
+      date: today,
       packageName: form.packageName,
       ratePerSqft: Number(form.ratePerSqft) || 1600,
       builtUpArea: Number(form.builtUpArea) || 1500,
       gstPercent: 18,
       timeline: form.timeline || '8-10 MONTHS',
-      status: 'DRAFT',
+      status: 'SENT',
       studioName: 'DOT THREE DESIGN STUDIO',
       studioTagline: 'ARCHITECTURE | INTERIOR | LANDSCAPE | FURNITURE',
       phone: '9806050877, 7509933333',
@@ -130,9 +187,16 @@ export default function QuotationsView() {
     setForm({ clientName: '', location: 'INDORE', ratePerSqft: 1600, builtUpArea: 1500, timeline: '8-10 MONTHS', packageName: 'Premium Package (Civil Work)' });
   };
 
-  const handleDelete = (id) => {
-    setQuotations(quotations.filter(q => q.id !== id));
-    if (selectedQuote?.id === id) setSelectedQuote(null);
+  const confirmDelete = async () => {
+    if (!deleteConfirmQuote) return;
+    if (deleteConfirmQuote.dbId) {
+      try {
+        await fetch(`${API_QUOTES}/${deleteConfirmQuote.dbId}`, { method: 'DELETE' });
+      } catch {}
+    }
+    setQuotations(quotations.filter(q => q.id !== deleteConfirmQuote.id));
+    if (selectedQuote?.id === deleteConfirmQuote.id) setSelectedQuote(null);
+    setDeleteConfirmQuote(null);
   };
 
   const totalValue = (q) => q.ratePerSqft * q.builtUpArea;
@@ -230,7 +294,7 @@ export default function QuotationsView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(q.id)}
+                      onClick={() => setDeleteConfirmQuote(q)}
                       className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
                       title="Delete"
                     >
@@ -495,6 +559,25 @@ export default function QuotationsView() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Custom Delete Confirmation Modal */}
+      {deleteConfirmQuote && (
+        <div className="fixed inset-0 z-[130] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div style={{ padding: '24px' }} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm space-y-4">
+            <h3 className="font-extrabold text-slate-900 text-lg">Delete Quotation?</h3>
+            <p className="text-sm text-slate-600">
+              Are you sure you want to delete quotation <strong>{deleteConfirmQuote.id}</strong> ({deleteConfirmQuote.clientName})?
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" onClick={() => setDeleteConfirmQuote(null)} style={{ padding: '8px 16px' }} className="rounded-xl border border-slate-300 text-sm font-semibold cursor-pointer">
+                Cancel
+              </button>
+              <button type="button" onClick={confirmDelete} style={{ padding: '8px 16px' }} className="rounded-xl bg-red-600 text-white text-sm font-bold cursor-pointer">
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

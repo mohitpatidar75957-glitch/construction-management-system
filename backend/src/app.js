@@ -78,6 +78,42 @@ app.get('/api/vendors', async (req, res) => {
   }
 });
 
+// Quotations endpoints
+app.get('/api/quotations', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    await pool.query(`CREATE TABLE IF NOT EXISTS quotations (id SERIAL PRIMARY KEY, quote_code VARCHAR(50), client_name VARCHAR(150) NOT NULL, location VARCHAR(150), quote_date VARCHAR(30), package_name VARCHAR(150), rate_per_sqft NUMERIC(12,2) DEFAULT 1600, built_up_area NUMERIC(12,2) DEFAULT 1500, gst_percent NUMERIC(5,2) DEFAULT 18, timeline VARCHAR(80), status VARCHAR(30) DEFAULT 'SENT', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+    const [rows] = await pool.query('SELECT * FROM quotations ORDER BY id DESC');
+    res.json(rows);
+  } catch (err) {
+    res.json([]);
+  }
+});
+
+app.post('/api/quotations', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    const { quote_code, client_name, location, quote_date, package_name, rate_per_sqft, built_up_area, gst_percent, timeline, status } = req.body;
+    const [result] = await pool.query(
+      'INSERT INTO quotations (quote_code, client_name, location, quote_date, package_name, rate_per_sqft, built_up_area, gst_percent, timeline, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [quote_code, client_name, location, quote_date, package_name, rate_per_sqft, built_up_area, gst_percent || 18, timeline, status || 'SENT']
+    );
+    res.status(201).json({ id: result.insertId, quote_code, client_name, location, quote_date, package_name, rate_per_sqft, built_up_area, gst_percent: gst_percent || 18, timeline, status: status || 'SENT' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/quotations/:id', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    await pool.query('DELETE FROM quotations WHERE id = ?', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Centralized error handler
 app.use(errorMiddleware);
 
