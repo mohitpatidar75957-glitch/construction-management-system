@@ -34,6 +34,7 @@ import FiveItemSelect from './common/FiveItemSelect';
 
 export default function ProjectsView() {
   const [projects, setProjects] = useState(DEFAULT_PROJECTS);
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
