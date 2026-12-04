@@ -487,13 +487,21 @@ export default function ProjectsView() {
   }
 
   const deleteConfirmModal = deleteConfirmId ? (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-      <div style={{ background: '#fff', borderRadius: '20px', padding: '24px', maxWidth: '400px', width: '100%', boxShadow: '0 24px 50px rgba(0,0,0,0.2)' }}>
-        <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', marginBottom: '8px' }}>Delete Construction Site?</h3>
-        <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '20px' }}>Are you sure you want to delete this construction site? This action cannot be undone.</p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button type="button" onClick={() => setDeleteConfirmId(null)} style={{ padding: '8px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
-          <button type="button" onClick={confirmDeleteSite} style={{ padding: '8px 16px', borderRadius: '10px', background: '#DC2626', color: '#fff', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Delete Site</button>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+      <div style={{ background: 'rgba(255, 255, 255, 0.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: '1.5px solid rgba(255, 255, 255, 0.85)', borderRadius: '24px', padding: '24px', maxWidth: '420px', width: '100%', boxShadow: '0 24px 50px rgba(15,23,42,0.22)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
+          <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#FEF2F2', border: '1px solid #FECACA', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Trash2 size={20} />
+          </div>
+          <div>
+            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Delete Construction Site?</h3>
+            <p style={{ fontSize: '12px', color: '#64748B', margin: 0 }}>This action cannot be undone</p>
+          </div>
+        </div>
+        <p style={{ fontSize: '13px', color: '#475569', marginBottom: '18px', lineHeight: 1.5 }}>Are you sure you want to permanently delete this construction site?</p>
+        <div style={{ borderTop: '1px solid rgba(203, 213, 225, 0.6)', paddingTop: '14px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <button type="button" onClick={() => setDeleteConfirmId(null)} style={{ padding: '8px 18px', borderRadius: '9999px', border: '1px solid rgba(203, 213, 225, 0.8)', background: 'rgba(255,255,255,0.8)', color: '#334155', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={confirmDeleteSite} style={{ padding: '8px 18px', borderRadius: '9999px', background: '#DC2626', color: '#fff', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Delete Site</button>
         </div>
       </div>
     </div>

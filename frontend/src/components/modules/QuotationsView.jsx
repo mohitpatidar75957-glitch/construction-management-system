@@ -564,7 +564,7 @@ export default function QuotationsView() {
       {/* Custom Delete Confirmation Modal (Matching Accounts Theme) */}
       {deleteConfirmQuote && (
         <div className="fixed inset-0 z-[130] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div style={{ padding: '24px' }} className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/80 w-full max-w-md space-y-4">
+          <div style={{ padding: '24px', background: 'rgba(255, 255, 255, 0.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: '1.5px solid rgba(255, 255, 255, 0.85)', borderRadius: '24px' }} className="shadow-2xl w-full max-w-md space-y-4">
             <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-full bg-red-50 border border-red-100 text-red-500 flex items-center justify-center shrink-0">
                 <HiOutlineTrash size={20} />
