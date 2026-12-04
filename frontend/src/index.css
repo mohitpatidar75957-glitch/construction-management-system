@@ -524,8 +524,7 @@ button.glass-pill.active-blue {
     -webkit-overflow-scrolling: touch !important;
   }
 
-  .col-row2-right > div:last-child,
-  .dashboard-view-scroll-container .glass-pill {
+  .col-row2-right > div:last-child {
     max-width: 100% !important;
     width: 100% !important;
     flex-wrap: wrap !important;
@@ -533,6 +532,18 @@ button.glass-pill.active-blue {
     border-radius: 18px !important;
     gap: 4px !important;
     padding: 6px !important;
+  }
+
+  /* Keep StatCard circular arrow spans 32x32px on mobile */
+  .glass-card span.glass-pill[style*="border-radius: 50%"] {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 }
 
