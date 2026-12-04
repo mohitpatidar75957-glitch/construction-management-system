@@ -1615,6 +1615,8 @@ html, body, #root {
   header {
     flex-wrap: wrap !important;
     gap: 8px !important;
+    border-radius: 20px !important;
+    padding: 10px 12px !important;
   }
 
   /* Ensure headings & KPI numbers scale nicely on mobile */
