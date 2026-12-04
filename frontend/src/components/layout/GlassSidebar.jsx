@@ -23,11 +23,12 @@ import {
   HiOutlineCircleStack,
   HiOutlineCog6Tooth,
   HiChevronUp,
-  HiChevronDown
+  HiChevronDown,
+  HiXMark
 } from 'react-icons/hi2';
 
-export default function GlassSidebar({ activeTab, setActiveTab }) {
-  const { user, canAccess } = useAuth();
+export default function GlassSidebar({ activeTab, setActiveTab, mobileOpen = false, onCloseMobile }) {
+  const { user, canAccess, logout } = useAuth();
   const asideRef = useRef(null);
   const navRef = useRef(null);
   const rafRef = useRef(null);
@@ -121,9 +122,77 @@ export default function GlassSidebar({ activeTab, setActiveTab }) {
   const scrollableItems = visibleItems.filter(item => item.id !== 'overview');
 
   return (
-    <aside 
-      ref={asideRef}
-      className="glass-sidebar-capsule"
+    <>
+      {/* Mobile Off-Canvas Drawer (< 768px) */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs md:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        className={`fixed top-0 left-0 h-dvh w-72 max-w-[85vw] z-[100] bg-white/95 backdrop-blur-xl shadow-2xl border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-out md:hidden ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
+        }`}
+        aria-label="Mobile Navigation"
+      >
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/80">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm">SP</div>
+            <span className="font-extrabold text-slate-900 text-base tracking-tight">SitePilot OS</span>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100"
+          >
+            <HiXMark size={22} />
+          </button>
+        </div>
+        <nav className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-1">
+          {visibleItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (onCloseMobile) onCloseMobile();
+                }}
+                className={`w-full min-h-[44px] px-3 py-2.5 rounded-xl flex items-center gap-3 text-left text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Icon size={20} className="shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-slate-200/80">
+          <button
+            type="button"
+            onClick={() => {
+              if (onCloseMobile) onCloseMobile();
+              logout();
+            }}
+            className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-100"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      {/* Desktop & Tablet Floating Vertical Pill Sidebar (>= 768px) */}
+      <aside 
+        ref={asideRef}
+        className="glass-sidebar-capsule hidden md:flex"
       onMouseEnter={() => {
         setIsHovered(true);
         updateScrollState();
@@ -295,5 +364,6 @@ export default function GlassSidebar({ activeTab, setActiveTab }) {
         </button>
       </div>
     </aside>
+    </>
   );
 }

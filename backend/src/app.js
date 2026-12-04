@@ -67,6 +67,17 @@ app.get('/api/notifications', async (req, res) => {
   }
 });
 
+// Vendors endpoint
+app.get('/api/vendors', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    const [rows] = await pool.query('SELECT * FROM vendors ORDER BY id DESC');
+    res.json(rows);
+  } catch (err) {
+    res.json([]);
+  }
+});
+
 // Centralized error handler
 app.use(errorMiddleware);
 

@@ -6,12 +6,13 @@ import {
   HiChevronDown, 
   HiOutlineUser, 
   HiOutlineArrowRightOnRectangle, 
-  HiOutlineShieldCheck 
+  HiOutlineShieldCheck,
+  HiBars3
 } from 'react-icons/hi2';
 import { useAuth } from '../../context/AuthContext';
 import { api, DEFAULT_NOTIFICATIONS } from '../../api/client';
 
-export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifications, setActiveTab }) {
+export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifications, setActiveTab, onOpenMobileMenu }) {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [alertCount, setAlertCount] = useState(4);
@@ -68,8 +69,19 @@ export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifi
 
   return (
     <header className="glass-topbar-header" style={{ position: 'relative', zIndex: 50 }}>
-      {/* Left: Avatar & Welcome Pill */}
+      {/* Left: Hamburger (mobile) + Avatar & Welcome Pill */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="glass-pill md:hidden flex items-center justify-center shrink-0"
+            style={{ width: '44px', height: '44px', cursor: 'pointer', color: '#0F172A' }}
+          >
+            <HiBars3 size={22} />
+          </button>
+        )}
         <div 
           onClick={handleProfileClick}
           className="glass-pill"
