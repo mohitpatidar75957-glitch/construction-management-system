@@ -487,7 +487,7 @@ export default function QuotationsView() {
       {/* New Quotation Modal */}
       {showNewModal && (
         <div className="fixed inset-0 z-[120] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleCreate} style={{ padding: '24px' }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md space-y-4">
+          <form onSubmit={handleCreate} style={{ padding: '24px', background: 'rgba(255, 255, 255, 0.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: '1.5px solid rgba(255, 255, 255, 0.85)', borderRadius: '24px' }} className="shadow-2xl w-full max-w-md space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-lg">Create New Quotation</h3>
               <button type="button" onClick={() => setShowNewModal(false)} className="p-1 text-slate-500 cursor-pointer">
