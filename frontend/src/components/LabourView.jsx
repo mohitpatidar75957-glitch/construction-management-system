@@ -3212,8 +3212,10 @@ export default function LabourView() {
             style={{
               width: '100%',
               maxWidth: '440px',
-              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.95))',
-              border: '1px solid rgba(255, 255, 255, 0.9)',
+              background: 'rgba(255, 255, 255, 0.72)',
+              backdropFilter: 'blur(24px)',
+              WebkitBackdropFilter: 'blur(24px)',
+              border: '1.5px solid rgba(255, 255, 255, 0.85)',
               borderRadius: '24px',
               boxShadow: '0 24px 60px rgba(0, 0, 0, 0.25)',
               padding: '28px',
