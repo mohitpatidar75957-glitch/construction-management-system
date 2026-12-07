@@ -643,8 +643,8 @@ export default function ReportsView() {
                     </span>
                   </td>
                   <td>
-                    <span className="glass-pill" style={{ padding: '2px 8px', fontSize: '10.5px' }}>
-                      <Sun size={11} color="#F59E0B" style={{ display: 'inline', marginRight: '4px' }} />
+                    <span className="glass-pill" style={{ padding: '4px 10px', fontSize: '11px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Sun size={11} color="#F59E0B" />
                       {d.weather || 'Sunny'}
                     </span>
                   </td>
