@@ -84,6 +84,8 @@ export default function VendorsView() {
         name: v.name || v.vendor_name || 'Vendor',
         gst: v.gst || v.gst_number || 'N/A',
         contact: v.contact || v.phone || '',
+        location: v.location || v.city || 'Indore',
+        address: v.address || v.city || '',
         totalPurchased: Number(v.totalPurchased ?? v.total_purchased ?? 0),
         pendingPayable: Number(v.pendingPayable ?? v.pending_dues ?? 0)
       }));

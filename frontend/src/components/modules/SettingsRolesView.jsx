@@ -51,6 +51,7 @@ export default function SettingsRolesView() {
   const [language, setLanguage] = useState('EN');
   const [offlineSync, setOfflineSync] = useState(true);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [deleteConfirmUser, setDeleteConfirmUser] = useState(null);
 
   // Selected user for Super Admin fine-grained permissions editing
   const [editingUser, setEditingUser] = useState(null);
@@ -311,14 +312,17 @@ export default function SettingsRolesView() {
       alert('Super Admin root account cannot be deleted.');
       return;
     }
-    if (!window.confirm(`Are you sure you want to permanently delete user "${targetUser.name}" (${targetUser.email})? This action cannot be undone.`)) {
-      return;
-    }
+    setDeleteConfirmUser(targetUser);
+  };
 
+  const confirmDeleteUser = () => {
+    if (!deleteConfirmUser) return;
+    const targetUser = deleteConfirmUser;
     try {
       deleteUser(targetUser.id);
       auditService.log(`Super Admin permanently deleted user account "${targetUser.name}" (${targetUser.role})`);
       setViewingProfileUser(null);
+      setDeleteConfirmUser(null);
       setSavedSuccessMsg(`User ${targetUser.name} removed successfully.`);
       setTimeout(() => setSavedSuccessMsg(''), 3000);
     } catch (err) {
@@ -1744,6 +1748,29 @@ export default function SettingsRolesView() {
           <div className="fin-sub">IndexedDB Local Buffer for 4G dropouts</div>
         </div>
       </div>
+
+      {deleteConfirmUser && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: '1.5px solid rgba(255, 255, 255, 0.85)', borderRadius: '24px', padding: '24px', maxWidth: '420px', width: '100%', boxShadow: '0 24px 50px rgba(15,23,42,0.22)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#FEF2F2', border: '1px solid #FECACA', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Users size={20} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Delete User Account?</h3>
+                <p style={{ fontSize: '12px', color: '#64748B', margin: 0 }}>This action cannot be undone</p>
+              </div>
+            </div>
+            <p style={{ fontSize: '13px', color: '#475569', marginBottom: '18px', lineHeight: 1.5 }}>
+              Are you sure you want to permanently delete user <strong>"{deleteConfirmUser.name}"</strong> ({deleteConfirmUser.email})?
+            </p>
+            <div style={{ borderTop: '1px solid rgba(203, 213, 225, 0.6)', paddingTop: '14px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" onClick={() => setDeleteConfirmUser(null)} style={{ padding: '8px 18px', borderRadius: '9999px', border: '1px solid rgba(203, 213, 225, 0.8)', background: 'rgba(255,255,255,0.8)', color: '#334155', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
+              <button type="button" onClick={confirmDeleteUser} style={{ padding: '8px 18px', borderRadius: '9999px', background: '#DC2626', color: '#fff', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Delete User</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Staff Users Directory with Admin Permissions Control */}
       <div className="dubai-card clear-table-card">

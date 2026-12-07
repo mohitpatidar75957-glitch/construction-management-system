@@ -32,6 +32,7 @@ export default function PurchaseOrdersView() {
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPoView, setSelectedPoView] = useState(null);
+  const [deleteConfirmPo, setDeleteConfirmPo] = useState(null);
 
   // Toast feedback state
   const [toastMsg, setToastMsg] = useState('');
@@ -177,12 +178,16 @@ export default function PurchaseOrdersView() {
   };
 
   // Delete PO from MySQL
-  const handleDelete = async (id, poNum) => {
-    if (!window.confirm(`Are you sure you want to delete Purchase Order ${poNum}? This cannot be undone.`)) {
-      return;
-    }
+  const handleDelete = (id, poNum) => {
+    setDeleteConfirmPo({ id, poNum });
+  };
+
+  const confirmDeletePo = async () => {
+    if (!deleteConfirmPo) return;
+    const { id, poNum } = deleteConfirmPo;
     try {
       await api.delete(`/modules/purchase-orders/${id}`);
+      setDeleteConfirmPo(null);
       showFeedback(`PO ${poNum} deleted successfully.`);
       loadData();
     } catch (err) {
@@ -779,6 +784,27 @@ export default function PurchaseOrdersView() {
           )}
         </div>
       </div>
+
+      {deleteConfirmPo && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: '1.5px solid rgba(255, 255, 255, 0.85)', borderRadius: '24px', padding: '24px', maxWidth: '420px', width: '100%', boxShadow: '0 24px 50px rgba(15,23,42,0.22)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#FEF2F2', border: '1px solid #FECACA', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Trash2 size={20} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Delete Purchase Order?</h3>
+                <p style={{ fontSize: '12px', color: '#64748B', margin: 0 }}>This action cannot be undone</p>
+              </div>
+            </div>
+            <p style={{ fontSize: '13px', color: '#475569', marginBottom: '18px', lineHeight: 1.5 }}>Are you sure you want to delete Purchase Order <strong>{deleteConfirmPo.poNum}</strong>?</p>
+            <div style={{ borderTop: '1px solid rgba(203, 213, 225, 0.6)', paddingTop: '14px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" onClick={() => setDeleteConfirmPo(null)} style={{ padding: '8px 18px', borderRadius: '9999px', border: '1px solid rgba(203, 213, 225, 0.8)', background: 'rgba(255,255,255,0.8)', color: '#334155', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
+              <button type="button" onClick={confirmDeletePo} style={{ padding: '8px 18px', borderRadius: '9999px', background: '#DC2626', color: '#fff', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Delete PO</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Official PO Voucher Modal */}
       {selectedPoView && (

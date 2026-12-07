@@ -275,7 +275,17 @@ export default function AuditBackupView() {
                   <td>
                     <button 
                       onClick={() => {
-                        setDownloadToast(`✓ Secure archive ${b.id}.sql download initiated successfully`);
+                        const sqlContent = `-- SitePilot Database Snapshot Archive\n-- Snapshot ID: ${b.id}\n-- Timestamp: ${b.timestamp}\n-- Records: ${b.records}\n-- Storage: ${b.target}\n-- Status: ${b.status}\n\n-- Exported from SitePilot Construction Management System\n`;
+                        const blob = new Blob([sqlContent], { type: 'application/sql;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${b.id}.sql`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        setDownloadToast(`✓ Secure archive ${b.id}.sql downloaded to your Downloads folder`);
                         setTimeout(() => setDownloadToast(''), 4000);
                       }}
                       style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(37, 99, 235, 0.2)', background: 'rgba(37, 99, 235, 0.08)', color: '#2563EB', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
