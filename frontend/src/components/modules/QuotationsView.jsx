@@ -5,6 +5,7 @@ import {
   HiOutlinePrinter,
   HiOutlineEye,
   HiOutlineTrash,
+  HiOutlinePencilSquare,
   HiOutlineCheckCircle,
   HiOutlineXMark
 } from 'react-icons/hi2';
@@ -96,6 +97,7 @@ const API_QUOTES = 'https://construction-management-system-6gn3.onrender.com/api
 export default function QuotationsView() {
   const [quotations, setQuotations] = useState(DEFAULT_QUOTATIONS);
   const [selectedQuote, setSelectedQuote] = useState(null);
+  const [editingQuote, setEditingQuote] = useState(null);
   const [deleteConfirmQuote, setDeleteConfirmQuote] = useState(null);
   const [showNewModal, setShowNewModal] = useState(false);
 
@@ -135,9 +137,54 @@ export default function QuotationsView() {
     packageName: 'Premium Package (Civil Work)'
   });
 
+  const handleEditClick = (q) => {
+    setEditingQuote(q);
+    setForm({
+      clientName: q.clientName,
+      location: q.location,
+      ratePerSqft: q.ratePerSqft,
+      builtUpArea: q.builtUpArea,
+      timeline: q.timeline,
+      packageName: q.packageName
+    });
+    setShowNewModal(true);
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.clientName.trim()) return;
+    if (editingQuote) {
+      if (editingQuote.dbId) {
+        try {
+          await fetch(`${API_QUOTES}/${editingQuote.dbId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              client_name: form.clientName.trim(),
+              location: form.location.trim() || 'INDORE',
+              package_name: form.packageName,
+              rate_per_sqft: Number(form.ratePerSqft) || 1600,
+              built_up_area: Number(form.builtUpArea) || 1500,
+              timeline: form.timeline || '8-10 MONTHS',
+              status: editingQuote.status || 'SENT'
+            })
+          });
+        } catch {}
+      }
+      setQuotations(quotations.map(q => q.id === editingQuote.id ? {
+        ...q,
+        clientName: form.clientName.trim(),
+        location: form.location.trim() || 'INDORE',
+        ratePerSqft: Number(form.ratePerSqft) || 1600,
+        builtUpArea: Number(form.builtUpArea) || 1500,
+        timeline: form.timeline || '8-10 MONTHS',
+        packageName: form.packageName
+      } : q));
+      setEditingQuote(null);
+      setShowNewModal(false);
+      setForm({ clientName: '', location: 'INDORE', ratePerSqft: 1600, builtUpArea: 1500, timeline: '8-10 MONTHS', packageName: 'Premium Package (Civil Work)' });
+      return;
+    }
     const quoteCode = `QT-2026-00${quotations.length + 1}`;
     const today = new Date().toISOString().split('T')[0];
     let dbId = null;
@@ -287,18 +334,28 @@ export default function QuotationsView() {
                     <button
                       type="button"
                       onClick={() => setSelectedQuote(q)}
-                      style={{ padding: '6px 14px' }}
+                      style={{ padding: '6px 12px' }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer"
                     >
                       <HiOutlineEye size={14} /> Preview
                     </button>
                     <button
                       type="button"
-                      onClick={() => setDeleteConfirmQuote(q)}
-                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
-                      title="Delete"
+                      onClick={() => handleEditClick(q)}
+                      style={{ padding: '6px 10px' }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+                      title="Edit Quotation"
                     >
-                      <HiOutlineTrash size={16} />
+                      <HiOutlinePencilSquare size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmQuote(q)}
+                      style={{ padding: '6px 10px' }}
+                      className="inline-flex items-center rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 cursor-pointer"
+                      title="Delete Quotation"
+                    >
+                      <HiOutlineTrash size={15} />
                     </button>
                   </div>
                 </td>

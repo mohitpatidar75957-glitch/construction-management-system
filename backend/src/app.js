@@ -104,6 +104,20 @@ app.post('/api/quotations', async (req, res) => {
   }
 });
 
+app.put('/api/quotations/:id', async (req, res) => {
+  try {
+    const pool = require('./config/db');
+    const { client_name, location, package_name, rate_per_sqft, built_up_area, timeline, status } = req.body;
+    await pool.query(
+      'UPDATE quotations SET client_name = ?, location = ?, package_name = ?, rate_per_sqft = ?, built_up_area = ?, timeline = ?, status = ? WHERE id = ?',
+      [client_name, location, package_name, rate_per_sqft, built_up_area, timeline, status || 'SENT', req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.delete('/api/quotations/:id', async (req, res) => {
   try {
     const pool = require('./config/db');
