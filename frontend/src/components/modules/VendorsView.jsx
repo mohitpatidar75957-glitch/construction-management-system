@@ -78,7 +78,15 @@ export default function VendorsView() {
     setLoading(true);
     try {
       const data = await api.getVendors();
-      setVendors(Array.isArray(data) && data.length > 0 ? data : DEFAULT_VENDORS);
+      const normalized = (Array.isArray(data) && data.length > 0 ? data : DEFAULT_VENDORS).map(v => ({
+        ...v,
+        name: v.name || v.vendor_name || 'Vendor',
+        gst: v.gst || v.gst_number || 'N/A',
+        contact: v.contact || v.phone || '',
+        totalPurchased: Number(v.totalPurchased ?? v.total_purchased ?? 0),
+        pendingPayable: Number(v.pendingPayable ?? v.pending_dues ?? 0)
+      }));
+      setVendors(normalized);
     } catch (err) {
       console.error('Error loading vendors:', err);
       setVendors(DEFAULT_VENDORS);
