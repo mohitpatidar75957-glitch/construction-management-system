@@ -111,7 +111,7 @@ export default function StaffSalaryView() {
     ? `${import.meta.env.VITE_API_URL}/api`
     : (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
       ? 'http://localhost:5000/api'
-      : `${apiBase}`;
+      : 'https://construction-management-system-6gn3.onrender.com/api';
 
   const getLeaveDaysCount = (startStr, endStr) => {
     if (!startStr || !endStr) return 0;
