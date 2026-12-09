@@ -2670,14 +2670,19 @@ export default function StaffSalaryView() {
                 </tr>
               </thead>
               <tbody>
-                {(isSuperAdmin
-                  ? staffList
-                  : staffList.filter(
-                      (s) =>
-                        (s.email && user?.email && s.email.toLowerCase() === user.email.toLowerCase()) ||
-                        (s.name && user?.name && s.name.toLowerCase() === user.name.toLowerCase())
-                    )
-                ).map(stf => {
+                {(() => {
+                  const matchedStaff = staffList.filter(
+                    (s) =>
+                      (s.email && user?.email && s.email.toLowerCase() === user.email.toLowerCase()) ||
+                      (s.name && user?.name && s.name.toLowerCase() === user.name.toLowerCase())
+                  );
+                  const visibleStaff = isSuperAdmin
+                    ? staffList
+                    : (matchedStaff.length > 0
+                        ? matchedStaff
+                        : (user ? [{ id: user.id || 0, name: user.name || 'Manager', role: user.role || 'PROJECT_MANAGER', project_name: 'Assigned Site', phone: user.phone || '', email: user.email || '' }] : []));
+                  return visibleStaff;
+                })().map(stf => {
                   const record = attendanceRecords.find(r => Number(r.staff_id) === Number(stf.id));
                   const currentStatus = String(record?.status || 'PENDING').trim().toUpperCase();
 
