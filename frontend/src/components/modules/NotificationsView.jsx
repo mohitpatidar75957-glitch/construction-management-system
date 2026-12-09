@@ -1098,6 +1098,7 @@ export default function NotificationsView() {
                     {isShortage && <PackageX size={22} />}
                     {isPayment && <IndianRupee size={22} />}
                     {isProject && <TrendingUp size={22} />}
+                    {!isShortage && !isPayment && !isProject && <Bell size={22} />}
                   </div>
 
                   {/* Body Content */}
