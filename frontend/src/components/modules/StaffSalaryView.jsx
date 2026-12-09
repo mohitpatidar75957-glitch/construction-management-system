@@ -2744,7 +2744,7 @@ export default function StaffSalaryView() {
                             🏖️ On Leave
                           </span>
                         )}
-                        {(currentStatus === 'PENDING' || !currentStatus) && (
+                        {(currentStatus === 'PENDING' || currentStatus === 'NOT_MARKED' || !currentStatus) && (
                           <span style={{ background: '#F1F5F9', color: '#94A3B8', padding: '4px 10px', borderRadius: '9999px', fontWeight: 700, fontSize: '11px' }}>
                             Not Marked
                           </span>
