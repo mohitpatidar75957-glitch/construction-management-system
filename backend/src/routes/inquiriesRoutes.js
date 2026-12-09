@@ -5,6 +5,18 @@ const pool = require('../config/db');
 // Get all inquiries
 router.get('/', async (req, res, next) => {
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS inquiries (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        phone VARCHAR(50) NOT NULL,
+        email VARCHAR(255) NULL,
+        project_interest VARCHAR(255) NULL,
+        message TEXT NULL,
+        status VARCHAR(50) DEFAULT 'NEW',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
     const [rows] = await pool.query('SELECT * FROM inquiries ORDER BY id DESC');
     res.json(rows);
   } catch (err) {
