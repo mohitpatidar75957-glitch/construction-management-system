@@ -2747,7 +2747,10 @@ export default function StaffSalaryView() {
                       </td>
 
                       <td style={{ padding: '12px 14px', textAlign: 'right' }}>
-                        {isSuperAdmin ? (
+                        {(isSuperAdmin || (
+                          (stf.email && user?.email && stf.email.toLowerCase() === user.email.toLowerCase()) ||
+                          (stf.name && user?.name && stf.name.toLowerCase() === user.name.toLowerCase())
+                        )) ? (
                           <div style={{ display: 'inline-flex', gap: '6px' }}>
                             <button
                               type="button"
