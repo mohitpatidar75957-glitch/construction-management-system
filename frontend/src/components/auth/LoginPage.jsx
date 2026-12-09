@@ -22,8 +22,8 @@ import GlassBackground from '../layout/GlassBackground';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('admin@sitepilot.in');
-  const [password, setPassword] = useState('Codervu');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
