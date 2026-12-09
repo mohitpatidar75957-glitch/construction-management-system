@@ -87,10 +87,118 @@ export default function StaffSalaryView() {
   const [toastMsg, setToastMsg] = useState('');
   const [toastType, setToastType] = useState('success'); // 'success' | 'error'
 
+  // Leave Management State
+  const [leaveList, setLeaveList] = useState([]);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [leaveSubmitting, setLeaveSubmitting] = useState(false);
+  const [reviewingLeaveId, setReviewingLeaveId] = useState(null);
+  const [openLeaveDropdown, setOpenLeaveDropdown] = useState(null); // 'leave_type' | 'project' | null
+  const [leaveForm, setLeaveForm] = useState({
+    leave_type: 'CASUAL',
+    start_date: new Date().toISOString().split('T')[0],
+    end_date: new Date().toISOString().split('T')[0],
+    project_id: '',
+    reason: ''
+  });
+
   const showFeedback = (msg, type = 'success') => {
     setToastMsg(msg);
     setToastType(type);
     setTimeout(() => setToastMsg(''), 4500);
+  };
+
+  const apiBase = import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+      ? 'http://localhost:5000/api'
+      : `${apiBase}`;
+
+  const getLeaveDaysCount = (startStr, endStr) => {
+    if (!startStr || !endStr) return 0;
+    const s = new Date(startStr);
+    const e = new Date(endStr);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return 0;
+    return Math.floor((e - s) / (1000 * 60 * 60 * 24)) + 1;
+  };
+
+  const setLeaveDurationPreset = (days) => {
+    const start = leaveForm.start_date || new Date().toISOString().split('T')[0];
+    const endObj = new Date(start);
+    endObj.setDate(endObj.getDate() + (days - 1));
+    setLeaveForm({
+      ...leaveForm,
+      start_date: start,
+      end_date: endObj.toISOString().split('T')[0]
+    });
+  };
+
+  const handleApplyLeave = async (e) => {
+    e.preventDefault();
+    const days = getLeaveDaysCount(leaveForm.start_date, leaveForm.end_date);
+    if (days <= 0) {
+      showFeedback('End date must be on or after start date.', 'error');
+      return;
+    }
+    try {
+      setLeaveSubmitting(true);
+      const matchedStaff = staffList.find(
+        (s) => s.email && user?.email && s.email.toLowerCase() === user.email.toLowerCase()
+      );
+      const res = await fetch(`${apiBase}/staff-payroll/leave/apply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          staff_id: matchedStaff?.id || null,
+          user_email: user?.email || null,
+          applicant_name: user?.name || matchedStaff?.name || 'Site Manager',
+          applicant_role: user?.role || matchedStaff?.role || 'SITE_MANAGER',
+          project_id: leaveForm.project_id || matchedStaff?.project_id || null,
+          leave_type: leaveForm.leave_type,
+          start_date: leaveForm.start_date,
+          end_date: leaveForm.end_date,
+          reason: leaveForm.reason
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to submit leave request');
+      showFeedback(`Leave request submitted for ${days} day(s).`);
+      setActiveSubTab('LEAVES');
+      setLeaveForm({
+        leave_type: 'CASUAL',
+        start_date: new Date().toISOString().split('T')[0],
+        end_date: new Date().toISOString().split('T')[0],
+        project_id: '',
+        reason: ''
+      });
+      fetchStaffData();
+    } catch (err) {
+      showFeedback(err.message || 'Error applying for leave', 'error');
+    } finally {
+      setLeaveSubmitting(false);
+    }
+  };
+
+  const handleLeaveDecision = async (leaveId, status) => {
+    try {
+      setReviewingLeaveId(leaveId);
+      const res = await fetch(`${apiBase}/staff-payroll/leave/${leaveId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status,
+          reviewed_by: user?.name || 'Super Admin',
+          reviewer_role: user?.role
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to update leave status');
+      showFeedback(`Leave request ${status === 'APPROVED' ? 'Accepted' : 'Rejected'} successfully.`);
+      fetchStaffData();
+    } catch (err) {
+      showFeedback(err.message || 'Error updating leave status', 'error');
+    } finally {
+      setReviewingLeaveId(null);
+    }
   };
 
   // Forms
@@ -122,10 +230,10 @@ export default function StaffSalaryView() {
     try {
       setLoading(true);
       const [staffRes, payrollRes, attRes, projRes] = await Promise.all([
-        fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff'),
-        fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll'),
-        fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance?date=${selectedDate}`),
-        fetch('https://construction-management-system-6gn3.onrender.com/api/projects').catch(() => null)
+        fetch(`${apiBase}/staff-payroll/staff`),
+        fetch(`${apiBase}/staff-payroll/payroll`),
+        fetch(`${apiBase}/staff-payroll/attendance?date=${selectedDate}`),
+        fetch(`${apiBase}/projects`).catch(() => null)
       ]);
       const staffData = await staffRes.json();
       const payrollData = await payrollRes.json();
@@ -138,6 +246,12 @@ export default function StaffSalaryView() {
       if (projRes && projRes.ok) {
         const projData = await projRes.json();
         if (Array.isArray(projData)) setProjects(projData);
+      }
+
+      const leaveRes = await fetch(`${apiBase}/staff-payroll/leave`).catch(() => null);
+      if (leaveRes && leaveRes.ok) {
+        const leaveData = await leaveRes.json();
+        if (Array.isArray(leaveData)) setLeaveList(leaveData);
       }
     } catch (e) {
       console.error('Error fetching staff payroll:', e);
@@ -152,7 +266,7 @@ export default function StaffSalaryView() {
 
   const handleMarkAttendance = async (staffId, status) => {
     try {
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/mark', {
+      const res = await fetch(`${apiBase}/staff-payroll/attendance/mark`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -163,10 +277,13 @@ export default function StaffSalaryView() {
         })
       });
       if (res.ok) {
-        const attRes = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance?date=${selectedDate}`);
+        const attRes = await fetch(`${apiBase}/staff-payroll/attendance?date=${selectedDate}`);
         const attData = await attRes.json();
         if (attData && Array.isArray(attData.records)) setAttendanceRecords(attData.records);
         showFeedback(`Attendance status updated to ${status}`);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showFeedback(errData.message || `Failed to update attendance (${res.status})`, 'error');
       }
     } catch (e) {
       showFeedback('Error updating attendance: ' + e.message, 'error');
@@ -176,7 +293,7 @@ export default function StaffSalaryView() {
   const handleCreateStaff = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff', {
+      const res = await fetch(`${apiBase}/staff-payroll/staff`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(staffForm)
@@ -222,7 +339,7 @@ export default function StaffSalaryView() {
         notes: payForm.notes
       };
 
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll', {
+      const res = await fetch(`${apiBase}/staff-payroll/payroll`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -275,7 +392,7 @@ export default function StaffSalaryView() {
     if (!disburseModal.payrollId) return;
     try {
       const finalTxn = disburseModal.transactionRef.trim() || `NEFT-${Date.now().toString().slice(-6)}`;
-      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/payroll/${disburseModal.payrollId}/status`, {
+      const res = await fetch(`${apiBase}/staff-payroll/payroll/${disburseModal.payrollId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -301,7 +418,7 @@ export default function StaffSalaryView() {
     try {
       const mStr = String(month).padStart(2, '0');
       const targetMonth = `${year}-${mStr}`;
-      const res = await fetch(`https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/monthly?staff_id=${staffId}&month=${targetMonth}`);
+      const res = await fetch(`${apiBase}/staff-payroll/attendance/monthly?staff_id=${staffId}&month=${targetMonth}`);
       if (res.ok) {
         const data = await res.json();
         const map = {};
@@ -379,7 +496,7 @@ export default function StaffSalaryView() {
       return;
     }
     try {
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/mark', {
+      const res = await fetch(`${apiBase}/staff-payroll/attendance/mark`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -421,7 +538,7 @@ export default function StaffSalaryView() {
       return;
     }
     try {
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/attendance/holiday', {
+      const res = await fetch(`${apiBase}/staff-payroll/attendance/holiday`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1183,10 +1300,12 @@ export default function StaffSalaryView() {
       const isSunday = dateObj.getDay() === 0;
 
       const record = calendarModal.records[dateStr];
-      let status = record ? record.status : (isSunday ? 'OFF' : 'PRESENT');
+      const todayStr = new Date().toISOString().split('T')[0];
+      const isFutureOrToday = dateStr >= todayStr;
+      let status = record ? record.status : (isSunday ? 'OFF' : (isFutureOrToday ? 'PENDING' : 'ABSENT'));
       let remarks = record ? record.remarks : '';
-      let checkIn = record?.checkIn || (isSunday ? '' : '09:15 AM');
-      let duration = record?.duration || (isSunday ? '' : '9h 15m');
+      let checkIn = record?.checkIn || '';
+      let duration = record?.duration || '';
 
       if (status === 'HOLIDAY') {
         holidayCount++;
@@ -1625,6 +1744,18 @@ export default function StaffSalaryView() {
                 badgeBg = '#FEE2E2';
                 badgeColor = '#B91C1C';
                 statusText = '✕ Absent (UL)';
+              } else if (cell.status === 'ON_LEAVE') {
+                cardBg = 'rgba(255, 247, 237, 0.9)';
+                borderColor = '#FDBA74';
+                badgeBg = '#FFEDD5';
+                badgeColor = '#C2410C';
+                statusText = '🏖️ On Leave';
+              } else if (cell.status === 'PENDING') {
+                cardBg = 'rgba(255, 255, 255, 0.65)';
+                borderColor = '#E2E8F0';
+                badgeBg = '#F1F5F9';
+                badgeColor = '#94A3B8';
+                statusText = '—';
               }
 
               return (
@@ -1839,7 +1970,8 @@ export default function StaffSalaryView() {
         <div style={{
           position: 'fixed',
           top: '24px',
-          right: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
           zIndex: 9999,
           background: toastType === 'error' ? '#EF4444' : '#10B981',
           color: '#FFFFFF',
@@ -2002,7 +2134,467 @@ export default function StaffSalaryView() {
           <Users size={16} />
           <span>Managers Directory ({staffList.length})</span>
         </button>
+
+        <button
+          onClick={() => setActiveSubTab('LEAVES')}
+          className="glass-pill"
+          style={{
+            padding: '10px 20px',
+            borderRadius: '9999px',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            border: activeSubTab === 'LEAVES' ? '1.5px solid #2563EB' : '1px solid #CBD5E1',
+            background: activeSubTab === 'LEAVES' ? '#EFF6FF' : '#FFFFFF',
+            color: activeSubTab === 'LEAVES' ? '#1D4ED8' : '#64748B',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            boxShadow: activeSubTab === 'LEAVES' ? '0 4px 12px rgba(37, 99, 235, 0.15)' : 'none'
+          }}
+        >
+          <CalendarDays size={16} />
+          <span>Leave Requests ({leaveList.filter(l => l.status === 'PENDING').length} Pending)</span>
+        </button>
       </div>
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 4: LEAVE REQUESTS (MANAGER APPLY -> SUPER ADMIN APPROVE/REJECT) */}
+      {/* =================================================================== */}
+      {activeSubTab === 'LEAVES' && (
+        <div className="dubai-card" style={{
+          background: 'rgba(255, 255, 255, 0.85)',
+          backdropFilter: 'blur(20px)',
+          borderRadius: '20px',
+          padding: '24px',
+          border: '1px solid rgba(255, 255, 255, 0.6)',
+          boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)',
+          marginBottom: '24px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0F172A' }}>
+                Staff & Project Manager Leave Requests
+              </h3>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+                Managers can apply for 1, 2, 3 or more days of leave. Super Admin can Accept or Reject requests.
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveSubTab('APPLY_LEAVE')}
+              style={{
+                padding: '9px 18px',
+                borderRadius: '10px',
+                border: 'none',
+                background: '#2563EB',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: 'pointer'
+              }}
+            >
+              + Apply Leave
+            </button>
+          </div>
+
+          {leaveList.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748B', fontSize: '14px' }}>
+              No leave requests submitted yet.
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
+                    <th style={{ padding: '12px 10px' }}>APPLICANT</th>
+                    <th style={{ padding: '12px 10px' }}>PROJECT</th>
+                    <th style={{ padding: '12px 10px' }}>TYPE</th>
+                    <th style={{ padding: '12px 10px' }}>DATES</th>
+                    <th style={{ padding: '12px 10px' }}>DAYS</th>
+                    <th style={{ padding: '12px 10px' }}>REASON</th>
+                    <th style={{ padding: '12px 10px' }}>STATUS</th>
+                    {isSuperAdmin && <th style={{ padding: '12px 10px' }}>ACTION (SUPER ADMIN)</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaveList.map((lv) => {
+                    const statusColors = {
+                      PENDING: { bg: '#FEF3C7', color: '#B45309' },
+                      APPROVED: { bg: '#DCFCE7', color: '#15803D' },
+                      REJECTED: { bg: '#FEE2E2', color: '#B91C1C' }
+                    };
+                    const badge = statusColors[lv.status] || statusColors.PENDING;
+                    return (
+                      <tr key={lv.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                        <td style={{ padding: '12px 10px', fontWeight: 600, color: '#0F172A' }}>
+                          {lv.applicant_name}
+                          <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>{lv.applicant_role}</div>
+                        </td>
+                        <td style={{ padding: '12px 10px', color: '#334155' }}>{lv.project_name || 'All / General'}</td>
+                        <td style={{ padding: '12px 10px' }}>
+                          <span style={{ padding: '4px 10px', borderRadius: '9999px', background: '#F1F5F9', color: '#334155', fontWeight: 600, fontSize: '11px' }}>
+                            {lv.leave_type}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 10px', color: '#334155' }}>
+                          {String(lv.start_date).slice(0, 10)} → {String(lv.end_date).slice(0, 10)}
+                        </td>
+                        <td style={{ padding: '12px 10px', fontWeight: 700, color: '#1D4ED8' }}>
+                          {lv.total_days} {lv.total_days === 1 ? 'Day' : 'Days'}
+                        </td>
+                        <td style={{ padding: '12px 10px', color: '#475569', maxWidth: '220px' }}>{lv.reason || '-'}</td>
+                        <td style={{ padding: '12px 10px' }}>
+                          <span style={{ padding: '4px 10px', borderRadius: '9999px', background: badge.bg, color: badge.color, fontWeight: 700, fontSize: '11px' }}>
+                            {lv.status}
+                          </span>
+                        </td>
+                        {isSuperAdmin && (
+                          <td style={{ padding: '12px 10px' }}>
+                            {lv.status === 'PENDING' ? (
+                              <div style={{ display: 'flex', gap: '8px' }}>
+                                <button
+                                  disabled={reviewingLeaveId === lv.id}
+                                  onClick={() => handleLeaveDecision(lv.id, 'APPROVED')}
+                                  style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    background: '#16A34A',
+                                    color: '#FFFFFF',
+                                    fontWeight: 700,
+                                    fontSize: '12px',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  disabled={reviewingLeaveId === lv.id}
+                                  onClick={() => handleLeaveDecision(lv.id, 'REJECTED')}
+                                  style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    background: '#DC2626',
+                                    color: '#FFFFFF',
+                                    fontWeight: 700,
+                                    fontSize: '12px',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span style={{ fontSize: '11px', color: '#64748B' }}>
+                                By {lv.reviewed_by || 'Super Admin'}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 5: APPLY FOR LEAVE (FULL-PAGE GLASSMORPHIC VIEW) */}
+      {/* =================================================================== */}
+      {activeSubTab === 'APPLY_LEAVE' && (
+        <div className="dubai-card" style={{
+          background: 'rgba(255, 255, 255, 0.85)',
+          backdropFilter: 'blur(20px)',
+          borderRadius: '20px',
+          padding: '28px',
+          border: '1px solid rgba(255, 255, 255, 0.6)',
+          boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)',
+          marginBottom: '24px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0F172A' }}>
+                Apply for Leave
+              </h3>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+                Select 1, 2, 3 or custom days of leave. Super Admin will review and Accept or Reject your request.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('LEAVES')}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '10px',
+                border: '1px solid #CBD5E1',
+                background: '#FFFFFF',
+                color: '#334155',
+                fontWeight: 600,
+                fontSize: '13px',
+                cursor: 'pointer'
+              }}
+            >
+              ← Back to Leave Requests
+            </button>
+          </div>
+
+          <form onSubmit={handleApplyLeave} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+                Quick Duration
+              </label>
+              <div style={{ display: 'flex', gap: '12px', maxWidth: '460px' }}>
+                {[1, 2, 3].map((d) => (
+                  <button
+                    type="button"
+                    key={d}
+                    onClick={() => setLeaveDurationPreset(d)}
+                    style={{
+                      flex: 1,
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      border: getLeaveDaysCount(leaveForm.start_date, leaveForm.end_date) === d ? '1.5px solid #2563EB' : '1px solid #CBD5E1',
+                      background: getLeaveDaysCount(leaveForm.start_date, leaveForm.end_date) === d ? '#EFF6FF' : '#FFFFFF',
+                      color: getLeaveDaysCount(leaveForm.start_date, leaveForm.end_date) === d ? '#1D4ED8' : '#334155',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {d} {d === 1 ? 'Day' : 'Days'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  From Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={leaveForm.start_date}
+                  onChange={(e) => setLeaveForm({ ...leaveForm, start_date: e.target.value })}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  To Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  min={leaveForm.start_date}
+                  value={leaveForm.end_date}
+                  onChange={(e) => setLeaveForm({ ...leaveForm, end_date: e.target.value })}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }}
+                />
+              </div>
+              <div style={{ position: 'relative' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  Leave Type
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setOpenLeaveDropdown(openLeaveDropdown === 'leave_type' ? null : 'leave_type')}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: openLeaveDropdown === 'leave_type' ? '1.5px solid #2563EB' : '1px solid #CBD5E1',
+                    fontSize: '13px',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    textAlign: 'left'
+                  }}
+                >
+                  <span>
+                    {{
+                      CASUAL: 'Casual Leave',
+                      SICK: 'Sick Leave',
+                      EMERGENCY: 'Emergency Leave',
+                      EARNED: 'Earned Leave'
+                    }[leaveForm.leave_type] || 'Casual Leave'}
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748B' }}>▼</span>
+                </button>
+                {openLeaveDropdown === 'leave_type' && (
+                  <div style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    right: 0,
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                    maxHeight: '205px',
+                    overflowY: 'auto',
+                    zIndex: 50,
+                    padding: '4px'
+                  }}>
+                    {[
+                      { value: 'CASUAL', label: 'Casual Leave' },
+                      { value: 'SICK', label: 'Sick Leave' },
+                      { value: 'EMERGENCY', label: 'Emergency Leave' },
+                      { value: 'EARNED', label: 'Earned Leave' }
+                    ].map((opt) => (
+                      <div
+                        key={opt.value}
+                        onClick={() => {
+                          setLeaveForm({ ...leaveForm, leave_type: opt.value });
+                          setOpenLeaveDropdown(null);
+                        }}
+                        style={{
+                          padding: '9px 12px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: leaveForm.leave_type === opt.value ? 700 : 500,
+                          background: leaveForm.leave_type === opt.value ? '#EFF6FF' : 'transparent',
+                          color: leaveForm.leave_type === opt.value ? '#1D4ED8' : '#334155',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {opt.label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{ position: 'relative' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  Project (Optional)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setOpenLeaveDropdown(openLeaveDropdown === 'project' ? null : 'project')}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: openLeaveDropdown === 'project' ? '1.5px solid #2563EB' : '1px solid #CBD5E1',
+                    fontSize: '13px',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    textAlign: 'left'
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {leaveForm.project_id
+                      ? (projects.find((p) => String(p.id) === String(leaveForm.project_id))?.project_name || 'Auto / General')
+                      : 'Auto / General'}
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748B', marginLeft: '8px' }}>▼</span>
+                </button>
+                {openLeaveDropdown === 'project' && (
+                  <div style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    right: 0,
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                    maxHeight: '205px',
+                    overflowY: 'auto',
+                    zIndex: 50,
+                    padding: '4px'
+                  }}>
+                    <div
+                      onClick={() => {
+                        setLeaveForm({ ...leaveForm, project_id: '' });
+                        setOpenLeaveDropdown(null);
+                      }}
+                      style={{
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: !leaveForm.project_id ? 700 : 500,
+                        background: !leaveForm.project_id ? '#EFF6FF' : 'transparent',
+                        color: !leaveForm.project_id ? '#1D4ED8' : '#334155',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Auto / General
+                    </div>
+                    {projects.map((p) => (
+                      <div
+                        key={p.id}
+                        onClick={() => {
+                          setLeaveForm({ ...leaveForm, project_id: p.id });
+                          setOpenLeaveDropdown(null);
+                        }}
+                        style={{
+                          padding: '9px 12px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: String(leaveForm.project_id) === String(p.id) ? 700 : 500,
+                          background: String(leaveForm.project_id) === String(p.id) ? '#EFF6FF' : 'transparent',
+                          color: String(leaveForm.project_id) === String(p.id) ? '#1D4ED8' : '#334155',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {p.project_name}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1D4ED8', background: '#EFF6FF', padding: '10px 14px', borderRadius: '10px', border: '1px solid #BFDBFE' }}>
+              Total Leave Duration: {getLeaveDaysCount(leaveForm.start_date, leaveForm.end_date)} Day(s)
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                Reason
+              </label>
+              <textarea
+                rows={4}
+                required
+                placeholder="Enter reason for leave..."
+                value={leaveForm.reason}
+                onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', resize: 'vertical', background: '#FFFFFF' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('LEAVES')}
+                style={{ padding: '10px 18px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={leaveSubmitting}
+                style={{ padding: '10px 22px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #2563EB, #1D4ED8)', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)' }}
+              >
+                {leaveSubmitting ? 'Submitting...' : 'Submit Leave Request'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* SUB-TAB 1: DAILY ATTENDANCE REGISTER */}
@@ -2078,15 +2670,22 @@ export default function StaffSalaryView() {
                 </tr>
               </thead>
               <tbody>
-                {staffList.map(stf => {
-                  const record = attendanceRecords.find(r => r.staff_id === stf.id);
-                  const currentStatus = record ? record.status : 'PENDING';
+                {(isSuperAdmin
+                  ? staffList
+                  : staffList.filter(
+                      (s) =>
+                        (s.email && user?.email && s.email.toLowerCase() === user.email.toLowerCase()) ||
+                        (s.name && user?.name && s.name.toLowerCase() === user.name.toLowerCase())
+                    )
+                ).map(stf => {
+                  const record = attendanceRecords.find(r => Number(r.staff_id) === Number(stf.id));
+                  const currentStatus = String(record?.status || 'PENDING').trim().toUpperCase();
 
                   return (
                     <tr key={stf.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '12px 14px' }}>
                         <div 
-                          onClick={() => openStaffCalendar(stf, 2026, 11)}
+                          onClick={() => openStaffCalendar(stf, new Date(selectedDate).getFullYear(), new Date(selectedDate).getMonth() + 1)}
                           style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
                           title="Click to view full-screen monthly attendance calendar"
                         >
@@ -2135,7 +2734,12 @@ export default function StaffSalaryView() {
                             🌺 Holiday
                           </span>
                         )}
-                        {currentStatus === 'PENDING' && (
+                        {currentStatus === 'ON_LEAVE' && (
+                          <span style={{ background: '#FFEDD5', color: '#C2410C', padding: '4px 10px', borderRadius: '9999px', fontWeight: 700, fontSize: '11px' }}>
+                            🏖️ On Leave
+                          </span>
+                        )}
+                        {(currentStatus === 'PENDING' || !currentStatus) && (
                           <span style={{ background: '#F1F5F9', color: '#94A3B8', padding: '4px 10px', borderRadius: '9999px', fontWeight: 700, fontSize: '11px' }}>
                             Not Marked
                           </span>
@@ -2345,7 +2949,7 @@ export default function StaffSalaryView() {
                   <tr key={stf.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                     <td style={{ padding: '12px 14px' }}>
                       <div 
-                        onClick={() => openStaffCalendar(stf, 2026, 11)}
+                        onClick={() => openStaffCalendar(stf, new Date(selectedDate).getFullYear(), new Date(selectedDate).getMonth() + 1)}
                         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
                         title="Click to view full-screen monthly attendance calendar"
                       >
@@ -2382,7 +2986,7 @@ export default function StaffSalaryView() {
                       <div style={{ display: 'inline-flex', gap: '8px' }}>
                         <button
                           type="button"
-                          onClick={() => openStaffCalendar(stf, 2026, 11)}
+                          onClick={() => openStaffCalendar(stf, new Date(selectedDate).getFullYear(), new Date(selectedDate).getMonth() + 1)}
                           className="glass-pill"
                           style={{
                             padding: '6px 12px',

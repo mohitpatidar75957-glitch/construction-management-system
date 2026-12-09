@@ -17,4 +17,9 @@ router.get('/attendance/monthly', staffPayrollController.getMonthlyStaffAttendan
 router.post('/attendance/mark', staffPayrollController.markStaffAttendance);
 router.post('/attendance/holiday', staffPayrollController.declareHoliday);
 
+// Staff Leave Applications (Manager apply -> Super Admin approve/reject)
+router.get('/leave', staffPayrollController.getLeaves);
+router.post('/leave/apply', staffPayrollController.applyLeave);
+router.patch('/leave/:id/status', staffPayrollController.updateLeaveStatus);
+
 module.exports = router;

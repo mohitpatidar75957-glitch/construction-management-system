@@ -205,3 +205,178 @@ exports.declareHoliday = async (req, res, next) => {
     res.json({ success: true, message: `Holiday successfully recorded for ${holidayDate}` });
   } catch (err) { next(err); }
 };
+
+// Ensure staff_leaves table exists
+async function ensureLeaveTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS staff_leaves (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      staff_id INT NULL,
+      user_email VARCHAR(255) NULL,
+      applicant_name VARCHAR(255) NOT NULL,
+      applicant_role VARCHAR(100) NULL,
+      project_id INT NULL,
+      leave_type VARCHAR(50) DEFAULT 'CASUAL',
+      start_date DATE NOT NULL,
+      end_date DATE NOT NULL,
+      total_days INT NOT NULL DEFAULT 1,
+      reason TEXT,
+      status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
+      reviewed_by VARCHAR(255) NULL,
+      review_remarks TEXT NULL,
+      reviewed_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+// Get all leave requests (optionally filtered by email or staff_id)
+exports.getLeaves = async (req, res, next) => {
+  try {
+    await ensureLeaveTable();
+    const { email, staff_id } = req.query;
+    let query = `
+      SELECT l.*, p.project_name
+      FROM staff_leaves l
+      LEFT JOIN projects p ON l.project_id = p.id
+    `;
+    const params = [];
+    if (email) {
+      query += ' WHERE l.user_email = ?';
+      params.push(email);
+    } else if (staff_id) {
+      query += ' WHERE l.staff_id = ?';
+      params.push(staff_id);
+    }
+    query += " ORDER BY FIELD(l.status, 'PENDING', 'APPROVED', 'REJECTED'), l.created_at DESC";
+    const [rows] = await pool.query(query, params);
+    res.json(rows);
+  } catch (err) { next(err); }
+};
+
+// Manager / Project User applies for leave (1, 2, 3+ days)
+exports.applyLeave = async (req, res, next) => {
+  try {
+    await ensureLeaveTable();
+    const {
+      staff_id,
+      user_email,
+      applicant_name,
+      applicant_role,
+      project_id,
+      leave_type,
+      start_date,
+      end_date,
+      reason
+    } = req.body;
+
+    if (!start_date || !end_date || !applicant_name) {
+      return res.status(400).json({ message: 'Applicant name, start date, and end date are required.' });
+    }
+
+    const start = new Date(start_date);
+    const end = new Date(end_date);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+      return res.status(400).json({ message: 'End date must be on or after start date.' });
+    }
+    const total_days = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+    let resolvedStaffId = staff_id || null;
+    let resolvedProjectId = project_id || null;
+    if (!resolvedStaffId && user_email) {
+      const [staffRows] = await pool.query('SELECT id, project_id FROM site_staff WHERE email = ? LIMIT 1', [user_email]);
+      if (staffRows.length > 0) {
+        resolvedStaffId = staffRows[0].id;
+        if (!resolvedProjectId) resolvedProjectId = staffRows[0].project_id;
+      }
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO staff_leaves
+       (staff_id, user_email, applicant_name, applicant_role, project_id, leave_type, start_date, end_date, total_days, reason, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
+      [
+        resolvedStaffId,
+        user_email || null,
+        applicant_name,
+        applicant_role || 'SITE_MANAGER',
+        resolvedProjectId,
+        leave_type || 'CASUAL',
+        start_date,
+        end_date,
+        total_days,
+        reason || ''
+      ]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      staff_id: resolvedStaffId,
+      user_email,
+      applicant_name,
+      applicant_role: applicant_role || 'SITE_MANAGER',
+      project_id: resolvedProjectId,
+      leave_type: leave_type || 'CASUAL',
+      start_date,
+      end_date,
+      total_days,
+      reason: reason || '',
+      status: 'PENDING'
+    });
+  } catch (err) { next(err); }
+};
+
+// Super Admin approves or rejects leave
+exports.updateLeaveStatus = async (req, res, next) => {
+  try {
+    await ensureLeaveTable();
+    const { id } = req.params;
+    const { status, reviewed_by, review_remarks, reviewer_role } = req.body;
+    const effectiveRole = req.user?.role || reviewer_role;
+
+    if (effectiveRole !== 'SUPER_ADMIN') {
+      return res.status(403).json({ message: 'Only Super Admin can accept or reject leave requests.' });
+    }
+
+    if (!['APPROVED', 'REJECTED'].includes(status)) {
+      return res.status(400).json({ message: 'Status must be APPROVED or REJECTED.' });
+    }
+
+    const [leaveRows] = await pool.query('SELECT * FROM staff_leaves WHERE id = ?', [id]);
+    if (leaveRows.length === 0) {
+      return res.status(404).json({ message: 'Leave request not found.' });
+    }
+    const leave = leaveRows[0];
+
+    await pool.query(
+      `UPDATE staff_leaves
+       SET status = ?, reviewed_by = ?, review_remarks = ?, reviewed_at = NOW()
+       WHERE id = ?`,
+      [status, reviewed_by || 'Super Admin', review_remarks || null, id]
+    );
+
+    // If approved and linked to a staff_id, mark attendance as ON_LEAVE for each day
+    if (status === 'APPROVED' && leave.staff_id) {
+      const cur = new Date(leave.start_date);
+      const end = new Date(leave.end_date);
+      while (cur <= end) {
+        const dateStr = cur.toISOString().split('T')[0];
+        await pool.query(
+          `INSERT INTO staff_attendance (staff_id, project_id, attendance_date, status, check_in_time, check_out_time, marked_by, remarks)
+           VALUES (?, ?, ?, 'ON_LEAVE', '00:00:00', '00:00:00', ?, ?)
+           ON DUPLICATE KEY UPDATE status = 'ON_LEAVE', remarks = VALUES(remarks), marked_by = VALUES(marked_by)`,
+          [
+            leave.staff_id,
+            leave.project_id || null,
+            dateStr,
+            reviewed_by || 'Super Admin',
+            `Approved Leave (${leave.leave_type}): ${leave.reason || 'N/A'}`
+          ]
+        );
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+
+    res.json({ success: true, id: Number(id), status });
+  } catch (err) { next(err); }
+};
