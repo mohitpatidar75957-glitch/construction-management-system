@@ -14,6 +14,7 @@ export default function MasterAdminView({ onBack }) {
   const [yearlyPrice, setYearlyPrice] = useState(() => Number(localStorage.getItem('saas_yearly_price')) || 29999);
   const [renewModal, setRenewModal] = useState(null);
   const [editModal, setEditModal] = useState(null);
+  const [resetPwdInput, setResetPwdInput] = useState('');
   const [deleteModal, setDeleteModal] = useState(null);
   const [toast, setToast] = useState({ msg: '', type: 'success' });
 
@@ -157,15 +158,20 @@ export default function MasterAdminView({ onBack }) {
   };
 
   const handleResetPassword = async (id) => {
+    if (!resetPwdInput.trim()) {
+      showFeedback('Please enter a new password first.', 'error');
+      return;
+    }
     try {
       const res = await fetch(`${apiBase}/companies/${id}/reset-password`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_password: 'Codervu' })
+        body: JSON.stringify({ new_password: resetPwdInput.trim() })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Reset failed');
-      showFeedback(data.message || 'Password reset to Codervu');
+      setResetPwdInput('');
+      showFeedback(data.message || 'Password updated successfully');
     } catch (err) {
       showFeedback(err.message, 'error');
     }
@@ -340,9 +346,18 @@ export default function MasterAdminView({ onBack }) {
               <input type="number" placeholder="Max Projects" value={editModal.max_projects || 10} onChange={(e) => setEditModal({ ...editModal, max_projects: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
               <input type="number" placeholder="Max Users" value={editModal.max_users || 25} onChange={(e) => setEditModal({ ...editModal, max_users: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap', gap: '8px' }}>
-                <button type="button" onClick={() => handleResetPassword(editModal.id)} style={{ padding: '8px 14px', borderRadius: '9999px', border: '1px solid #FDBA74', background: '#FFF7ED', color: '#C2410C', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
-                  Reset Password (Codervu)
-                </button>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    placeholder="New password..."
+                    value={resetPwdInput}
+                    onChange={(e) => setResetPwdInput(e.target.value)}
+                    style={{ padding: '7px 10px', borderRadius: '9999px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '12px', width: '130px' }}
+                  />
+                  <button type="button" onClick={() => handleResetPassword(editModal.id)} style={{ padding: '8px 14px', borderRadius: '9999px', border: '1px solid #FDBA74', background: '#FFF7ED', color: '#C2410C', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+                    Reset Password
+                  </button>
+                </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button type="button" onClick={() => setEditModal(null)} style={{ padding: '8px 16px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Cancel</button>
                   <button type="submit" style={{ padding: '8px 18px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Save</button>
