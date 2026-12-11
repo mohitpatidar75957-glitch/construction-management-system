@@ -294,6 +294,28 @@ const usersController = {
         return res.status(401).json({ error: 'Incorrect password. Please try again.' });
       }
 
+      // SaaS Subscription Lock Check
+      if (u.company_id) {
+        try {
+          const [compRows] = await pool.query(
+            'SELECT id, company_name, status, expiry_date FROM companies WHERE id = ?',
+            [u.company_id]
+          );
+          if (compRows.length > 0) {
+            const comp = compRows[0];
+            const today = new Date().toISOString().split('T')[0];
+            const exp = String(comp.expiry_date).slice(0, 10);
+            if (comp.status !== 'ACTIVE' || exp < today) {
+              return res.status(403).json({
+                error: `Subscription ${comp.status === 'SUSPENDED' ? 'Suspended' : 'Expired'} for ${comp.company_name}. Please contact Master Admin to renew.`
+              });
+            }
+          }
+        } catch (_) {
+          // Ignore if companies table not yet created
+        }
+      }
+
       res.json({
         id: u.id,
         name: u.name,
@@ -307,6 +329,7 @@ const usersController = {
         department: u.department,
         empId: u.emp_id,
         companyName: u.company_name,
+        companyId: u.company_id || null,
         companyGstin: u.company_gstin,
         status: u.status,
         customPermissions: typeof u.custom_permissions === 'string'

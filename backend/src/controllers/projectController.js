@@ -22,6 +22,10 @@ exports.getNextProjectCode = async (req, res) => {
 
 exports.getAllProjects = async (req, res) => {
   try {
+    try { await db.query('ALTER TABLE projects ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    const whereClause = companyId ? 'WHERE p.company_id = ?' : '';
+    const params = companyId ? [Number(companyId)] : [];
     const query = `
       SELECT 
         p.*,
@@ -52,9 +56,10 @@ exports.getAllProjects = async (req, res) => {
         FROM materials
         GROUP BY project_id
       ) mat ON p.id = mat.project_id
+      ${whereClause}
       ORDER BY p.id ASC
     `;
-    const [rows] = await db.query(query);
+    const [rows] = await db.query(query, params);
     res.json(rows);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -99,11 +104,26 @@ exports.getProjectById = async (req, res) => {
 
 exports.createProject = async (req, res) => {
   try {
+    try { await db.query('ALTER TABLE projects ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const companyId = req.headers['x-company-id'] || req.body.company_id || null;
+    if (companyId) {
+      try {
+        const [compRows] = await db.query('SELECT max_projects, company_name FROM companies WHERE id = ?', [Number(companyId)]);
+        if (compRows.length > 0 && compRows[0].max_projects) {
+          const [[countRow]] = await db.query('SELECT COUNT(*) AS cnt FROM projects WHERE company_id = ?', [Number(companyId)]);
+          if (countRow.cnt >= compRows[0].max_projects) {
+            return res.status(403).json({
+              error: `Plan limit reached (${compRows[0].max_projects} projects max for ${compRows[0].company_name}). Contact Master Admin to upgrade.`
+            });
+          }
+        }
+      } catch (_) {}
+    }
     const { project_name, project_code, site_location, client_name, client_gstin, contractor_name, budget, start_date, completion_date, status, progress_percent } = req.body;
     const [result] = await db.query(
-      `INSERT INTO projects (project_name, project_code, site_location, client_name, client_gstin, contractor_name, budget, start_date, completion_date, status, progress_percent) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [project_name, project_code, site_location, client_name, client_gstin || null, contractor_name, budget || 0, start_date, completion_date, status || 'IN_PROGRESS', progress_percent || 0]
+      `INSERT INTO projects (project_name, project_code, site_location, client_name, client_gstin, contractor_name, budget, start_date, completion_date, status, progress_percent, company_id) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [project_name, project_code, site_location, client_name, client_gstin || null, contractor_name, budget || 0, start_date, completion_date, status || 'IN_PROGRESS', progress_percent || 0, companyId ? Number(companyId) : null]
     );
     res.status(201).json({ id: result.insertId, message: 'Project created successfully' });
   } catch (error) {

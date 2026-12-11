@@ -1,0 +1,968 @@
+import React, { useState, useEffect } from 'react';
+import { Building2, Plus, RefreshCw, ShieldCheck, AlertCircle, CheckCircle2, IndianRupee, Calendar, LogOut, Pencil, Trash2, CreditCard, LayoutDashboard } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+
+export default function MasterAdminView({ onBack }) {
+  const { user, isSuperAdmin, logout } = useAuth();
+  const [companies, setCompanies] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [adminSection, setAdminSection] = useState('DASHBOARD'); // 'DASHBOARD' | 'ALL' | 'ACTIVE' | 'EXPIRED' | 'PLANS' | 'ADD'
+  const [monthlyPrice, setMonthlyPrice] = useState(() => Number(localStorage.getItem('saas_monthly_price')) || 2999);
+  const [yearlyPrice, setYearlyPrice] = useState(() => Number(localStorage.getItem('saas_yearly_price')) || 29999);
+  const [renewModal, setRenewModal] = useState(null);
+  const [editModal, setEditModal] = useState(null);
+  const [deleteModal, setDeleteModal] = useState(null);
+  const [toast, setToast] = useState({ msg: '', type: 'success' });
+
+  const [form, setForm] = useState({
+    company_name: '',
+    owner_name: '',
+    owner_email: '',
+    owner_phone: '',
+    plan_type: 'MONTHLY',
+    plan_amount: '2999',
+    max_projects: '10',
+    max_users: '25'
+  });
+
+  const apiBase = import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+      ? 'http://localhost:5000/api'
+      : 'https://construction-management-system-6gn3.onrender.com/api';
+
+  const showFeedback = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast({ msg: '', type: 'success' }), 4000);
+  };
+
+  const fetchCompanies = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${apiBase}/companies`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setCompanies(data);
+      }
+      const payRes = await fetch(`${apiBase}/companies/payments`).catch(() => null);
+      if (payRes && payRes.ok) {
+        const payData = await payRes.json();
+        if (Array.isArray(payData)) setPayments(payData);
+      }
+    } catch (e) {
+      showFeedback('Failed to load companies: ' + e.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCompanies();
+    const timer = setInterval(fetchCompanies, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handlePlanTypeChange = (plan) => {
+    setForm({
+      ...form,
+      plan_type: plan,
+      plan_amount: plan === 'YEARLY' ? String(yearlyPrice) : String(monthlyPrice)
+    });
+  };
+
+  const handleCreateCompany = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmitting(true);
+      const res = await fetch(`${apiBase}/companies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to add company');
+      showFeedback(`${form.company_name} added with ${form.plan_type} plan!`);
+      setAdminSection('ALL');
+      setForm({
+        company_name: '',
+        owner_name: '',
+        owner_email: '',
+        owner_phone: '',
+        plan_type: 'MONTHLY',
+        plan_amount: '2999',
+        max_projects: '10',
+        max_users: '25'
+      });
+      fetchCompanies();
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRenew = async (id, duration) => {
+    try {
+      const res = await fetch(`${apiBase}/companies/${id}/renew`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          duration,
+          plan_amount: duration === 'YEARLY' ? yearlyPrice : monthlyPrice
+        })
+      });
+      if (!res.ok) throw new Error('Renew failed');
+      showFeedback(`Subscription renewed (${duration})!`);
+      fetchCompanies();
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    }
+  };
+
+  const handleToggleStatus = async (company) => {
+    const nextStatus = company.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    try {
+      const res = await fetch(`${apiBase}/companies/${company.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (!res.ok) throw new Error('Status update failed');
+      showFeedback(`${company.company_name} is now ${nextStatus}`);
+      fetchCompanies();
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editModal) return;
+    try {
+      const res = await fetch(`${apiBase}/companies/${editModal.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editModal)
+      });
+      if (!res.ok) throw new Error('Failed to update company');
+      showFeedback(`${editModal.company_name} updated!`);
+      setEditModal(null);
+      fetchCompanies();
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    }
+  };
+
+  const handleResetPassword = async (id) => {
+    try {
+      const res = await fetch(`${apiBase}/companies/${id}/reset-password`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: 'Codervu' })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Reset failed');
+      showFeedback(data.message || 'Password reset to Codervu');
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    }
+  };
+
+  const handleDeleteCompany = async () => {
+    if (!deleteModal) return;
+    try {
+      const res = await fetch(`${apiBase}/companies/${deleteModal.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Delete failed');
+      showFeedback(`${deleteModal.company_name} deleted`);
+      setDeleteModal(null);
+      fetchCompanies();
+    } catch (err) {
+      showFeedback(err.message, 'error');
+    }
+  };
+
+  if (!isSuperAdmin) {
+    return (
+      <div className="module-view-container animate-fade-in" style={{ padding: '40px', textAlign: 'center' }}>
+        <ShieldCheck size={48} color="#DC2626" style={{ margin: '0 auto 12px' }} />
+        <h2 style={{ color: '#0F172A' }}>Access Restricted</h2>
+        <p style={{ color: '#64748B' }}>Only Platform Super Admin can access the SaaS Master Admin Panel.</p>
+      </div>
+    );
+  }
+
+  const activeCount = companies.filter((c) => c.status === 'ACTIVE').length;
+  const expiredOrSuspended = companies.filter((c) => c.status !== 'ACTIVE').length;
+  const monthlyCompanies = companies.filter((c) => c.plan_type === 'MONTHLY');
+  const yearlyCompanies = companies.filter((c) => c.plan_type === 'YEARLY');
+  const monthlyRevenue = monthlyCompanies.reduce((sum, c) => sum + Number(c.plan_amount || 0), 0);
+  const yearlyRevenue = yearlyCompanies.reduce((sum, c) => sum + Number(c.plan_amount || 0), 0);
+
+  return (
+    <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+      {/* Slim Icon-Only Glassmorphic Pill Sidebar (matches main website) */}
+      <aside style={{
+        width: '68px',
+        minHeight: 'calc(100vh - 32px)',
+        flexShrink: 0,
+        padding: '14px 10px',
+        borderRadius: '9999px',
+        background: 'rgba(255, 255, 255, 0.85)',
+        backdropFilter: 'blur(20px)',
+        border: '1px solid rgba(255, 255, 255, 0.7)',
+        boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '12px',
+        position: 'sticky',
+        top: '16px'
+      }}>
+        <div
+          title="SitePilot SaaS Master Admin"
+          style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+            color: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 6px 14px rgba(37, 99, 235, 0.3)',
+            marginBottom: '4px'
+          }}
+        >
+          <ShieldCheck size={22} />
+        </div>
+        {[
+          { id: 'DASHBOARD', label: 'SaaS Dashboard', Icon: LayoutDashboard },
+          { id: 'ALL', label: 'All Companies', Icon: Building2 },
+          { id: 'ACTIVE', label: 'Active Subscriptions', Icon: CheckCircle2 },
+          { id: 'EXPIRED', label: 'Expired / Suspended', Icon: AlertCircle },
+          { id: 'PLANS', label: 'Monthly & Yearly Plans', Icon: IndianRupee },
+          { id: 'PAYMENTS', label: 'Billing & Payment History', Icon: CreditCard },
+          { id: 'ADD', label: 'Add New Company', Icon: Plus }
+        ].map((item) => {
+          const IconComp = item.Icon;
+          const isActive = adminSection === item.id;
+          return (
+            <button
+              key={item.id}
+              title={item.label}
+              onClick={() => setAdminSection(item.id)}
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '14px',
+                border: 'none',
+                background: isActive ? '#EFF6FF' : 'transparent',
+                color: isActive ? '#2563EB' : '#64748B',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: isActive ? '0 4px 12px rgba(37, 99, 235, 0.12)' : 'none',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <IconComp size={20} />
+            </button>
+          );
+        })}
+      </aside>
+
+      <div className="module-view-container animate-fade-in" style={{ flex: 1, minWidth: '300px' }}>
+      {/* Glassmorphic Topbar (matches main website) */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '10px 18px',
+        borderRadius: '9999px',
+        background: 'rgba(255, 255, 255, 0.85)',
+        backdropFilter: 'blur(20px)',
+        border: '1px solid rgba(255, 255, 255, 0.7)',
+        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
+        marginBottom: '20px',
+        gap: '12px',
+        flexWrap: 'wrap'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', padding: '6px 14px 6px 8px', borderRadius: '9999px', border: '1px solid #E2E8F0' }}>
+          <div style={{ width: '28px', height: '28px', borderRadius: '9999px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800 }}>
+            MA
+          </div>
+          <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>Master Admin</span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <button
+            onClick={fetchCompanies}
+            title="Refresh"
+            style={{ width: '36px', height: '36px', borderRadius: '9999px', border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+          >
+            <RefreshCw size={15} />
+          </button>
+          <button
+            onClick={logout}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '7px 14px',
+              borderRadius: '9999px',
+              border: '1px solid #FECACA',
+              background: '#FEF2F2',
+              color: '#DC2626',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <LogOut size={14} />
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+      {/* Edit Company Modal */}
+      {editModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
+          <div style={{ background: 'rgba(255,255,255,0.72)', backdropFilter: 'blur(24px)', border: '1px solid rgba(255,255,255,0.6)', borderRadius: '24px', padding: '24px 26px', maxWidth: '500px', width: '100%', boxShadow: '0 24px 60px rgba(15,23,42,0.22)' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>Edit Company & Limits</h3>
+            <form onSubmit={handleSaveEdit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <input required placeholder="Company Name" value={editModal.company_name || ''} onChange={(e) => setEditModal({ ...editModal, company_name: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input required placeholder="Owner Name" value={editModal.owner_name || ''} onChange={(e) => setEditModal({ ...editModal, owner_name: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input required type="email" placeholder="Owner Email" value={editModal.owner_email || ''} onChange={(e) => setEditModal({ ...editModal, owner_email: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input placeholder="Phone" value={editModal.owner_phone || ''} onChange={(e) => setEditModal({ ...editModal, owner_phone: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input type="number" placeholder="Max Projects" value={editModal.max_projects || 10} onChange={(e) => setEditModal({ ...editModal, max_projects: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input type="number" placeholder="Max Users" value={editModal.max_users || 25} onChange={(e) => setEditModal({ ...editModal, max_users: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                <button type="button" onClick={() => handleResetPassword(editModal.id)} style={{ padding: '8px 14px', borderRadius: '9999px', border: '1px solid #FDBA74', background: '#FFF7ED', color: '#C2410C', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+                  Reset Password (Codervu)
+                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="button" onClick={() => setEditModal(null)} style={{ padding: '8px 16px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Cancel</button>
+                  <button type="submit" style={{ padding: '8px 18px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Save</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Company Confirmation Modal */}
+      {deleteModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
+          <div style={{ background: 'rgba(255,255,255,0.72)', backdropFilter: 'blur(24px)', border: '1px solid rgba(255,255,255,0.6)', borderRadius: '24px', padding: '24px 26px', maxWidth: '420px', width: '100%', boxShadow: '0 24px 60px rgba(15,23,42,0.22)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '9999px', background: '#FEE2E2', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Trash2 size={20} /></div>
+              <div>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>Delete Company?</div>
+                <div style={{ fontSize: '12.5px', color: '#64748B' }}>This action cannot be undone</div>
+              </div>
+            </div>
+            <div style={{ fontSize: '13.5px', color: '#334155', marginBottom: '18px', paddingBottom: '14px', borderBottom: '1px solid #E2E8F0' }}>
+              Are you sure you want to permanently delete <strong>{deleteModal.company_name}</strong>?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button onClick={() => setDeleteModal(null)} style={{ padding: '9px 18px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={handleDeleteCompany} style={{ padding: '9px 18px', borderRadius: '9999px', border: 'none', background: '#EF4444', color: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Delete Company</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Renew Plan Selection Popup */}
+      {renewModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.4)',
+          backdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '16px'
+        }}>
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.72)',
+            backdropFilter: 'blur(24px)',
+            border: '1px solid rgba(255, 255, 255, 0.6)',
+            borderRadius: '24px',
+            padding: '24px 26px',
+            maxWidth: '420px',
+            width: '100%',
+            boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
+              <div style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '9999px',
+                background: '#EFF6FF',
+                color: '#2563EB',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <RefreshCw size={20} />
+              </div>
+              <div>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>Renew Subscription</div>
+                <div style={{ fontSize: '12.5px', color: '#64748B', fontWeight: 500 }}>{renewModal.company_name}</div>
+              </div>
+            </div>
+            <div style={{ fontSize: '13.5px', color: '#334155', fontWeight: 500, marginBottom: '18px', paddingBottom: '14px', borderBottom: '1px solid #E2E8F0' }}>
+              Select renewal plan duration for this company:
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => setRenewModal(null)}
+                style={{ padding: '9px 18px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  const id = renewModal.id;
+                  setRenewModal(null);
+                  handleRenew(id, 'MONTHLY');
+                }}
+                style={{ padding: '9px 18px', borderRadius: '9999px', border: 'none', background: '#2563EB', color: '#FFFFFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => {
+                  const id = renewModal.id;
+                  setRenewModal(null);
+                  handleRenew(id, 'YEARLY');
+                }}
+                style={{ padding: '9px 18px', borderRadius: '9999px', border: 'none', background: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+              >
+                Yearly
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast.msg && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.4)',
+          backdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '16px'
+        }}>
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.72)',
+            backdropFilter: 'blur(24px)',
+            border: '1px solid rgba(255, 255, 255, 0.6)',
+            borderRadius: '24px',
+            padding: '24px 26px',
+            maxWidth: '420px',
+            width: '100%',
+            boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
+              <div style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '9999px',
+                background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
+                color: toast.type === 'error' ? '#EF4444' : '#16A34A',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                {toast.type === 'error' ? <AlertCircle size={22} /> : <CheckCircle2 size={22} />}
+              </div>
+              <div>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+                  {toast.type === 'error' ? 'Action Failed' : 'Success'}
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#64748B', fontWeight: 500 }}>
+                  {toast.type === 'error' ? 'Please check and try again' : 'Operation completed'}
+                </div>
+              </div>
+            </div>
+            <div style={{ fontSize: '13.5px', color: '#334155', fontWeight: 500, lineHeight: 1.5, marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid #E2E8F0' }}>
+              {toast.msg}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setToast({ msg: '', type: 'success' })}
+                style={{
+                  padding: '9px 24px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  background: toast.type === 'error' ? '#EF4444' : '#0F172A',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="module-header-row">
+        <div>
+          <h2 className="module-title">
+            {{
+              DASHBOARD: 'SaaS Master Admin Dashboard',
+              ALL: 'All Registered Companies',
+              ACTIVE: 'Active Subscriptions',
+              EXPIRED: 'Expired & Suspended Companies',
+              PLANS: 'Monthly & Yearly Plan Pricing',
+              PAYMENTS: 'Billing & Payment History',
+              ADD: 'Onboard New Company'
+            }[adminSection] || 'SaaS Master Admin Panel'}
+          </h2>
+          <p className="module-subtitle">
+            {{
+              DASHBOARD: 'Real-time overview of client companies, monthly/yearly plans, and revenue',
+              ALL: 'View and manage all construction companies using your platform',
+              ACTIVE: 'Currently active client subscriptions and renewal controls',
+              EXPIRED: 'Companies needing subscription renewal or currently suspended',
+              PLANS: 'Adjust default Monthly and Yearly subscription pricing',
+              PAYMENTS: 'All onboarding and subscription renewal payment records',
+              ADD: 'Create a new client company account with Monthly or Yearly plan'
+            }[adminSection] || 'Manage client companies, monthly/yearly subscriptions, limits, and access'}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {adminSection === 'ALL' && (
+            <button
+              onClick={() => setAdminSection('ADD')}
+              style={{
+                padding: '10px 18px',
+                borderRadius: '9999px',
+                border: 'none',
+                background: '#0F172A',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)'
+              }}
+            >
+              <Plus size={16} /> Add Company
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Expiry Reminder Banner (Dashboard Only) */}
+      {adminSection === 'DASHBOARD' && (() => {
+        const expiringList = companies.filter((c) => {
+          const daysLeft = Math.ceil((new Date(String(c.expiry_date).slice(0, 10)) - new Date(new Date().toISOString().split('T')[0])) / (1000 * 60 * 60 * 24));
+          return daysLeft <= 7 || c.status !== 'ACTIVE';
+        });
+        if (expiringList.length === 0) return null;
+        return (
+          <div className="dubai-card" style={{ padding: '16px 20px', borderRadius: '18px', marginBottom: '20px', background: 'rgba(254, 242, 242, 0.85)', border: '1px solid #FECACA', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <AlertCircle size={22} color="#DC2626" />
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#991B1B' }}>
+                  {expiringList.length} Company Subscription{expiringList.length > 1 ? 's' : ''} Expiring Soon / Expired
+                </div>
+                <div style={{ fontSize: '12px', color: '#B91C1C' }}>
+                  {expiringList.map((c) => c.company_name).join(', ')}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {expiringList.slice(0, 2).map((c) => {
+                const phone = String(c.owner_phone || '').replace(/\D/g, '');
+                const msg = encodeURIComponent(`Hello ${c.owner_name}, your SitePilot subscription for ${c.company_name} (${c.plan_type}) is expiring on ${String(c.expiry_date).slice(0, 10)}. Please renew to continue uninterrupted access.`);
+                return (
+                  <a
+                    key={c.id}
+                    href={phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ padding: '7px 14px', borderRadius: '9999px', background: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '12px', textDecoration: 'none' }}
+                  >
+                    💬 Remind {c.company_name}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* KPI Cards (Dashboard Only) */}
+      {adminSection === 'DASHBOARD' && (
+        <div className="financial-kpi-grid" style={{ marginBottom: '24px' }}>
+        <div className="fin-stat-card" style={{
+          background: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
+          color: '#FFFFFF',
+          borderRadius: '20px',
+          padding: '20px 22px',
+          boxShadow: '0 10px 25px rgba(37, 99, 235, 0.25)'
+        }}>
+          <div className="fin-stat-label" style={{ color: 'rgba(255,255,255,0.9)' }}>Total Companies</div>
+          <div className="fin-stat-value" style={{ color: '#FFFFFF' }}>{companies.length}</div>
+          <div className="fin-stat-sub" style={{ color: 'rgba(255,255,255,0.85)' }}>{activeCount} Active • {expiredOrSuspended} Expired/Blocked</div>
+        </div>
+        <div className="dubai-card fin-stat-card">
+          <div className="fin-stat-label">Monthly Plans ({monthlyCompanies.length})</div>
+          <div className="fin-stat-value" style={{ color: '#1D4ED8' }}>₹{monthlyRevenue.toLocaleString('en-IN')}</div>
+          <div className="fin-stat-sub">Plan: ₹{monthlyPrice.toLocaleString('en-IN')} / month</div>
+        </div>
+        <div className="dubai-card fin-stat-card">
+          <div className="fin-stat-label">Yearly Plans ({yearlyCompanies.length})</div>
+          <div className="fin-stat-value" style={{ color: '#16A34A' }}>₹{yearlyRevenue.toLocaleString('en-IN')}</div>
+          <div className="fin-stat-sub">Plan: ₹{yearlyPrice.toLocaleString('en-IN')} / year</div>
+        </div>
+        <div className="dubai-card fin-stat-card">
+          <div className="fin-stat-label">Total SaaS Revenue</div>
+          <div className="fin-stat-value">₹{(monthlyRevenue + yearlyRevenue).toLocaleString('en-IN')}</div>
+          <div className="fin-stat-sub">Combined Monthly + Yearly</div>
+        </div>
+      </div>
+      )}
+
+      {adminSection === 'DASHBOARD' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+          <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>Plan Split & Renewal Alerts</h3>
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                <span>Monthly ({monthlyCompanies.length})</span>
+                <span>Yearly ({yearlyCompanies.length})</span>
+              </div>
+              <div style={{ height: '10px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden', display: 'flex' }}>
+                <div style={{ width: `${companies.length ? (monthlyCompanies.length / companies.length) * 100 : 50}%`, background: '#2563EB' }} />
+                <div style={{ width: `${companies.length ? (yearlyCompanies.length / companies.length) * 100 : 50}%`, background: '#16A34A' }} />
+              </div>
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', marginBottom: '8px' }}>Expiring Within 7 Days / Expired</div>
+            {companies.filter((c) => {
+              const daysLeft = Math.ceil((new Date(String(c.expiry_date).slice(0, 10)) - new Date(new Date().toISOString().split('T')[0])) / (1000 * 60 * 60 * 24));
+              return daysLeft <= 7 || c.status !== 'ACTIVE';
+            }).length === 0 ? (
+              <div style={{ padding: '14px', borderRadius: '12px', background: '#F0FDF4', color: '#15803D', fontSize: '13px', fontWeight: 600 }}>
+                All active subscriptions are healthy!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {companies.slice(0, 4).map((c) => (
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '12px', background: '#FEF2F2' }}>
+                    <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '13px' }}>{c.company_name}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#DC2626' }}>{String(c.expiry_date).slice(0, 10)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>Recent Client Companies</h3>
+              <button onClick={() => setAdminSection('ALL')} style={{ border: 'none', background: 'transparent', color: '#2563EB', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>View All →</button>
+            </div>
+            {companies.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '13px' }}>
+                No companies onboarded yet. Click "+ Add Company" to get started.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {companies.slice(0, 4).map((c) => (
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '12px', background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '13px' }}>{c.company_name}</div>
+                      <div style={{ fontSize: '11px', color: '#64748B' }}>{c.plan_type} • ₹{Number(c.plan_amount || 0).toLocaleString('en-IN')}</div>
+                    </div>
+                    <span style={{ padding: '4px 10px', borderRadius: '9999px', background: c.status === 'ACTIVE' ? '#DCFCE7' : '#FEE2E2', color: c.status === 'ACTIVE' ? '#15803D' : '#B91C1C', fontWeight: 700, fontSize: '11px' }}>
+                      {c.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Monthly & Yearly Plan Pricing Editor */}
+      {adminSection === 'PLANS' && (
+        <div className="dubai-card" style={{ padding: '24px', marginBottom: '24px', borderRadius: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+            <Calendar size={20} color="#2563EB" />
+            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Subscription Plan Pricing (Monthly / Yearly)</h3>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            <div style={{ padding: '18px', borderRadius: '16px', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#1D4ED8', marginBottom: '8px' }}>Monthly Plan Price (₹ / Month)</div>
+              <input
+                type="number"
+                value={monthlyPrice}
+                onChange={(e) => setMonthlyPrice(Number(e.target.value) || 0)}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #93C5FD', fontSize: '16px', fontWeight: 700, background: '#FFFFFF' }}
+              />
+            </div>
+            <div style={{ padding: '18px', borderRadius: '16px', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#15803D', marginBottom: '8px' }}>Yearly Plan Price (₹ / Year)</div>
+              <input
+                type="number"
+                value={yearlyPrice}
+                onChange={(e) => setYearlyPrice(Number(e.target.value) || 0)}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #86EFAC', fontSize: '16px', fontWeight: 700, background: '#FFFFFF' }}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
+            <button
+              onClick={() => {
+                localStorage.setItem('saas_monthly_price', String(monthlyPrice));
+                localStorage.setItem('saas_yearly_price', String(yearlyPrice));
+                setForm((prev) => ({
+                  ...prev,
+                  plan_amount: prev.plan_type === 'YEARLY' ? String(yearlyPrice) : String(monthlyPrice)
+                }));
+                showFeedback(`Plan pricing saved! Monthly: ₹${monthlyPrice.toLocaleString('en-IN')}, Yearly: ₹${yearlyPrice.toLocaleString('en-IN')}`);
+              }}
+              style={{
+                padding: '10px 22px',
+                borderRadius: '12px',
+                border: 'none',
+                background: '#0F172A',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: 'pointer'
+              }}
+            >
+              Save Plan Pricing
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Company Form (Dedicated Page) */}
+      {adminSection === 'ADD' && (
+        <div className="dubai-card" style={{ padding: '24px', marginBottom: '24px', borderRadius: '20px' }}>
+          <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
+            Onboard New Construction Company
+          </h3>
+          <form onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company Name *</label>
+              <input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="e.g. Skyline Infra Pvt Ltd" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Name *</label>
+              <input required value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} placeholder="e.g. Rajesh Sharma" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Email *</label>
+              <input type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} placeholder="owner@company.com" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Phone</label>
+              <input value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} placeholder="+91 98260 00000" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Subscription Plan</label>
+              <select value={form.plan_type} onChange={(e) => handlePlanTypeChange(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }}>
+                <option value="MONTHLY">Monthly (₹{monthlyPrice.toLocaleString('en-IN')})</option>
+                <option value="YEARLY">Yearly (₹{yearlyPrice.toLocaleString('en-IN')})</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Plan Amount (₹)</label>
+              <input type="number" required value={form.plan_amount} onChange={(e) => setForm({ ...form, plan_amount: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Max Projects</label>
+              <input type="number" value={form.max_projects} onChange={(e) => setForm({ ...form, max_projects: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Max Users</label>
+              <input type="number" value={form.max_users} onChange={(e) => setForm({ ...form, max_users: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '10px 18px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <button type="submit" disabled={submitting} style={{ padding: '10px 22px', borderRadius: '10px', border: 'none', background: '#2563EB', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
+                {submitting ? 'Creating...' : 'Create Company & Activate'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Billing & Payment History */}
+      {adminSection === 'PAYMENTS' && (
+        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+            <CreditCard size={20} color="#2563EB" />
+            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Subscription Payment History</h3>
+          </div>
+          {payments.length === 0 ? (
+            <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>No payments recorded yet.</div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
+                    <th style={{ padding: '12px 10px' }}>DATE</th>
+                    <th style={{ padding: '12px 10px' }}>COMPANY</th>
+                    <th style={{ padding: '12px 10px' }}>TYPE</th>
+                    <th style={{ padding: '12px 10px' }}>PLAN</th>
+                    <th style={{ padding: '12px 10px' }}>AMOUNT</th>
+                    <th style={{ padding: '12px 10px' }}>STATUS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((p) => (
+                    <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                      <td style={{ padding: '12px 10px', color: '#334155' }}>{String(p.payment_date).slice(0, 10)}</td>
+                      <td style={{ padding: '12px 10px', fontWeight: 700, color: '#0F172A' }}>{p.company_name}</td>
+                      <td style={{ padding: '12px 10px', color: '#475569', fontWeight: 600 }}>{p.payment_type}</td>
+                      <td style={{ padding: '12px 10px', color: '#1D4ED8', fontWeight: 700 }}>{p.plan_type}</td>
+                      <td style={{ padding: '12px 10px', fontWeight: 700, color: '#0F172A' }}>₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
+                      <td style={{ padding: '12px 10px' }}>
+                        <span style={{ padding: '4px 10px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '11px' }}>PAID</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Companies Table (Shown on ALL, ACTIVE, EXPIRED) */}
+      {(adminSection === 'ALL' || adminSection === 'ACTIVE' || adminSection === 'EXPIRED') && (
+      <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+          <Building2 size={20} color="#2563EB" />
+          <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Registered Client Companies</h3>
+        </div>
+
+        {loading ? (
+          <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>Loading companies...</div>
+        ) : companies.length === 0 ? (
+          <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>No companies added yet. Click "+ Add Company" to onboard your first client.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
+                  <th style={{ padding: '12px 10px' }}>COMPANY & OWNER</th>
+                  <th style={{ padding: '12px 10px' }}>PLAN</th>
+                  <th style={{ padding: '12px 10px' }}>LIMITS</th>
+                  <th style={{ padding: '12px 10px' }}>VALIDITY</th>
+                  <th style={{ padding: '12px 10px' }}>STATUS</th>
+                  <th style={{ padding: '12px 10px', textAlign: 'center' }}>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {companies
+                  .filter((c) => {
+                    if (adminSection === 'ACTIVE') return c.status === 'ACTIVE';
+                    if (adminSection === 'EXPIRED') return c.status !== 'ACTIVE';
+                    return true;
+                  })
+                  .map((c) => {
+                  const badgeMap = {
+                    ACTIVE: { bg: '#DCFCE7', color: '#15803D' },
+                    EXPIRED: { bg: '#FEF3C7', color: '#B45309' },
+                    SUSPENDED: { bg: '#FEE2E2', color: '#B91C1C' }
+                  };
+                  const badge = badgeMap[c.status] || badgeMap.ACTIVE;
+                  return (
+                    <tr key={c.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                      <td style={{ padding: '12px 10px' }}>
+                        <div style={{ fontWeight: 700, color: '#0F172A' }}>{c.company_name}</div>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>{c.owner_name} • {c.owner_email}</div>
+                      </td>
+                      <td style={{ padding: '12px 10px' }}>
+                        <span style={{ fontWeight: 700, color: '#1D4ED8' }}>{c.plan_type}</span>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>₹{Number(c.plan_amount || 0).toLocaleString('en-IN')}</div>
+                      </td>
+                      <td style={{ padding: '12px 10px', color: '#334155' }}>
+                        {c.max_projects} Projects • {c.max_users} Users
+                      </td>
+                      <td style={{ padding: '12px 10px', color: '#334155' }}>
+                        <div>{String(c.start_date).slice(0, 10)} → <strong>{String(c.expiry_date).slice(0, 10)}</strong></div>
+                        {(() => {
+                          const daysLeft = Math.ceil((new Date(String(c.expiry_date).slice(0, 10)) - new Date(new Date().toISOString().split('T')[0])) / (1000 * 60 * 60 * 24));
+                          return (
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: daysLeft < 0 ? '#DC2626' : daysLeft <= 7 ? '#D97706' : '#16A34A' }}>
+                              {daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft} days left`}
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      <td style={{ padding: '12px 10px' }}>
+                        <span style={{ padding: '4px 10px', borderRadius: '9999px', background: badge.bg, color: badge.color, fontWeight: 700, fontSize: '11px' }}>
+                          {c.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 10px' }}>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          <button
+                            onClick={() => setRenewModal(c)}
+                            style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}
+                          >
+                            Renew
+                          </button>
+                          <button
+                            onClick={() => handleToggleStatus(c)}
+                            style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: c.status === 'ACTIVE' ? '#DC2626' : '#16A34A', color: '#FFF', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}
+                          >
+                            {c.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                          </button>
+                          <button
+                            title="Edit Company & Limits"
+                            onClick={() => setEditModal({ ...c })}
+                            style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            title="Delete Company"
+                            onClick={() => setDeleteModal(c)}
+                            style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      )}
+      </div>
+    </div>
+  );
+}

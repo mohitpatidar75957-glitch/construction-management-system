@@ -11,11 +11,26 @@ window.fetch = async (input, init = {}) => {
   const url = typeof input === "string" ? input : input?.url || "";
   const method = (init?.method || (typeof input !== "string" && input?.method) || "GET").toUpperCase();
   if (url.includes("/api/")) {
+    let companyId = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem("sitepilot_user") || localStorage.getItem("user") || "null");
+      if (saved && saved.companyId) companyId = saved.companyId;
+    } catch (_) {}
+    if (companyId) {
+      init = {
+        ...init,
+        headers: {
+          ...(init.headers || {}),
+          "x-company-id": String(companyId)
+        }
+      };
+    }
     if (method !== "GET") {
       apiGetCache.clear();
       return origFetch(input, init);
     }
-    const cached = apiGetCache.get(url);
+    const cacheKey = companyId ? `${companyId}:${url}` : url;
+    const cached = apiGetCache.get(cacheKey);
     if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
       return new Response(cached.body, { status: cached.status, headers: cached.headers });
     }
@@ -23,7 +38,7 @@ window.fetch = async (input, init = {}) => {
     if (res.ok) {
       const clone = res.clone();
       const body = await clone.text();
-      apiGetCache.set(url, { body, status: res.status, headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" }, ts: Date.now() });
+      apiGetCache.set(cacheKey, { body, status: res.status, headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" }, ts: Date.now() });
     }
     return res;
   }

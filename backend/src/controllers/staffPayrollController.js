@@ -4,12 +4,17 @@ const bcrypt = require('bcryptjs');
 // Get all staff members with assigned project
 exports.getAllStaff = async (req, res, next) => {
   try {
+    try { await pool.query('ALTER TABLE site_staff ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    const whereClause = companyId ? 'WHERE s.company_id = ?' : '';
+    const params = companyId ? [Number(companyId)] : [];
     const [rows] = await pool.query(`
       SELECT s.*, p.project_name 
       FROM site_staff s
       LEFT JOIN projects p ON s.project_id = p.id
+      ${whereClause}
       ORDER BY s.id ASC
-    `);
+    `, params);
     res.json(rows);
   } catch (err) { next(err); }
 };
@@ -27,10 +32,25 @@ exports.createStaff = async (req, res, next) => {
       }
     }
 
+    try { await pool.query('ALTER TABLE site_staff ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const companyId = req.headers['x-company-id'] || req.body.company_id || null;
+    if (companyId) {
+      try {
+        const [compRows] = await pool.query('SELECT max_users, company_name FROM companies WHERE id = ?', [Number(companyId)]);
+        if (compRows.length > 0 && compRows[0].max_users) {
+          const [[countRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM site_staff WHERE company_id = ?', [Number(companyId)]);
+          if (countRow.cnt >= compRows[0].max_users) {
+            return res.status(403).json({
+              message: `Plan limit reached (${compRows[0].max_users} users max for ${compRows[0].company_name}). Contact Master Admin to upgrade.`
+            });
+          }
+        }
+      } catch (_) {}
+    }
     const [result] = await pool.query(
-      `INSERT INTO site_staff (name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [name, role, project_id || null, phone, email, monthly_salary || 0, bank_account_no, ifsc_code, pan_no, joining_date || new Date(), status || 'ACTIVE']
+      `INSERT INTO site_staff (name, role, project_id, phone, email, monthly_salary, bank_account_no, ifsc_code, pan_no, joining_date, status, company_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [name, role, project_id || null, phone, email, monthly_salary || 0, bank_account_no, ifsc_code, pan_no, joining_date || new Date(), status || 'ACTIVE', companyId ? Number(companyId) : null]
     );
 
     // If email and password are provided, also create/update user login account in users table

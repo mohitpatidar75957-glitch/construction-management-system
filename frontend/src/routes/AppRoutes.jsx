@@ -11,6 +11,7 @@ import Reports from '../pages/reports/Reports';
 import EquipmentView from '../components/EquipmentView';
 import DailyActivityView from '../components/modules/DailyActivityView';
 import StaffSalaryView from '../components/modules/StaffSalaryView';
+import MasterAdminView from '../components/modules/MasterAdminView';
 
 // New Specialized Modules
 import PurchaseOrdersView from '../components/modules/PurchaseOrdersView';
@@ -65,6 +66,8 @@ export default function AppRoutes({ activeTab, setActiveTab }) {
       return <Invoices />;
     case 'staff_payroll':
       return <StaffSalaryView />;
+    case 'master_admin':
+      return <MasterAdminView />;
     case 'labour':
       return <WorkersList />;
     case 'materials':

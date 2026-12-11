@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import MainLayout from "./components/layout/MainLayout";
 import AppRoutes from "./routes/AppRoutes";
+import MasterAdminView from "./components/modules/MasterAdminView";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProjectProvider } from "./context/ProjectContext";
 import LoginPage from "./components/auth/LoginPage";
 import UserProfileView from "./components/profile/UserProfileView";
 
 function AppContent() {
-  const { user, canAccess } = useAuth();
+  const { user, canAccess, logout } = useAuth();
 
   // Read initial active tab directly from URL pathname if present (e.g. /daily-activity or /projects)
   const getInitialTabFromUrl = () => {
@@ -55,6 +56,31 @@ function AppContent() {
     }
   }, [user, activeTab, canAccess]);
 
+  useEffect(() => {
+    if (!user || activeTab === 'master_admin') return;
+    const apiBase = import.meta.env.VITE_API_URL
+      ? `${import.meta.env.VITE_API_URL}/api`
+      : (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://localhost:5000/api'
+        : 'https://construction-management-system-6gn3.onrender.com/api';
+    const checkStatus = async () => {
+      try {
+        const cid = user.companyId || 0;
+        const emailParam = user.email ? `&email=${encodeURIComponent(user.email)}` : '';
+        const res = await fetch(`${apiBase}/companies/${cid}/status?t=${Date.now()}${emailParam}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status && data.status !== 'ACTIVE') {
+            logout();
+          }
+        }
+      } catch (_) {}
+    };
+    checkStatus();
+    const timer = setInterval(checkStatus, 15000);
+    return () => clearInterval(timer);
+  }, [user, activeTab, logout]);
+
   if (!user) {
     return <LoginPage />;
   }
@@ -64,6 +90,14 @@ function AppContent() {
     setShowProfileView(false);
     syncUrlWithTab(tabId);
   };
+
+  if (activeTab === 'master_admin') {
+    return (
+      <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 50%, #F8FAFC 100%)', padding: '16px 24px 16px 16px' }}>
+        <MasterAdminView onBack={() => handleTabChange('overview')} />
+      </div>
+    );
+  }
 
   return (
     <ProjectProvider>

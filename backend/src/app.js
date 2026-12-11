@@ -55,6 +55,7 @@ app.use('/api/approvals', (req, res, next) => {
   modulesRoutes(req, res, next);
 });
 app.use('/api/staff-payroll', staffRoutes);
+app.use('/api/companies', require('./routes/companiesRoutes'));
 
 // Notifications endpoint
 app.get('/api/notifications', async (req, res) => {
