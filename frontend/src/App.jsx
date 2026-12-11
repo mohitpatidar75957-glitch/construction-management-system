@@ -81,6 +81,13 @@ function AppContent() {
     return () => clearInterval(timer);
   }, [user, activeTab, logout]);
 
+  useEffect(() => {
+    if (user?.email?.toLowerCase() === 'master@sitepilot.in' && activeTab !== 'master_admin') {
+      setActiveTab('master_admin');
+      syncUrlWithTab('master_admin');
+    }
+  }, [user, activeTab]);
+
   if (!user) {
     return <LoginPage />;
   }
