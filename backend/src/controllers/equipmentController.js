@@ -8,10 +8,19 @@ exports.getAllEquipment = async (req, res) => {
       FROM equipment e 
       LEFT JOIN projects p ON e.project_id = p.id
     `;
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    const conditions = [];
     const params = [];
+    if (companyId) {
+      conditions.push('p.company_id = ?');
+      params.push(Number(companyId));
+    }
     if (projectId) {
-      query += ' WHERE e.project_id = ?';
+      conditions.push('e.project_id = ?');
       params.push(projectId);
+    }
+    if (conditions.length > 0) {
+      query += ' WHERE ' + conditions.join(' AND ');
     }
     query += ' ORDER BY e.id DESC';
     const [rows] = await db.query(query, params);

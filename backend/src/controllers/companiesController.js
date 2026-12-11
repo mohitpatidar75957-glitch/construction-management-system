@@ -27,10 +27,14 @@ async function ensureCompaniesTable() {
       plan_type VARCHAR(20) NOT NULL,
       amount DECIMAL(12, 2) NOT NULL,
       payment_type VARCHAR(30) DEFAULT 'ONBOARDING',
+      payment_mode VARCHAR(50) DEFAULT 'UPI',
+      utr_no VARCHAR(100) NULL,
       payment_date DATE NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  try { await pool.query('ALTER TABLE company_payments ADD COLUMN payment_mode VARCHAR(50) DEFAULT "UPI"'); } catch (_) {}
+  try { await pool.query('ALTER TABLE company_payments ADD COLUMN utr_no VARCHAR(100) NULL'); } catch (_) {}
 }
 
 function addMonths(dateStr, months) {
@@ -108,10 +112,11 @@ exports.createCompany = async (req, res, next) => {
 
     // Record onboarding payment
     try {
+      const { payment_mode = 'UPI', utr_no = null } = req.body;
       await pool.query(
-        `INSERT INTO company_payments (company_id, company_name, plan_type, amount, payment_type, payment_date)
-         VALUES (?, ?, ?, ?, 'ONBOARDING', ?)`,
-        [result.insertId, company_name, plan_type, amount, startDate]
+        `INSERT INTO company_payments (company_id, company_name, plan_type, amount, payment_type, payment_mode, utr_no, payment_date)
+         VALUES (?, ?, ?, ?, 'ONBOARDING', ?, ?, ?)`,
+        [result.insertId, company_name, plan_type, amount, payment_mode, utr_no || null, startDate]
       );
     } catch (_) {}
 
@@ -142,10 +147,11 @@ exports.renewCompany = async (req, res, next) => {
     );
 
     try {
+      const { payment_mode = 'UPI', utr_no = null } = req.body;
       await pool.query(
-        `INSERT INTO company_payments (company_id, company_name, plan_type, amount, payment_type, payment_date)
-         VALUES (?, ?, ?, ?, 'RENEWAL', ?)`,
-        [id, rows[0].company_name, duration, amount, today]
+        `INSERT INTO company_payments (company_id, company_name, plan_type, amount, payment_type, payment_mode, utr_no, payment_date)
+         VALUES (?, ?, ?, ?, 'RENEWAL', ?, ?, ?)`,
+        [id, rows[0].company_name, duration, amount, payment_mode, utr_no || null, today]
       );
     } catch (_) {}
 

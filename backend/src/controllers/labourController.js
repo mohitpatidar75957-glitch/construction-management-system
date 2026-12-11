@@ -11,6 +11,11 @@ exports.getLabourAttendance = async (req, res) => {
     const params = [];
     const conditions = [];
 
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      conditions.push('p.company_id = ?');
+      params.push(Number(companyId));
+    }
     if (projectId) {
       conditions.push('l.project_id = ?');
       params.push(projectId);
@@ -158,6 +163,11 @@ exports.getLabourGangs = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      conditions.push('p.company_id = ?');
+      params.push(Number(companyId));
+    }
     if (projectId) {
       query += ` AND lg.project_id = ?`;
       params.push(projectId);

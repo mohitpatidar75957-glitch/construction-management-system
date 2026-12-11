@@ -100,7 +100,7 @@ function AppContent() {
 
   if (activeTab === 'master_admin') {
     return (
-      <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 50%, #F8FAFC 100%)', padding: '16px 24px 16px 16px' }}>
+      <div style={{ minHeight: '100vh', padding: '16px 24px 16px 16px' }}>
         <MasterAdminView onBack={() => handleTabChange('overview')} />
       </div>
     );

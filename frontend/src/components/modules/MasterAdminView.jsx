@@ -6,6 +6,7 @@ export default function MasterAdminView({ onBack }) {
   const { user, isSuperAdmin, logout } = useAuth();
   const [companies, setCompanies] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -16,6 +17,7 @@ export default function MasterAdminView({ onBack }) {
   const [editModal, setEditModal] = useState(null);
   const [resetPwdInput, setResetPwdInput] = useState('');
   const [deleteModal, setDeleteModal] = useState(null);
+  const [receiptModal, setReceiptModal] = useState(null);
   const [toast, setToast] = useState({ msg: '', type: 'success' });
 
   const [form, setForm] = useState({
@@ -366,6 +368,34 @@ export default function MasterAdminView({ onBack }) {
         </div>
       )}
 
+      {/* Receipt / Invoice Modal */}
+      {receiptModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
+          <div style={{ background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(24px)', border: '1px solid rgba(255,255,255,0.8)', borderRadius: '24px', padding: '26px 28px', maxWidth: '440px', width: '100%', boxShadow: '0 24px 60px rgba(15,23,42,0.25)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px', marginBottom: '16px' }}>
+              <div>
+                <div style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>SitePilot SaaS Invoice</div>
+                <div style={{ fontSize: '12px', color: '#64748B' }}>Receipt #SP-INV-{String(receiptModal.id).padStart(4, '0')}</div>
+              </div>
+              <span style={{ padding: '4px 10px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '11px' }}>PAID</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#334155', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Company:</span><strong>{receiptModal.company_name}</strong></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payment Type:</span><strong>{receiptModal.payment_type}</strong></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Plan:</span><strong>{receiptModal.plan_type}</strong></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payment Mode:</span><strong>{receiptModal.payment_mode || 'UPI'}</strong></div>
+              {receiptModal.utr_no && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>UTR / Ref:</span><strong>{receiptModal.utr_no}</strong></div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Date:</span><strong>{String(receiptModal.payment_date).slice(0, 10)}</strong></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #E2E8F0', paddingTop: '10px', fontSize: '15px' }}><span style={{ fontWeight: 700 }}>Total Paid:</span><strong style={{ color: '#16A34A' }}>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</strong></div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button onClick={() => window.print()} style={{ padding: '9px 18px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Print</button>
+              <button onClick={() => setReceiptModal(null)} style={{ padding: '9px 20px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Delete Company Confirmation Modal */}
       {deleteModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
@@ -608,16 +638,26 @@ export default function MasterAdminView({ onBack }) {
               {expiringList.slice(0, 2).map((c) => {
                 const phone = String(c.owner_phone || '').replace(/\D/g, '');
                 const msg = encodeURIComponent(`Hello ${c.owner_name}, your SitePilot subscription for ${c.company_name} (${c.plan_type}) is expiring on ${String(c.expiry_date).slice(0, 10)}. Please renew to continue uninterrupted access.`);
+                const mailSubject = encodeURIComponent(`SitePilot Subscription Renewal Reminder - ${c.company_name}`);
                 return (
-                  <a
-                    key={c.id}
-                    href={phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ padding: '7px 14px', borderRadius: '9999px', background: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '12px', textDecoration: 'none' }}
-                  >
-                    💬 Remind {c.company_name}
-                  </a>
+                  <div key={c.id} style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <a
+                      href={phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ padding: '7px 14px', borderRadius: '9999px', background: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '12px', textDecoration: 'none' }}
+                    >
+                      💬 WhatsApp {c.company_name}
+                    </a>
+                    {c.owner_email && (
+                      <a
+                        href={`mailto:${c.owner_email}?subject=${mailSubject}&body=${msg}`}
+                        style={{ padding: '7px 14px', borderRadius: '9999px', background: '#2563EB', color: '#FFFFFF', fontWeight: 700, fontSize: '12px', textDecoration: 'none' }}
+                      >
+                        ✉️ Email
+                      </a>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -721,32 +761,40 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Monthly & Yearly Plan Pricing Editor */}
       {adminSection === 'PLANS' && (
-        <div className="dubai-card" style={{ padding: '24px', marginBottom: '24px', borderRadius: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+        <div className="dubai-card" style={{ padding: '26px', marginBottom: '24px', borderRadius: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
             <Calendar size={20} color="#2563EB" />
-            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Subscription Plan Pricing (Monthly / Yearly)</h3>
+            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>Subscription Plan Pricing</h3>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
-            <div style={{ padding: '18px', borderRadius: '16px', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#1D4ED8', marginBottom: '8px' }}>Monthly Plan Price (₹ / Month)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
+            <div style={{ padding: '22px', borderRadius: '20px', background: 'rgba(239, 246, 255, 0.85)', border: '1.5px solid #BFDBFE' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <span style={{ fontSize: '15px', fontWeight: 800, color: '#1D4ED8' }}>Monthly Plan</span>
+                <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '9999px', background: '#DBEAFE', color: '#1E40AF' }}>30 Days</span>
+              </div>
+              <div style={{ fontSize: '12px', color: '#475569', marginBottom: '12px' }}>Billed every month • Full ERP access</div>
               <input
                 type="number"
                 value={monthlyPrice}
                 onChange={(e) => setMonthlyPrice(Number(e.target.value) || 0)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #93C5FD', fontSize: '16px', fontWeight: 700, background: '#FFFFFF' }}
+                style={{ width: '100%', padding: '12px 14px', borderRadius: '12px', border: '1px solid #93C5FD', fontSize: '18px', fontWeight: 800, background: '#FFFFFF', color: '#0F172A' }}
               />
             </div>
-            <div style={{ padding: '18px', borderRadius: '16px', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#15803D', marginBottom: '8px' }}>Yearly Plan Price (₹ / Year)</div>
+            <div style={{ padding: '22px', borderRadius: '20px', background: 'rgba(240, 253, 244, 0.85)', border: '1.5px solid #BBF7D0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <span style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>Yearly Plan</span>
+                <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '9999px', background: '#DCFCE7', color: '#166534' }}>365 Days</span>
+              </div>
+              <div style={{ fontSize: '12px', color: '#475569', marginBottom: '12px' }}>Billed annually • Best value for clients</div>
               <input
                 type="number"
                 value={yearlyPrice}
                 onChange={(e) => setYearlyPrice(Number(e.target.value) || 0)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #86EFAC', fontSize: '16px', fontWeight: 700, background: '#FFFFFF' }}
+                style={{ width: '100%', padding: '12px 14px', borderRadius: '12px', border: '1px solid #86EFAC', fontSize: '18px', fontWeight: 800, background: '#FFFFFF', color: '#0F172A' }}
               />
             </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
             <button
               onClick={() => {
                 localStorage.setItem('saas_monthly_price', String(monthlyPrice));
@@ -758,14 +806,15 @@ export default function MasterAdminView({ onBack }) {
                 showFeedback(`Plan pricing saved! Monthly: ₹${monthlyPrice.toLocaleString('en-IN')}, Yearly: ₹${yearlyPrice.toLocaleString('en-IN')}`);
               }}
               style={{
-                padding: '10px 22px',
-                borderRadius: '12px',
+                padding: '11px 24px',
+                borderRadius: '9999px',
                 border: 'none',
                 background: '#0F172A',
                 color: '#FFFFFF',
                 fontWeight: 700,
                 fontSize: '13px',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                boxShadow: '0 6px 16px rgba(15, 23, 42, 0.2)'
               }}
             >
               Save Plan Pricing
@@ -776,45 +825,45 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Add Company Form (Dedicated Page) */}
       {adminSection === 'ADD' && (
-        <div className="dubai-card" style={{ padding: '24px', marginBottom: '24px', borderRadius: '20px' }}>
+        <div style={{ padding: '26px', marginBottom: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.8)', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)' }}>
           <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
             Onboard New Construction Company
           </h3>
           <form onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company Name *</label>
-              <input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="e.g. Skyline Infra Pvt Ltd" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="e.g. Skyline Infra Pvt Ltd" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Name *</label>
-              <input required value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} placeholder="e.g. Rajesh Sharma" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input required value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} placeholder="e.g. Rajesh Sharma" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Email *</label>
-              <input type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} placeholder="owner@company.com" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} placeholder="owner@company.com" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Phone</label>
-              <input value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} placeholder="+91 98260 00000" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} placeholder="+91 98260 00000" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Subscription Plan</label>
-              <select value={form.plan_type} onChange={(e) => handlePlanTypeChange(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }}>
+              <select value={form.plan_type} onChange={(e) => handlePlanTypeChange(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF', background: '#FFF' }}>
                 <option value="MONTHLY">Monthly (₹{monthlyPrice.toLocaleString('en-IN')})</option>
                 <option value="YEARLY">Yearly (₹{yearlyPrice.toLocaleString('en-IN')})</option>
               </select>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Plan Amount (₹)</label>
-              <input type="number" required value={form.plan_amount} onChange={(e) => setForm({ ...form, plan_amount: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input type="number" required value={form.plan_amount} onChange={(e) => setForm({ ...form, plan_amount: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Max Projects</label>
-              <input type="number" value={form.max_projects} onChange={(e) => setForm({ ...form, max_projects: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input type="number" value={form.max_projects} onChange={(e) => setForm({ ...form, max_projects: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Max Users</label>
-              <input type="number" value={form.max_users} onChange={(e) => setForm({ ...form, max_users: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px' }} />
+              <input type="number" value={form.max_users} onChange={(e) => setForm({ ...form, max_users: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
               <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '10px 18px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
@@ -828,7 +877,7 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Billing & Payment History */}
       {adminSection === 'PAYMENTS' && (
-        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
+        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.88)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <CreditCard size={20} color="#2563EB" />
             <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Subscription Payment History</h3>
@@ -844,8 +893,10 @@ export default function MasterAdminView({ onBack }) {
                     <th style={{ padding: '12px 10px' }}>COMPANY</th>
                     <th style={{ padding: '12px 10px' }}>TYPE</th>
                     <th style={{ padding: '12px 10px' }}>PLAN</th>
+                    <th style={{ padding: '12px 10px' }}>MODE / UTR</th>
                     <th style={{ padding: '12px 10px' }}>AMOUNT</th>
                     <th style={{ padding: '12px 10px' }}>STATUS</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'center' }}>RECEIPT</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -855,9 +906,15 @@ export default function MasterAdminView({ onBack }) {
                       <td style={{ padding: '12px 10px', fontWeight: 700, color: '#0F172A' }}>{p.company_name}</td>
                       <td style={{ padding: '12px 10px', color: '#475569', fontWeight: 600 }}>{p.payment_type}</td>
                       <td style={{ padding: '12px 10px', color: '#1D4ED8', fontWeight: 700 }}>{p.plan_type}</td>
+                      <td style={{ padding: '12px 10px', color: '#475569', fontSize: '12px' }}>{p.payment_mode || 'UPI'}{p.utr_no ? ` • ${p.utr_no}` : ''}</td>
                       <td style={{ padding: '12px 10px', fontWeight: 700, color: '#0F172A' }}>₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
                       <td style={{ padding: '12px 10px' }}>
                         <span style={{ padding: '4px 10px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '11px' }}>PAID</span>
+                      </td>
+                      <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                        <button onClick={() => setReceiptModal(p)} style={{ padding: '5px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}>
+                          View Receipt
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -870,10 +927,19 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Companies Table (Shown on ALL, ACTIVE, EXPIRED) */}
       {(adminSection === 'ALL' || adminSection === 'ACTIVE' || adminSection === 'EXPIRED') && (
-      <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-          <Building2 size={20} color="#2563EB" />
-          <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Registered Client Companies</h3>
+      <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.88)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Building2 size={20} color="#2563EB" />
+            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Registered Client Companies</h3>
+          </div>
+          <input
+            type="text"
+            placeholder="Search company or owner..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ padding: '8px 14px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: '12.5px', width: '230px', outline: 'none' }}
+          />
         </div>
 
         {loading ? (
@@ -896,8 +962,16 @@ export default function MasterAdminView({ onBack }) {
               <tbody>
                 {companies
                   .filter((c) => {
-                    if (adminSection === 'ACTIVE') return c.status === 'ACTIVE';
-                    if (adminSection === 'EXPIRED') return c.status !== 'ACTIVE';
+                    if (adminSection === 'ACTIVE' && c.status !== 'ACTIVE') return false;
+                    if (adminSection === 'EXPIRED' && c.status === 'ACTIVE') return false;
+                    if (searchTerm.trim()) {
+                      const q = searchTerm.toLowerCase();
+                      return (
+                        String(c.company_name || '').toLowerCase().includes(q) ||
+                        String(c.owner_name || '').toLowerCase().includes(q) ||
+                        String(c.owner_email || '').toLowerCase().includes(q)
+                      );
+                    }
                     return true;
                   })
                   .map((c) => {
