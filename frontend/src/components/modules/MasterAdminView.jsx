@@ -25,6 +25,7 @@ export default function MasterAdminView({ onBack }) {
     owner_name: '',
     owner_email: '',
     owner_phone: '',
+    owner_password: '',
     plan_type: 'MONTHLY',
     plan_amount: '2999',
     max_projects: '10',
@@ -864,6 +865,10 @@ export default function MasterAdminView({ onBack }) {
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Max Users</label>
               <input type="number" value={form.max_users} onChange={(e) => setForm({ ...form, max_users: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Password *</label>
+              <input type="text" required value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Set login password" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
               <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '10px 18px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>

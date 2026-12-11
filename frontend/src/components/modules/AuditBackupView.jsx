@@ -63,13 +63,18 @@ export default function AuditBackupView() {
     }, 1200);
   };
 
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
   const handleClearLogs = () => {
-    if (window.confirm('Reset Activity Audit Trail to default system benchmarks?')) {
-      const reset = auditService.clearLogs();
-      setAuditLogs(reset);
-      setDownloadToast('✓ Audit logs restored to initial verified checkpoint.');
-      setTimeout(() => setDownloadToast(''), 4000);
-    }
+    setShowResetConfirm(true);
+  };
+
+  const confirmResetLogs = () => {
+    const reset = auditService.clearLogs();
+    setAuditLogs(reset);
+    setShowResetConfirm(false);
+    setDownloadToast('✓ Audit logs cleared.');
+    setTimeout(() => setDownloadToast(''), 4000);
   };
 
   // Filtered audit logs
@@ -300,6 +305,19 @@ export default function AuditBackupView() {
           </table>
         </div>
       </div>
+
+      {showResetConfirm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '18px', padding: '24px', maxWidth: '380px', width: '90%', boxShadow: '0 20px 50px rgba(15, 23, 42, 0.2)', border: '1px solid #E2E8F0' }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>Reset Activity Audit Trail?</h3>
+            <p style={{ margin: '0 0 20px', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>This will clear the current activity audit logs for this company.</p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button onClick={() => setShowResetConfirm(false)} style={{ padding: '8px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <button onClick={confirmResetLogs} style={{ padding: '8px 16px', borderRadius: '10px', border: 'none', background: '#0F172A', color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}>Reset Logs</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {downloadToast && (
         <div style={{

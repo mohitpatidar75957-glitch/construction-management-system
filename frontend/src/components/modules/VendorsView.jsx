@@ -79,7 +79,7 @@ export default function VendorsView() {
     setLoading(true);
     try {
       const data = await api.getVendors();
-      const normalized = (Array.isArray(data) && data.length > 0 ? data : DEFAULT_VENDORS).map(v => ({
+      const normalized = (Array.isArray(data) ? data : []).map(v => ({
         ...v,
         name: v.name || v.vendor_name || 'Vendor',
         gst: v.gst || v.gst_number || 'N/A',
@@ -92,7 +92,7 @@ export default function VendorsView() {
       setVendors(normalized);
     } catch (err) {
       console.error('Error loading vendors:', err);
-      setVendors(DEFAULT_VENDORS);
+      setVendors([]);
     } finally {
       setLoading(false);
     }

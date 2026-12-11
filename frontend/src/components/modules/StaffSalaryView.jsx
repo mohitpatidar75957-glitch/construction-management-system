@@ -2023,7 +2023,7 @@ export default function StaffSalaryView() {
           </div>
           <div className="fin-amount">{staffList.length} Incharges</div>
           <div className="fin-trend neutral">
-            <span>Skyline, Bhopal, Ujjain, Dewas</span>
+            <span>All Active Company Sites</span>
           </div>
         </div>
 

@@ -108,6 +108,8 @@ exports.getDieselLogs = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { query += ' AND p.company_id = ?'; params.push(Number(cid)); }
 
     if (projectId) {
       query += ` AND dl.project_id = ?`;
@@ -238,6 +240,8 @@ exports.getBreakdownLogs = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { query += ' AND p.company_id = ?'; params.push(Number(cid)); }
 
     if (projectId) {
       query += ` AND bl.project_id = ?`;

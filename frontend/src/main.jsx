@@ -8,7 +8,11 @@ const apiGetCache = new Map();
 const CACHE_TTL_MS = 30000;
 const origFetch = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
-  const url = typeof input === "string" ? input : input?.url || "";
+  let url = typeof input === "string" ? input : input?.url || "";
+  if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && url.includes("construction-management-system-6gn3.onrender.com/api")) {
+    url = url.replace("https://construction-management-system-6gn3.onrender.com/api", "http://localhost:5000/api");
+    if (typeof input === "string") input = url;
+  }
   const method = (init?.method || (typeof input !== "string" && input?.method) || "GET").toUpperCase();
   if (url.includes("/api/")) {
     let companyId = null;

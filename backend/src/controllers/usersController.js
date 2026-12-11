@@ -11,7 +11,10 @@ const usersController = {
   // GET /api/users - Get all staff users
   async getAllUsers(req, res, next) {
     try {
-      const [rows] = await pool.query('SELECT * FROM users ORDER BY id ASC');
+      const cid = req.headers['x-company-id'] || req.query.company_id || null;
+      const [rows] = cid
+        ? await pool.query('SELECT * FROM users WHERE company_id = ? ORDER BY id ASC', [Number(cid)])
+        : await pool.query('SELECT * FROM users ORDER BY id ASC');
       const users = rows.map(u => ({
         ...u,
         password: '', // never expose in API response

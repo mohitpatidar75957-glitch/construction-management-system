@@ -2,23 +2,30 @@ const db = require('../config/db');
 
 exports.getAccountsOverview = async (req, res) => {
   try {
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    const projWhere = cid ? 'WHERE company_id = ?' : '';
+    const projParams = cid ? [Number(cid)] : [];
+
     // 1. Projects financial aggregates
     const [[budgetStats]] = await db.query(`
       SELECT 
         COALESCE(SUM(budget), 0) AS total_contract_value,
         COALESCE(SUM(spent), 0) AS total_spent
       FROM projects
-    `);
+      ${projWhere}
+    `, projParams);
 
     // 2. Customer payments received vs Expenses by Category
     const [expenseCategoryStats] = await db.query(`
       SELECT 
-        category,
-        COALESCE(SUM(amount), 0) AS total_amount,
+        e.category,
+        COALESCE(SUM(e.amount), 0) AS total_amount,
         COUNT(*) AS transaction_count
-      FROM expenses
-      GROUP BY category
-    `);
+      FROM expenses e
+      LEFT JOIN projects p ON e.project_id = p.id
+      ${cid ? 'WHERE p.company_id = ?' : ''}
+      GROUP BY e.category
+    `, projParams);
 
     let totalCustomerReceived = 0;
     let totalMaterialExpense = 0;
@@ -72,8 +79,9 @@ exports.getAccountsOverview = async (req, res) => {
         SELECT project_id, SUM(amount) AS site_expenses 
         FROM expenses WHERE category != 'CUSTOMER_PAYMENT' GROUP BY project_id
       ) exp ON p.id = exp.project_id
+      ${cid ? 'WHERE p.company_id = ?' : ''}
       ORDER BY p.id ASC
-    `);
+    `, projParams);
 
     const sitePL = siteFinancials.map(s => {
       const budget = Number(s.budget);
@@ -107,9 +115,10 @@ exports.getAccountsOverview = async (req, res) => {
         p.project_name
       FROM expenses e
       LEFT JOIN projects p ON e.project_id = p.id
+      ${cid ? 'WHERE p.company_id = ?' : ''}
       ORDER BY e.expense_date DESC, e.id DESC
       LIMIT 500
-    `);
+    `, projParams);
 
     res.json({
       summary: {
@@ -202,6 +211,11 @@ exports.getClientInvoices = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      query += ` AND p.company_id = ?`;
+      params.push(Number(companyId));
+    }
 
     if (project_id) {
       query += ` AND ci.project_id = ?`;
@@ -217,17 +231,20 @@ exports.getClientInvoices = async (req, res) => {
     const [invoices] = await db.query(query, params);
 
     // Aggregate summary statistics
+    const cidInv = req.headers['x-company-id'] || req.query.company_id || null;
     const [[stats]] = await db.query(`
       SELECT 
         COUNT(*) AS total_invoices,
-        COALESCE(SUM(total_invoice_amount), 0) AS total_billed,
-        COALESCE(SUM(paid_amount), 0) AS total_collected,
-        COALESCE(SUM(total_invoice_amount - paid_amount), 0) AS total_pending,
-        COALESCE(SUM(retention_amount), 0) AS total_retention_held,
-        COALESCE(SUM(tds_amount), 0) AS total_tds_deducted,
-        COALESCE(SUM(cgst_amount + sgst_amount + igst_amount), 0) AS total_gst_liability
-      FROM client_invoices
-    `);
+        COALESCE(SUM(ci.total_invoice_amount), 0) AS total_billed,
+        COALESCE(SUM(ci.paid_amount), 0) AS total_collected,
+        COALESCE(SUM(ci.total_invoice_amount - ci.paid_amount), 0) AS total_pending,
+        COALESCE(SUM(ci.retention_amount), 0) AS total_retention_held,
+        COALESCE(SUM(ci.tds_amount), 0) AS total_tds_deducted,
+        COALESCE(SUM(ci.cgst_amount + ci.sgst_amount + ci.igst_amount), 0) AS total_gst_liability
+      FROM client_invoices ci
+      LEFT JOIN projects p ON ci.project_id = p.id
+      ${cidInv ? 'WHERE p.company_id = ?' : ''}
+    `, cidInv ? [Number(cidInv)] : []);
 
     res.json({
       invoices,
@@ -399,6 +416,11 @@ exports.updateClientInvoice = async (req, res) => {
 
     const updates = [];
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      query += ` AND p.company_id = ?`;
+      params.push(Number(companyId));
+    }
 
     if (summary !== null) {
       updates.push('work_scope_summary = ?');
@@ -443,6 +465,11 @@ exports.getRetentionDeposits = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      query += ` AND p.company_id = ?`;
+      params.push(Number(companyId));
+    }
 
     if (project_id) {
       query += ` AND rd.project_id = ?`;
@@ -462,17 +489,20 @@ exports.getRetentionDeposits = async (req, res) => {
     const [deposits] = await db.query(query, params);
 
     // Aggregate summary statistics
+    const cidRet = req.headers['x-company-id'] || req.query.company_id || null;
     const [[stats]] = await db.query(`
       SELECT 
         COUNT(*) AS total_records,
-        COALESCE(SUM(amount_held), 0) AS total_amount_held,
-        COALESCE(SUM(released_amount), 0) AS total_amount_released,
-        COALESCE(SUM(amount_held - released_amount), 0) AS total_active_escrow,
-        COALESCE(SUM(CASE WHEN deposit_type = 'CLIENT_RETENTION' THEN (amount_held - released_amount) ELSE 0 END), 0) AS client_retention_pending,
-        COALESCE(SUM(CASE WHEN deposit_type = 'CONTRACTOR_RETENTION' THEN (amount_held - released_amount) ELSE 0 END), 0) AS contractor_retention_held,
-        COALESCE(SUM(CASE WHEN deposit_type IN ('EMD_SECURITY_DEPOSIT', 'PERFORMANCE_BG') THEN (amount_held - released_amount) ELSE 0 END), 0) AS emd_bg_held
-      FROM retention_deposits
-    `);
+        COALESCE(SUM(rd.amount_held), 0) AS total_amount_held,
+        COALESCE(SUM(rd.released_amount), 0) AS total_amount_released,
+        COALESCE(SUM(rd.amount_held - rd.released_amount), 0) AS total_active_escrow,
+        COALESCE(SUM(CASE WHEN rd.deposit_type = 'CLIENT_RETENTION' THEN (rd.amount_held - rd.released_amount) ELSE 0 END), 0) AS client_retention_pending,
+        COALESCE(SUM(CASE WHEN rd.deposit_type = 'CONTRACTOR_RETENTION' THEN (rd.amount_held - rd.released_amount) ELSE 0 END), 0) AS contractor_retention_held,
+        COALESCE(SUM(CASE WHEN rd.deposit_type IN ('EMD_SECURITY_DEPOSIT', 'PERFORMANCE_BG') THEN (rd.amount_held - rd.released_amount) ELSE 0 END), 0) AS emd_bg_held
+      FROM retention_deposits rd
+      LEFT JOIN projects p ON rd.project_id = p.id
+      ${cidRet ? 'WHERE p.company_id = ?' : ''}
+    `, cidRet ? [Number(cidRet)] : []);
 
     res.json({
       deposits,
@@ -625,6 +655,11 @@ exports.getSubcontractorMeasurements = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      query += ` AND p.company_id = ?`;
+      params.push(Number(companyId));
+    }
 
     if (projectId) {
       query += ` AND sm.project_id = ?`;
@@ -836,6 +871,11 @@ exports.getCashBookEntries = async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    const companyId = req.headers['x-company-id'] || req.query.company_id || null;
+    if (companyId) {
+      query += ` AND p.company_id = ?`;
+      params.push(Number(companyId));
+    }
     if (projectId && projectId !== 'all') {
       query += ' AND cb.project_id = ?';
       params.push(projectId);

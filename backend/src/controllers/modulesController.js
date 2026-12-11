@@ -3,7 +3,11 @@ const pool = require('../config/db');
 // --- Vendors ---
 exports.getVendors = async (req, res, next) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM vendors ORDER BY id DESC');
+    try { await pool.query('ALTER TABLE vendors ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    const [rows] = cid
+      ? await pool.query('SELECT * FROM vendors WHERE company_id = ? ORDER BY id DESC', [Number(cid)])
+      : await pool.query('SELECT * FROM vendors ORDER BY id DESC');
     res.json(rows);
   } catch (err) { next(err); }
 };
@@ -33,8 +37,9 @@ exports.getPurchaseOrders = async (req, res, next) => {
       FROM purchase_orders po
       LEFT JOIN projects p ON po.project_id = p.id
       LEFT JOIN vendors v ON po.vendor_id = v.id
+      ${(req.headers['x-company-id'] || req.query.company_id) ? 'WHERE p.company_id = ?' : ''}
       ORDER BY po.id DESC
-    `);
+    `, (req.headers['x-company-id'] || req.query.company_id) ? [Number(req.headers['x-company-id'] || req.query.company_id)] : []);
     res.json(rows);
   } catch (err) { next(err); }
 };
@@ -81,11 +86,15 @@ exports.getDailySiteActivities = async (req, res, next) => {
       FROM daily_site_activity dsa
       LEFT JOIN projects p ON dsa.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
     if (project_id && project_id !== 'all' && project_id !== 'All Sites') {
-      query += ` WHERE dsa.project_id = ? `;
+      conditions.push('dsa.project_id = ?');
       params.push(project_id);
     }
+    if (conditions.length > 0) query += ' WHERE ' + conditions.join(' AND ');
     query += ` ORDER BY dsa.activity_date DESC, dsa.id DESC `;
     const [rows] = await pool.query(query, params);
     res.json(rows);
@@ -169,11 +178,15 @@ exports.getProjectTasks = async (req, res, next) => {
       FROM project_tasks pt
       LEFT JOIN projects p ON pt.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
     if (project_id && project_id !== 'all' && project_id !== 'ALL_SITES') {
-      query += ` WHERE pt.project_id = ? `;
+      conditions.push('pt.project_id = ?');
       params.push(project_id);
     }
+    if (conditions.length > 0) query += ' WHERE ' + conditions.join(' AND ');
     query += ` ORDER BY pt.start_date ASC, pt.id ASC `;
     const [rows] = await pool.query(query, params);
     res.json(rows);
@@ -318,11 +331,15 @@ exports.getBoqEstimates = async (req, res, next) => {
       FROM boq_estimates b
       LEFT JOIN projects p ON b.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
     if (project_id && project_id !== 'all' && project_id !== 'ALL_SITES') {
-      query += ` WHERE b.project_id = ? `;
+      conditions.push('b.project_id = ?');
       params.push(project_id);
     }
+    if (conditions.length > 0) query += ' WHERE ' + conditions.join(' AND ');
     query += ` ORDER BY b.id ASC `;
     const [rows] = await pool.query(query, params);
     res.json(rows);
@@ -424,11 +441,15 @@ exports.getCashBook = async (req, res, next) => {
       FROM cash_book cb
       LEFT JOIN projects p ON cb.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
     if (project_id && project_id !== 'all') {
-      query += ` WHERE cb.project_id = ? `;
+      conditions.push('cb.project_id = ?');
       params.push(project_id);
     }
+    if (conditions.length > 0) query += ' WHERE ' + conditions.join(' AND ');
     query += ` ORDER BY cb.entry_date DESC, cb.id DESC `;
     const [rows] = await pool.query(query, params);
     res.json(rows);
@@ -493,6 +514,8 @@ exports.getSafetyInspections = async (req, res, next) => {
     `;
     const params = [];
     const conditions = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
 
     if (audit_type && audit_type !== 'ALL') {
       conditions.push('s.audit_type = ?');
@@ -634,11 +657,15 @@ exports.getDocuments = async (req, res, next) => {
       FROM documents d
       LEFT JOIN projects p ON d.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
     if (project_id && project_id !== 'all') {
-      query += ` WHERE d.project_id = ? `;
+      conditions.push('d.project_id = ?');
       params.push(project_id);
     }
+    if (conditions.length > 0) query += ' WHERE ' + conditions.join(' AND ');
     query += ` ORDER BY d.id DESC `;
     const [rows] = await pool.query(query, params);
 
@@ -776,6 +803,8 @@ exports.getApprovals = async (req, res, next) => {
     `;
     const params = [];
     const conditions = [];
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    if (cid) { conditions.push('p.company_id = ?'); params.push(Number(cid)); }
 
     if (status && status !== 'ALL') {
       conditions.push('a.status = ?');

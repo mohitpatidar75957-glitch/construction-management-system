@@ -10,25 +10,7 @@ import {
   HiOutlineXMark
 } from 'react-icons/hi2';
 
-const DEFAULT_QUOTATIONS = [
-  {
-    id: 'QT-2026-001',
-    clientName: 'Mr. DABI JI',
-    location: 'DHAR ROAD, INDORE',
-    date: '2026-11-19',
-    packageName: 'Premium Package (Civil Work)',
-    ratePerSqft: 1600,
-    builtUpArea: 2000,
-    gstPercent: 18,
-    timeline: '8-10 MONTHS',
-    status: 'SENT',
-    studioName: 'DOT THREE DESIGN STUDIO',
-    studioTagline: 'ARCHITECTURE | INTERIOR | LANDSCAPE | FURNITURE',
-    phone: '9806050877, 7509933333',
-    email: 'dotthreedesignstudio@gmail.com',
-    website: 'www.dotthreedesignstudio.com'
-  }
-];
+const DEFAULT_QUOTATIONS = [];
 
 const SCOPE_OF_WORK = [
   'Setting Out work (Site Layout) — (साईट लेआउट)',

@@ -71,13 +71,20 @@ exports.createStaff = async (req, res, next) => {
 // Get monthly payroll summary & slips
 exports.getPayroll = async (req, res, next) => {
   try {
-    const [rows] = await pool.query(`
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    let query = `
       SELECT sp.*, s.name as staff_name, s.role, s.phone, s.bank_account_no, s.ifsc_code, p.project_name
       FROM staff_payroll sp
       JOIN site_staff s ON sp.staff_id = s.id
       LEFT JOIN projects p ON s.project_id = p.id
-      ORDER BY sp.id DESC
-    `);
+    `;
+    const params = [];
+    if (cid) {
+      query += ' WHERE s.company_id = ?';
+      params.push(Number(cid));
+    }
+    query += ' ORDER BY sp.id DESC';
+    const [rows] = await pool.query(query, params);
     res.json(rows);
   } catch (err) { next(err); }
 };
@@ -255,18 +262,27 @@ exports.getLeaves = async (req, res, next) => {
   try {
     await ensureLeaveTable();
     const { email, staff_id } = req.query;
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
     let query = `
       SELECT l.*, p.project_name
       FROM staff_leaves l
       LEFT JOIN projects p ON l.project_id = p.id
     `;
+    const conditions = [];
     const params = [];
+    if (cid) {
+      conditions.push('p.company_id = ?');
+      params.push(Number(cid));
+    }
     if (email) {
-      query += ' WHERE l.user_email = ?';
+      conditions.push('l.user_email = ?');
       params.push(email);
     } else if (staff_id) {
-      query += ' WHERE l.staff_id = ?';
+      conditions.push('l.staff_id = ?');
       params.push(staff_id);
+    }
+    if (conditions.length > 0) {
+      query += ' WHERE ' + conditions.join(' AND ');
     }
     query += " ORDER BY FIELD(l.status, 'PENDING', 'APPROVED', 'REJECTED'), l.created_at DESC";
     const [rows] = await pool.query(query, params);

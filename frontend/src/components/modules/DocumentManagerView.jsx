@@ -73,7 +73,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
         fetch('https://construction-management-system-6gn3.onrender.com/api/projects').then(r => r.json()).catch(() => [])
       ]);
 
-      const docList = Array.isArray(docRes) && docRes.length > 0 ? docRes : (DEFAULT_DOCUMENTS || []);
+      const docList = Array.isArray(docRes) ? docRes : [];
       const projList = Array.isArray(projRes) && projRes.length > 0 ? projRes : (DEFAULT_PROJECTS || []);
 
       setDocs(docList);
@@ -84,7 +84,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
       }
     } catch (err) {
       console.error('Error loading documents:', err);
-      setDocs(DEFAULT_DOCUMENTS || []);
+      setDocs([]);
       setProjects(DEFAULT_PROJECTS || []);
     } finally {
       setLoading(false);
@@ -194,7 +194,7 @@ export default function DocumentManagerView({ filterProjectId = null }) {
   };
 
   // Compute Expiry Stats safely
-  const safeDocs = Array.isArray(docs) ? docs : (DEFAULT_DOCUMENTS || []);
+  const safeDocs = Array.isArray(docs) ? docs : [];
   const processedDocs = safeDocs.map(d => ({
     ...d,
     expiryInfo: computeDocumentExpiry(d)

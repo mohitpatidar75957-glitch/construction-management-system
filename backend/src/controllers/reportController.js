@@ -2,6 +2,10 @@ const db = require('../config/db');
 
 exports.getDashboardStats = async (req, res) => {
   try {
+    const cid = req.headers['x-company-id'] || req.query.company_id || null;
+    const whereClause = cid ? 'WHERE company_id = ?' : '';
+    const params = cid ? [Number(cid)] : [];
+
     const [[projectStats]] = await db.query(`
       SELECT 
         COUNT(*) AS total_projects,
@@ -9,13 +13,15 @@ exports.getDashboardStats = async (req, res) => {
         COALESCE(SUM(spent), 0) AS total_spent,
         COALESCE(AVG(progress_percent), 0) AS avg_progress
       FROM projects
-    `);
+      ${whereClause}
+    `, params);
 
     const [projects] = await db.query(`
       SELECT id, project_name, progress_percent, status 
       FROM projects 
+      ${whereClause}
       ORDER BY progress_percent DESC
-    `);
+    `, params);
 
     const images = [
       'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=150&auto=format&fit=crop&q=80',
@@ -79,14 +85,17 @@ exports.getDashboardStats = async (req, res) => {
       SELECT d.id, d.report_date, d.milestone_activity, d.progress_percent_achieved, p.project_name
       FROM daily_progress_reports d
       LEFT JOIN projects p ON d.project_id = p.id
+      ${cid ? 'WHERE p.company_id = ?' : ''}
       ORDER BY d.report_date DESC, d.id DESC LIMIT 2
-    `);
+    `, params);
 
     const [expenseRows] = await db.query(`
-      SELECT id, expense_date, category, amount, payment_mode, vendor_payee
-      FROM expenses
-      ORDER BY expense_date DESC, id DESC LIMIT 2
-    `);
+      SELECT e.id, e.expense_date, e.category, e.amount, e.payment_mode, e.vendor_payee
+      FROM expenses e
+      LEFT JOIN projects p ON e.project_id = p.id
+      ${cid ? 'WHERE p.company_id = ?' : ''}
+      ORDER BY e.expense_date DESC, e.id DESC LIMIT 2
+    `, params);
 
     const activities = [];
     dprRows.forEach(dpr => {
@@ -145,10 +154,19 @@ exports.getDprReports = async (req, res) => {
       FROM daily_progress_reports d 
       LEFT JOIN projects p ON d.project_id = p.id
     `;
+    const cidDpr = req.headers['x-company-id'] || req.query.company_id || null;
+    const conditions = [];
     const params = [];
+    if (cidDpr) {
+      conditions.push('p.company_id = ?');
+      params.push(Number(cidDpr));
+    }
     if (projectId) {
-      query += ' WHERE d.project_id = ?';
+      conditions.push('d.project_id = ?');
       params.push(projectId);
+    }
+    if (conditions.length > 0) {
+      query += ' WHERE ' + conditions.join(' AND ');
     }
     query += ' ORDER BY d.report_date DESC, d.id DESC';
     const [rows] = await db.query(query, params);

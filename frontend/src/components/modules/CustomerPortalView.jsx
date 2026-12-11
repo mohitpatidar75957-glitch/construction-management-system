@@ -228,13 +228,22 @@ export default function CustomerPortalView() {
   return () => { isMounted = false; };
   }, [user]);
 
-  const fallbackBuyers = [
-    { name: 'Ananya Singhania (Unit 402, Tower A)', rawBuyerName: 'Ananya Singhania', project: 'Skyline Commercial Hub', bookedDate: '15 Feb, 2025', unitType: '3 BHK Executive Corporate Suite (1,850 Sqft)', agreementValue: 12500000, paidAmount: 8500000, dueAmount: 4000000, nextMilestone: 'On Completion of 5th Floor Slab (Due in 25 Days)', currentStage: 'Tower A RCC Casting', overallProgress: 75 },
-    { name: 'Dr. Priya Sharma (Unit 1204, Tower B)', rawBuyerName: 'Dr. Priya Sharma', project: 'Grand Horizon Enclave', bookedDate: '10 Aug, 2025', unitType: '4 BHK Luxury Penthouse (2,600 Sqft)', agreementValue: 21000000, paidAmount: 14700000, dueAmount: 6300000, nextMilestone: 'On Brickwork Completion', currentStage: 'Superstructure Complete', overallProgress: 85 },
-  ];
+  const fallbackBuyers = [];
 
   const activeList = buyersList.length > 0 ? buyersList : fallbackBuyers;
-  const currentB = activeList.find(b => b.name === selectedBuyer) || activeList[0];
+  const currentB = activeList.find(b => b.name === selectedBuyer) || activeList[0] || {
+    name: 'No Clients Yet',
+    rawBuyerName: 'No Clients Yet',
+    project: 'N/A',
+    bookedDate: '-',
+    unitType: 'No unit allotted yet',
+    agreementValue: 0,
+    paidAmount: 0,
+    dueAmount: 0,
+    nextMilestone: 'N/A',
+    currentStage: 'N/A',
+    overallProgress: 0
+  };
 
   if (showAddModal && canManage) {
     const agVal = Number(newClient.agreementValue || 0);

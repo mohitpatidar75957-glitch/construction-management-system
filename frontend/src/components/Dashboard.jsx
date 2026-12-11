@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { 
   HiArrowUpRight as ArrowUpRight, 
   HiArrowDownRight as ArrowDownRight, 
@@ -25,6 +26,7 @@ import DailyActivityView from './modules/DailyActivityView';
 import { api } from '../api/client';
 
 export default function Dashboard({ onNavigateTab }) {
+  const { user } = useAuth();
   const [activeBottomTab, setActiveBottomTab] = useState('Overview');
   const [materialsData, setMaterialsData] = useState([]);
   const [labourData, setLabourData] = useState([]);
@@ -114,13 +116,7 @@ export default function Dashboard({ onNavigateTab }) {
       const stored = localStorage.getItem('sitepilot_recent_activities');
       if (stored) return JSON.parse(stored);
     } catch (e) {}
-    return [
-      { id: '#SP-2041', title: 'Slab casting – Palm Residency', category: 'Activity', amount: '₹4,25,000', status: 'Completed', date: '12 Nov, 2026', site: 'Palm Residency' },
-      { id: '#SP-2040', title: 'Cement purchase – Skyline Tower', category: 'Manage', amount: '₹2,80,000', status: 'Pending', date: '12 Nov, 2026', site: 'Skyline Tower' },
-      { id: '#SP-2039', title: 'Labour payment – Green Avenue', category: 'Labour', amount: '₹1,95,500', status: 'Completed', date: '11 Nov, 2026', site: 'Green Avenue' },
-      { id: '#SP-2038', title: 'Steel delivery – Marina Villas', category: 'Activity', amount: '₹6,40,000', status: 'In Progress', date: '10 Nov, 2026', site: 'Marina Villas' },
-      { id: '#SP-2037', title: 'Contractor advance – Palm Residency', category: 'Accounts', amount: '₹3,10,000', status: 'Completed', date: '09 Nov, 2026', site: 'Palm Residency' },
-    ];
+    return [];
   });
 
   const handlePublishActivity = (e) => {
@@ -753,7 +749,7 @@ export default function Dashboard({ onNavigateTab }) {
       {/* Dynamic Title based on current time */}
       <div style={{ marginBottom: '4px' }}>
         <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
-          {getGreeting()}, Mohit
+          {getGreeting()}, {user?.name ? user.name.split(' ')[0] : 'Admin'}
         </h1>
       </div>
 
@@ -779,7 +775,7 @@ export default function Dashboard({ onNavigateTab }) {
                 <span>
                   {projectsData.length > 0 
                     ? formatCrLakh(projectsData.reduce((acc, p) => acc + (Number(p.budget) || 0), 0))
-                    : 'Loading...'}
+                    : '0'}
                 </span>
               </h2>
               <span style={{
@@ -820,19 +816,18 @@ export default function Dashboard({ onNavigateTab }) {
             {/* Sub-row: Sites | Total and Mini Cards */}
             <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.7)', paddingTop: '14px' }}>
               <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', marginBottom: '10px' }}>
-                Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total {projectsData.length || 4}
+                Sites <span style={{ opacity: 0.5, margin: '0 4px' }}>|</span> Total {projectsData.length}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '8px' }}>
                 {(() => {
-                  // Put recently updated sites first (e.g. IT Tower id: 9, or sort by id desc)
                   const sortedSites = projectsData && projectsData.length > 0 
                     ? [...projectsData].sort((a, b) => b.id - a.id)
-                    : [
-                      { id: 9, project_name: 'IT Tower', budget: 20000000, progress_percent: 10, customer_received: 250000 },
-                      { id: 1, project_name: 'Skyline Commercial Hub', budget: 125000000, progress_percent: 85, customer_received: 42435000 },
-                      { id: 2, project_name: 'Grand Horizon', budget: 85000000, progress_percent: 60, customer_received: 0 },
-                    ];
+                    : [];
+
+                  if (sortedSites.length === 0) {
+                    return <div style={{ fontSize: '12px', color: '#94A3B8', padding: '12px 0' }}>No construction sites added yet.</div>;
+                  }
 
                   return sortedSites.slice(0, 3).map((p, idx) => {
                     const shortName = (p.project_name || 'Site').split(' (')[0];
@@ -891,7 +886,7 @@ export default function Dashboard({ onNavigateTab }) {
             <div style={{ fontSize: '28px', fontWeight: 800, color: '#ffffff', margin: '6px 0' }}>
               {projectsData.length > 0 
                 ? String(projectsData.filter(p => p.status !== 'COMPLETED').length).padStart(2, '0')
-                : '03'}
+                : '00'}
             </div>
             <div>
               <span style={{
@@ -910,8 +905,8 @@ export default function Dashboard({ onNavigateTab }) {
 
           {/* Card 2: Labour Workforce (Clickable to Labour & Workforce Muster) */}
           {(() => {
-            const activeWorkers = labourData.filter(l => l.attendance_status === 'PRESENT' || l.attendance_status === 'HALF_DAY').length || 7;
-            const totalCount = labourData.length || 7;
+            const activeWorkers = labourData.filter(l => l.attendance_status === 'PRESENT' || l.attendance_status === 'HALF_DAY').length;
+            const totalCount = labourData.length;
 
             return (
               <div 
@@ -969,7 +964,7 @@ export default function Dashboard({ onNavigateTab }) {
                   ? (Number(accountsData.summary.pendingCustomerPayments) >= 10000000
                       ? `${(Number(accountsData.summary.pendingCustomerPayments) / 10000000).toFixed(2)} Cr`
                       : formatCrLakh(accountsData.summary.pendingCustomerPayments))
-                  : '38.5 Lakh'}
+                  : '0'}
               </span>
             </div>
             <div>
@@ -989,7 +984,7 @@ export default function Dashboard({ onNavigateTab }) {
 
           {/* Card 4: Material Alerts (Clickable to Full Page) */}
           {(() => {
-            const lowStockCount = materialsData.filter(m => Number(m.current_stock) <= Number(m.min_threshold)).length || 3;
+            const lowStockCount = materialsData.filter(m => Number(m.current_stock) <= Number(m.min_threshold)).length;
 
             return (
               <div 
@@ -1030,7 +1025,7 @@ export default function Dashboard({ onNavigateTab }) {
 
         {/* Zone C: Profit & Loss Bar Chart Card (4 cols) */}
         <div className="col-zone-c">
-          <ChartCard />
+          <ChartCard hasData={projectsData.length > 0} />
         </div>
       </div>
 
@@ -1046,20 +1041,20 @@ export default function Dashboard({ onNavigateTab }) {
           <div className="glass-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>Monthly Budget Limit</span>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>72% used</span>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>{projectsData.length > 0 ? '72% used' : '0% used'}</span>
             </div>
 
             {/* Glowing Blue Progress Bar */}
             <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden', margin: '10px 0' }}>
-              <div style={{ width: '72%', height: '100%', background: 'linear-gradient(90deg, #2563EB, #38BDF8)', borderRadius: '9999px', boxShadow: '0 0 10px rgba(37,99,235,0.5)' }} />
+              <div style={{ width: projectsData.length > 0 ? '72%' : '0%', height: '100%', background: 'linear-gradient(90deg, #2563EB, #38BDF8)', borderRadius: '9999px', boxShadow: '0 0 10px rgba(37,99,235,0.5)' }} />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px' }}>
               <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                <RupeeIcon size={12} color="#0F172A" /> 5.4 Cr spent
+                <RupeeIcon size={12} color="#0F172A" /> {projectsData.length > 0 ? '5.4 Cr spent' : '0 spent'}
               </span>
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#94A3B8', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                of <RupeeIcon size={11} color="#94A3B8" /> 7.5 Cr
+                of <RupeeIcon size={11} color="#94A3B8" /> {projectsData.length > 0 ? '7.5 Cr' : '0'}
               </span>
             </div>
           </div>
@@ -1096,25 +1091,33 @@ export default function Dashboard({ onNavigateTab }) {
               </svg>
 
               {/* Pins on the Map - Only Locations */}
-              <div className="map-pin-pill" style={{ top: '22%', left: '16%' }} title="Indore Construction Site">
-                <span className="map-pin-dot" style={{ background: '#10B981', boxShadow: '0 0 8px #10B981' }} />
-                <span>Indore</span>
-              </div>
+              {projectsData.length > 0 ? (
+                <>
+                  <div className="map-pin-pill" style={{ top: '22%', left: '16%' }} title="Indore Construction Site">
+                    <span className="map-pin-dot" style={{ background: '#10B981', boxShadow: '0 0 8px #10B981' }} />
+                    <span>Indore</span>
+                  </div>
 
-              <div className="map-pin-pill" style={{ top: '22%', right: '24%' }} title="Dewas Construction Site">
-                <span className="map-pin-dot" style={{ background: '#38BDF8', boxShadow: '0 0 8px #38BDF8' }} />
-                <span>Dewas</span>
-              </div>
+                  <div className="map-pin-pill" style={{ top: '22%', right: '24%' }} title="Dewas Construction Site">
+                    <span className="map-pin-dot" style={{ background: '#38BDF8', boxShadow: '0 0 8px #38BDF8' }} />
+                    <span>Dewas</span>
+                  </div>
 
-              <div className="map-pin-pill" style={{ top: '65%', left: '22%' }} title="Ujjain Construction Site">
-                <span className="map-pin-dot" style={{ background: '#8B5CF6', boxShadow: '0 0 8px #8B5CF6' }} />
-                <span>Ujjain</span>
-              </div>
+                  <div className="map-pin-pill" style={{ top: '65%', left: '22%' }} title="Ujjain Construction Site">
+                    <span className="map-pin-dot" style={{ background: '#8B5CF6', boxShadow: '0 0 8px #8B5CF6' }} />
+                    <span>Ujjain</span>
+                  </div>
 
-              <div className="map-pin-pill" style={{ top: '55%', right: '22%' }} title="Bhopal Construction Site">
-                <span className="map-pin-dot" style={{ background: '#F59E0B', boxShadow: '0 0 8px #F59E0B' }} />
-                <span>Bhopal</span>
-              </div>
+                  <div className="map-pin-pill" style={{ top: '55%', right: '22%' }} title="Bhopal Construction Site">
+                    <span className="map-pin-dot" style={{ background: '#F59E0B', boxShadow: '0 0 8px #F59E0B' }} />
+                    <span>Bhopal</span>
+                  </div>
+                </>
+              ) : (
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#94A3B8', fontWeight: 600 }}>
+                  No active site locations
+                </div>
+              )}
 
               {/* Live Project Sites Operational Badge */}
               <div style={{
@@ -1143,7 +1146,7 @@ export default function Dashboard({ onNavigateTab }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 'auto' }}>
               <div style={{ padding: '8px 6px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
                 <div style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700 }}>ACTIVE SITES</div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>4 Projects</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>{projectsData.length} Projects</div>
               </div>
               <div style={{ padding: '8px 6px', borderRadius: '10px', background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', textAlign: 'center' }}>
                 <div style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700 }}>WORKFORCE</div>

@@ -1,8 +1,8 @@
 import React from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
-export default function ChartCard() {
-  const chartData = [
+export default function ChartCard({ hasData = true }) {
+  const chartData = hasData ? [
     { month: 'Jan', income: 4.8, expense: 3.2 },
     { month: 'Feb', income: 5.6, expense: 4.0 },
     { month: 'Mar', income: 7.2, expense: 4.8 },
@@ -15,6 +15,19 @@ export default function ChartCard() {
     { month: 'Oct', income: 8.0, expense: 5.5 },
     { month: 'Nov', income: 9.8, expense: 6.9 },
     { month: 'Dec', income: 8.9, expense: 6.2 },
+  ] : [
+    { month: 'Jan', income: 0, expense: 0 },
+    { month: 'Feb', income: 0, expense: 0 },
+    { month: 'Mar', income: 0, expense: 0 },
+    { month: 'Apr', income: 0, expense: 0 },
+    { month: 'May', income: 0, expense: 0 },
+    { month: 'Jun', income: 0, expense: 0 },
+    { month: 'Jul', income: 0, expense: 0 },
+    { month: 'Aug', income: 0, expense: 0 },
+    { month: 'Sep', income: 0, expense: 0 },
+    { month: 'Oct', income: 0, expense: 0 },
+    { month: 'Nov', income: 0, expense: 0 },
+    { month: 'Dec', income: 0, expense: 0 },
   ];
 
   // Custom Tooltip that clearly shows Client Receipts, Site Expenses, and Net Cashflow

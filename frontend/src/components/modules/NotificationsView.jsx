@@ -59,10 +59,10 @@ export default function NotificationsView() {
     setLoading(true);
     try {
       const data = await api.getNotifications();
-      setNotifications(Array.isArray(data) && data.length > 0 ? data : DEFAULT_NOTIFICATIONS);
+      setNotifications(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Error loading notifications:', err);
-      setNotifications(DEFAULT_NOTIFICATIONS);
+      setNotifications([]);
     } finally {
       setLoading(false);
     }

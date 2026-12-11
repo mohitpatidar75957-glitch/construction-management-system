@@ -481,7 +481,7 @@ export default function ReportsView() {
             <span className="fin-label">Top Performing Site</span>
             <span className="fin-icon-pill icon-green"><TrendingUp size={18} /></span>
           </div>
-          <div className="fin-val text-green">{topPerformingSite?.project_name || 'Chamunda Logistics'}</div>
+          <div className="fin-val text-green">{topPerformingSite?.project_name || 'N/A'}</div>
           <div className="fin-sub"><b>{topPerformingSite?.progress_percent}% Work Complete</b> • On Track</div>
         </div>
 

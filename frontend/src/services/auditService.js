@@ -1,46 +1,18 @@
 import { authService } from './authService';
 
-const AUDIT_STORAGE_KEY = 'sitepilot_audit_logs';
+const getAuditStorageKey = () => {
+  try {
+    const u = authService.getCurrentUser();
+    return u?.company_id ? `sitepilot_audit_logs_${u.company_id}` : 'sitepilot_audit_logs';
+  } catch { return 'sitepilot_audit_logs'; }
+};
 
-export const DEFAULT_AUDIT_LOGS = [
-  { 
-    id: 1, 
-    user: 'Mohit Patidar (Super Admin)', 
-    role: 'SUPER_ADMIN', 
-    action: 'Approved Expense Requisition #APP-102 (₹3,20,000)', 
-    ip: '103.21.58.12', 
-    time: '13 Nov, 2026 12:45 PM' 
-  },
-  { 
-    id: 2, 
-    user: 'Er. Rajesh Verma (Project Manager)', 
-    role: 'MANAGER', 
-    action: 'Created Purchase Order PO-2026-081 for UltraTech', 
-    ip: '103.21.58.14', 
-    time: '13 Nov, 2026 11:30 AM' 
-  },
-  { 
-    id: 3, 
-    user: 'Suresh Patel (Site Supervisor)', 
-    role: 'SUPERVISOR', 
-    action: 'Marked 42 Workers Attendance at Skyline Hub', 
-    ip: '49.36.128.4', 
-    time: '13 Nov, 2026 08:15 AM' 
-  },
-  { 
-    id: 4, 
-    user: 'Vikas Gupta (Accounts & Billing)', 
-    role: 'ACCOUNTANT', 
-    action: 'Generated RA Bill #04 Client Tax Invoice', 
-    ip: '103.21.58.20', 
-    time: '12 Nov, 2026 05:20 PM' 
-  },
-];
+export const DEFAULT_AUDIT_LOGS = [];
 
 export const auditService = {
   getLogs: () => {
     try {
-      const stored = localStorage.getItem(AUDIT_STORAGE_KEY);
+      const stored = localStorage.getItem(getAuditStorageKey());
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -50,7 +22,7 @@ export const auditService = {
     } catch (e) {
       console.warn('Failed reading audit logs from localStorage:', e);
     }
-    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(DEFAULT_AUDIT_LOGS));
+    localStorage.setItem(getAuditStorageKey(), JSON.stringify(DEFAULT_AUDIT_LOGS));
     return DEFAULT_AUDIT_LOGS;
   },
 
@@ -88,7 +60,7 @@ export const auditService = {
 
       const existingLogs = auditService.getLogs();
       const updatedLogs = [newLog, ...existingLogs.slice(0, 99)];
-      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(updatedLogs));
+      localStorage.setItem(getAuditStorageKey(), JSON.stringify(updatedLogs));
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('sitepilot_audit_updated', { detail: newLog }));
@@ -102,7 +74,7 @@ export const auditService = {
   },
 
   clearLogs: () => {
-    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(DEFAULT_AUDIT_LOGS));
+    localStorage.setItem(getAuditStorageKey(), JSON.stringify(DEFAULT_AUDIT_LOGS));
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('sitepilot_audit_updated'));
     }
