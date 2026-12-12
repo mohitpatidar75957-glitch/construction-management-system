@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Plus, RefreshCw, ShieldCheck, AlertCircle, CheckCircle2, IndianRupee, Calendar, LogOut, Pencil, Trash2, CreditCard, LayoutDashboard } from 'lucide-react';
+import { Building2, Plus, RefreshCw, ShieldCheck, AlertCircle, CheckCircle2, IndianRupee, Calendar, LogOut, Pencil, Trash2, CreditCard, LayoutDashboard, Bell } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function MasterAdminView({ onBack }) {
@@ -9,6 +9,7 @@ export default function MasterAdminView({ onBack }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [adminSection, setAdminSection] = useState('DASHBOARD'); // 'DASHBOARD' | 'ALL' | 'ACTIVE' | 'EXPIRED' | 'PLANS' | 'ADD'
   const [monthlyPrice, setMonthlyPrice] = useState(() => Number(localStorage.getItem('saas_monthly_price')) || 2999);
@@ -319,6 +320,26 @@ export default function MasterAdminView({ onBack }) {
           >
             <RefreshCw size={15} />
           </button>
+          {(() => {
+            const expiryAlerts = companies.filter(c => {
+              const daysLeft = c.expiry_date ? Math.ceil((new Date(c.expiry_date) - new Date()) / 86400000) : 999;
+              return daysLeft <= 7 || c.status === 'EXPIRED' || c.status === 'SUSPENDED';
+            });
+            return (
+              <button
+                onClick={() => setAdminSection('EXPIRED')}
+                title="Expiry Notifications"
+                style={{ width: '36px', height: '36px', borderRadius: '9999px', border: '1px solid #E2E8F0', background: adminSection === 'EXPIRED' ? '#EFF6FF' : '#FFFFFF', color: adminSection === 'EXPIRED' ? '#2563EB' : '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'relative' }}
+              >
+                <Bell size={15} />
+                {expiryAlerts.length > 0 && (
+                  <span style={{ position: 'absolute', top: '-4px', right: '-4px', minWidth: '17px', height: '17px', borderRadius: '9999px', background: '#EF4444', color: '#FFFFFF', fontSize: '10px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #FFFFFF' }}>
+                    {expiryAlerts.length}
+                  </span>
+                )}
+              </button>
+            );
+          })()}
           <button
             onClick={logout}
             style={{
@@ -644,7 +665,16 @@ export default function MasterAdminView({ onBack }) {
             }[adminSection] || 'Manage client companies, monthly/yearly subscriptions, limits, and access'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {(adminSection === 'ALL' || adminSection === 'ACTIVE' || adminSection === 'EXPIRED') && (
+            <input
+              type="text"
+              placeholder="Search company or owner..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{ padding: '10px 18px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)', fontSize: '13px', width: '260px', outline: 'none', boxShadow: '0 4px 15px rgba(15,23,42,0.05)' }}
+            />
+          )}
           {adminSection === 'ALL' && (
             <button
               onClick={() => setAdminSection('ADD')}
@@ -880,11 +910,12 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Add Company Form (Dedicated Page) */}
       {adminSection === 'ADD' && (
-        <div style={{ padding: '26px', marginBottom: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.8)', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)' }}>
+        <>
+        <div style={{ padding: '26px', marginBottom: '0', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.8)', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)' }}>
           <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
             Onboard New Construction Company
           </h3>
-          <form onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <form id="create-company-form" onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company Name *</label>
               <input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="e.g. Skyline Infra Pvt Ltd" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
@@ -924,14 +955,16 @@ export default function MasterAdminView({ onBack }) {
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner Password *</label>
               <input type="text" required value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Set login password" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
             </div>
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-              <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '10px 18px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
-              <button type="submit" disabled={submitting} style={{ padding: '10px 22px', borderRadius: '10px', border: 'none', background: '#2563EB', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
-                {submitting ? 'Creating...' : 'Create Company & Activate'}
-              </button>
-            </div>
+            <div style={{ gridColumn: '1 / -1' }} />
           </form>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '14px' }}>
+          <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '12px 24px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.7)', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(12px)', color: '#334155', fontWeight: 700, fontSize: '13.5px', cursor: 'pointer' }}>Cancel</button>
+          <button type="submit" form="create-company-form" disabled={submitting} style={{ flex: 1, padding: '12px 24px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFFFFF', fontWeight: 700, fontSize: '14px', cursor: 'pointer', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.2)' }}>
+            {submitting ? 'Creating...' : '+ Create Company & Activate'}
+          </button>
+        </div>
+        </>
       )}
 
       {/* Billing & Payment History */}
@@ -986,20 +1019,14 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Companies Table (Shown on ALL, ACTIVE, EXPIRED) */}
       {(adminSection === 'ALL' || adminSection === 'ACTIVE' || adminSection === 'EXPIRED') && (
-      <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.88)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Building2 size={20} color="#2563EB" />
-            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Registered Client Companies</h3>
+      <div>
+        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.88)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Building2 size={20} color="#2563EB" />
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Registered Client Companies</h3>
+            </div>
           </div>
-          <input
-            type="text"
-            placeholder="Search company or owner..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ padding: '8px 14px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: '12.5px', width: '230px', outline: 'none' }}
-          />
-        </div>
 
         {loading ? (
           <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>Loading companies...</div>
@@ -1106,6 +1133,7 @@ export default function MasterAdminView({ onBack }) {
             </table>
           </div>
         )}
+      </div>
       </div>
       )}
       </div>
