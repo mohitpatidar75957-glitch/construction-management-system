@@ -405,8 +405,8 @@ export default function CustomerPortalView() {
           <h2 className="module-title">Customer <span className="amp">&</span> Investor Portal (Client View)</h2>
           <p className="module-subtitle">Transparent real-time client tracking of slab progress, stage photos <span className="amp">&</span> milestone demand letters</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', maxWidth: '100%' }}>
-          <div style={{ flex: '1 1 240px', minWidth: '200px', maxWidth: '300px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'nowrap', flexShrink: 0 }}>
+          <div style={{ width: '240px', flexShrink: 0 }}>
             <FiveItemSelect 
               value={selectedBuyer || currentB?.name}
               onChange={val => setSelectedBuyer(val)}
