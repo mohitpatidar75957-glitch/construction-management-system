@@ -43,7 +43,7 @@ export default function MasterAdminView({ onBack }) {
     setTimeout(() => setToast({ msg: '', type: 'success' }), 4000);
   };
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = async (retries = 2) => {
     try {
       setLoading(true);
       const res = await fetch(`${apiBase}/companies`);
@@ -56,10 +56,14 @@ export default function MasterAdminView({ onBack }) {
         const payData = await payRes.json();
         if (Array.isArray(payData)) setPayments(payData);
       }
-    } catch (e) {
-      showFeedback('Failed to load companies: ' + e.message, 'error');
-    } finally {
       setLoading(false);
+    } catch (e) {
+      if (retries > 0) {
+        setTimeout(() => fetchCompanies(retries - 1), 1200);
+        return;
+      }
+      setLoading(false);
+      showFeedback('Failed to load companies: ' + e.message, 'error');
     }
   };
 
@@ -371,27 +375,77 @@ export default function MasterAdminView({ onBack }) {
 
       {/* Receipt / Invoice Modal */}
       {receiptModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
-          <div style={{ background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(24px)', border: '1px solid rgba(255,255,255,0.8)', borderRadius: '24px', padding: '26px 28px', maxWidth: '440px', width: '100%', boxShadow: '0 24px 60px rgba(15,23,42,0.25)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px', marginBottom: '16px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px', overflowY: 'auto' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '36px 40px', maxWidth: '760px', width: '100%', boxShadow: '0 25px 70px rgba(15,23,42,0.3)', border: '1px solid #E2E8F0' }}>
+            {/* Top Brand & Invoice Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #0F172A', paddingBottom: '20px', marginBottom: '24px' }}>
               <div>
-                <div style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>SitePilot SaaS Invoice</div>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>Receipt #SP-INV-{String(receiptModal.id).padStart(4, '0')}</div>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em' }}>SitePilot Construction ERP</div>
+                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>SaaS Subscription & Cloud Platform Billing</div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>Indore, Madhya Pradesh • support@sitepilot.in</div>
               </div>
-              <span style={{ padding: '4px 10px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '11px' }}>PAID</span>
+              <div style={{ textAlign: 'right' }}>
+                <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 800, fontSize: '11.5px', letterSpacing: '0.04em' }}>PAID INVOICE</span>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', marginTop: '8px' }}>#SP-INV-{String(receiptModal.id).padStart(4, '0')}</div>
+                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>Date: {String(receiptModal.payment_date).slice(0, 10)}</div>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#334155', marginBottom: '20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Company:</span><strong>{receiptModal.company_name}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payment Type:</span><strong>{receiptModal.payment_type}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Plan:</span><strong>{receiptModal.plan_type}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payment Mode:</span><strong>{receiptModal.payment_mode || 'UPI'}</strong></div>
-              {receiptModal.utr_no && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>UTR / Ref:</span><strong>{receiptModal.utr_no}</strong></div>}
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Date:</span><strong>{String(receiptModal.payment_date).slice(0, 10)}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #E2E8F0', paddingTop: '10px', fontSize: '15px' }}><span style={{ fontWeight: 700 }}>Total Paid:</span><strong style={{ color: '#16A34A' }}>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</strong></div>
+
+            {/* Billed To & Payment Details */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px', background: '#F8FAFC', padding: '16px 20px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>Billed To</div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{receiptModal.company_name}</div>
+                <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '2px' }}>Client Tenant Account</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>Payment Info</div>
+                <div style={{ fontSize: '13px', color: '#334155', fontWeight: 600 }}>Mode: <strong>{receiptModal.payment_mode || 'UPI'}</strong></div>
+                {receiptModal.utr_no && <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '2px' }}>UTR / Ref: <strong>{receiptModal.utr_no}</strong></div>}
+              </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-              <button onClick={() => window.print()} style={{ padding: '9px 18px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Print</button>
-              <button onClick={() => setReceiptModal(null)} style={{ padding: '9px 20px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Close</button>
+
+            {/* Line Items Table */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '24px' }}>
+              <thead>
+                <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #CBD5E1' }}>
+                  <th style={{ textAlign: 'left', padding: '12px 14px', fontSize: '11.5px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Description</th>
+                  <th style={{ textAlign: 'center', padding: '12px 14px', fontSize: '11.5px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Type</th>
+                  <th style={{ textAlign: 'center', padding: '12px 14px', fontSize: '11.5px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Billing Cycle</th>
+                  <th style={{ textAlign: 'right', padding: '12px 14px', fontSize: '11.5px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: '1px solid #E2E8F0' }}>
+                  <td style={{ padding: '14px', fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>SitePilot Construction ERP SaaS License</td>
+                  <td style={{ padding: '14px', fontSize: '13px', color: '#334155', textAlign: 'center' }}>{receiptModal.payment_type}</td>
+                  <td style={{ padding: '14px', fontSize: '13px', color: '#334155', textAlign: 'center' }}>{receiptModal.plan_type}</td>
+                  <td style={{ padding: '14px', fontSize: '14px', fontWeight: 800, color: '#0F172A', textAlign: 'right' }}>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            {/* Total Summary */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '26px' }}>
+              <div style={{ width: '260px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '14px 18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
+                  <span>Subtotal</span>
+                  <span>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #CBD5E1', paddingTop: '10px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                  <span>Total Paid</span>
+                  <span style={{ color: '#16A34A' }}>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer & Actions */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E2E8F0', paddingTop: '16px' }}>
+              <div style={{ fontSize: '11.5px', color: '#94A3B8' }}>Computer-generated SaaS tax receipt • No signature required</div>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button onClick={() => window.print()} style={{ padding: '10px 22px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', color: '#0F172A', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Print / Save PDF</button>
+                <button onClick={() => setReceiptModal(null)} style={{ padding: '10px 24px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Close</button>
+              </div>
             </div>
           </div>
         </div>
