@@ -1025,7 +1025,7 @@ export default function Dashboard({ onNavigateTab }) {
 
         {/* Zone C: Profit & Loss Bar Chart Card (4 cols) */}
         <div className="col-zone-c">
-          <ChartCard hasData={projectsData.length > 0} />
+          <ChartCard hasData={projectsData.length > 0} monthlyData={accountsData?.monthlyCashflow} />
         </div>
       </div>
 
@@ -1038,26 +1038,35 @@ export default function Dashboard({ onNavigateTab }) {
         <div className="col-row2-left">
           
           {/* Top: Monthly Budget Limit */}
-          <div className="glass-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>Monthly Budget Limit</span>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>{projectsData.length > 0 ? '72% used' : '0% used'}</span>
-            </div>
+          {(() => {
+            const totalBudget = projectsData.reduce((s, p) => s + Number(p.budget || 0), 0);
+            const totalSpent = projectsData.reduce((s, p) => s + Number(p.spent || 0), 0);
+            const pct = totalBudget > 0 ? Math.min(100, Math.round((totalSpent / totalBudget) * 100)) : 0;
+            const spentLabel = totalSpent >= 10000000 ? `${(totalSpent / 10000000).toFixed(1)} Cr spent` : `${formatCrLakh(totalSpent)} spent`;
+            const budgetLabel = totalBudget >= 10000000 ? `${(totalBudget / 10000000).toFixed(1)} Cr` : formatCrLakh(totalBudget);
+            return (
+              <div className="glass-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>Monthly Budget Limit</span>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>{pct}% used</span>
+                </div>
 
-            {/* Glowing Blue Progress Bar */}
-            <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden', margin: '10px 0' }}>
-              <div style={{ width: projectsData.length > 0 ? '72%' : '0%', height: '100%', background: 'linear-gradient(90deg, #2563EB, #38BDF8)', borderRadius: '9999px', boxShadow: '0 0 10px rgba(37,99,235,0.5)' }} />
-            </div>
+                {/* Glowing Blue Progress Bar */}
+                <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: '#E2E8F0', overflow: 'hidden', margin: '10px 0' }}>
+                  <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #2563EB, #38BDF8)', borderRadius: '9999px', boxShadow: '0 0 10px rgba(37,99,235,0.5)' }} />
+                </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                <RupeeIcon size={12} color="#0F172A" /> {projectsData.length > 0 ? '5.4 Cr spent' : '0 spent'}
-              </span>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#94A3B8', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                of <RupeeIcon size={11} color="#94A3B8" /> {projectsData.length > 0 ? '7.5 Cr' : '0'}
-              </span>
-            </div>
-          </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                    <RupeeIcon size={12} color="#0F172A" /> {spentLabel}
+                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#94A3B8', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                    of <RupeeIcon size={11} color="#94A3B8" /> {budgetLabel}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Bottom: Site Locations Map */}
           <div className="glass-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0 }}>

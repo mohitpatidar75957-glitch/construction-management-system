@@ -14,12 +14,14 @@ exports.getVendors = async (req, res, next) => {
 
 exports.createVendor = async (req, res, next) => {
   try {
+    try { await pool.query('ALTER TABLE vendors ADD COLUMN company_id INT NULL'); } catch (_) {}
+    const cid = req.headers['x-company-id'] || req.body.company_id || null;
     const { vendor_name, category, contact_person, phone, gst_number, city, rating, pending_dues } = req.body;
     const [result] = await pool.query(
-      'INSERT INTO vendors (vendor_name, category, contact_person, phone, gst_number, city, rating, pending_dues) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [vendor_name, category || 'General Supplies', contact_person, phone, gst_number, city || 'Indore', rating || 4.5, pending_dues || 0]
+      'INSERT INTO vendors (vendor_name, category, contact_person, phone, gst_number, city, rating, pending_dues, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [vendor_name, category || 'General Supplies', contact_person, phone, gst_number, city || 'Indore', rating || 4.5, pending_dues || 0, cid ? Number(cid) : null]
     );
-    res.status(201).json({ id: result.insertId, ...req.body });
+    res.status(201).json({ id: result.insertId, ...req.body, company_id: cid ? Number(cid) : null });
   } catch (err) { next(err); }
 };
 

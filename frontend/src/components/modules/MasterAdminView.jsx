@@ -9,6 +9,38 @@ export default function MasterAdminView({ onBack }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [adminProfile, setAdminProfile] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('saas_admin_profile'));
+      if (saved && saved.companyName) return saved;
+    } catch {}
+    return {
+      companyName: 'SitePilot Construction ERP',
+      ownerName: 'Master Admin',
+      email: 'support@sitepilot.in',
+      address: 'Indore, Madhya Pradesh',
+      gstin: '23AAACS1234F1Z5'
+    };
+  });
+  const [profileForm, setProfileForm] = useState(adminProfile);
+  const [masterAuditLogs, setMasterAuditLogs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('master_admin_audit_logs') || '[]'); } catch { return []; }
+  });
+  const logMasterAction = (action, companyName) => {
+    const entry = {
+      id: Date.now(),
+      action,
+      company: companyName,
+      admin: user?.email || 'master@sitepilot.in',
+      time: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    };
+    setMasterAuditLogs(prev => {
+      const next = [entry, ...prev].slice(0, 100);
+      try { localStorage.setItem('master_admin_audit_logs', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [adminSection, setAdminSection] = useState('DASHBOARD'); // 'DASHBOARD' | 'ALL' | 'ACTIVE' | 'EXPIRED' | 'PLANS' | 'ADD'
@@ -259,6 +291,7 @@ export default function MasterAdminView({ onBack }) {
           { id: 'EXPIRED', label: 'Expired / Suspended', Icon: AlertCircle },
           { id: 'PLANS', label: 'Monthly & Yearly Plans', Icon: IndianRupee },
           { id: 'PAYMENTS', label: 'Billing & Payment History', Icon: CreditCard },
+          { id: 'AUDIT', label: 'Master Admin Audit Log', Icon: ShieldCheck },
           { id: 'ADD', label: 'Add New Company', Icon: Plus }
         ].map((item) => {
           const IconComp = item.Icon;
@@ -292,6 +325,8 @@ export default function MasterAdminView({ onBack }) {
       <div className="module-view-container animate-fade-in" style={{ flex: 1, minWidth: '300px' }}>
       {/* Glassmorphic Topbar (matches main website) */}
       <div style={{
+        position: 'relative',
+        zIndex: 50,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -340,25 +375,57 @@ export default function MasterAdminView({ onBack }) {
               </button>
             );
           })()}
-          <button
-            onClick={logout}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '7px 14px',
-              borderRadius: '9999px',
-              border: '1px solid #FECACA',
-              background: '#FEF2F2',
-              color: '#DC2626',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-          >
-            <LogOut size={14} />
-            <span>Logout</span>
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowProfileDropdown(prev => !prev)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '5px 12px 5px 6px',
+                borderRadius: '9999px',
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                color: '#0F172A',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              <span style={{ width: '26px', height: '26px', borderRadius: '9999px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800 }}>
+                {(adminProfile.ownerName || 'MA').slice(0, 2).toUpperCase()}
+              </span>
+              <span>{adminProfile.ownerName || 'Master Admin'}</span>
+              <span style={{ fontSize: '10px', color: '#64748B' }}>▼</span>
+            </button>
+            {showProfileDropdown && (
+              <div style={{ position: 'absolute', right: 0, top: '44px', width: '270px', background: '#FFFFFF', borderRadius: '18px', boxShadow: '0 20px 50px rgba(15,23,42,0.18)', border: '1px solid #E2E8F0', padding: '16px', zIndex: 9999 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '12px', borderBottom: '1px solid #F1F5F9', marginBottom: '12px' }}>
+                  <div style={{ width: '42px', height: '42px', borderRadius: '9999px', background: '#2563EB', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '15px' }}>
+                    {(adminProfile.ownerName || 'MA').slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>{adminProfile.ownerName}</div>
+                    <div style={{ fontSize: '11.5px', color: '#64748B' }}>{adminProfile.email}</div>
+                    <span style={{ display: 'inline-block', marginTop: '4px', padding: '2px 8px', borderRadius: '6px', background: '#EFF6FF', color: '#2563EB', fontSize: '10.5px', fontWeight: 700 }}>Master Admin</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => { setProfileForm(adminProfile); setAdminSection('PROFILE'); setShowProfileDropdown(false); }}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '12px', border: '1px solid #BFDBFE', background: '#F8FAFC', color: '#2563EB', fontSize: '13px', fontWeight: 700, cursor: 'pointer', marginBottom: '8px', textAlign: 'left' }}
+                >
+                  👤 View Full Profile
+                </button>
+                <button
+                  onClick={logout}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '12px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: '13px', fontWeight: 700, cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
+                  <LogOut size={14} />
+                  <span>Sign Out / Lock Workspace</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {/* Edit Company Modal */}
@@ -401,9 +468,9 @@ export default function MasterAdminView({ onBack }) {
             {/* Top Brand & Invoice Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #0F172A', paddingBottom: '20px', marginBottom: '24px' }}>
               <div>
-                <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em' }}>SitePilot Construction ERP</div>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em' }}>{adminProfile.companyName}</div>
                 <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>SaaS Subscription & Cloud Platform Billing</div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>Indore, Madhya Pradesh • support@sitepilot.in</div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{adminProfile.address} • {adminProfile.email} • GSTIN: {adminProfile.gstin}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontWeight: 800, fontSize: '11.5px', letterSpacing: '0.04em' }}>PAID INVOICE</span>
@@ -447,18 +514,29 @@ export default function MasterAdminView({ onBack }) {
             </table>
 
             {/* Total Summary */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '26px' }}>
-              <div style={{ width: '260px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '14px 18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>
-                  <span>Subtotal</span>
-                  <span>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</span>
+            {(() => {
+              const totalAmt = Number(receiptModal.amount || 0);
+              const baseAmt = Math.round(totalAmt / 1.18);
+              const gstAmt = totalAmt - baseAmt;
+              return (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '26px' }}>
+                  <div style={{ width: '290px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '14px 18px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#64748B', marginBottom: '6px' }}>
+                      <span>Base Amount</span>
+                      <span>₹{baseAmt.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#64748B', marginBottom: '8px' }}>
+                      <span>GST (18% incl.)</span>
+                      <span>₹{gstAmt.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #CBD5E1', paddingTop: '10px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                      <span>Total Paid</span>
+                      <span style={{ color: '#16A34A' }}>₹{totalAmt.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #CBD5E1', paddingTop: '10px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
-                  <span>Total Paid</span>
-                  <span style={{ color: '#16A34A' }}>₹{Number(receiptModal.amount || 0).toLocaleString('en-IN')}</span>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Footer & Actions */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E2E8F0', paddingTop: '16px' }}>
@@ -674,6 +752,9 @@ export default function MasterAdminView({ onBack }) {
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{ padding: '10px 18px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)', fontSize: '13px', width: '260px', outline: 'none', boxShadow: '0 4px 15px rgba(15,23,42,0.05)' }}
             />
+          )}
+          {adminSection === 'PROFILE' && (
+            <button onClick={() => setAdminSection('DASHBOARD')} style={{ padding: '10px 18px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)', fontSize: '13px', fontWeight: 700, cursor: 'pointer', color: '#0F172A' }}>← Back to Dashboard</button>
           )}
           {adminSection === 'ALL' && (
             <button
@@ -965,6 +1046,90 @@ export default function MasterAdminView({ onBack }) {
           </button>
         </div>
         </>
+      )}
+
+      {/* Master Admin Full Profile Page */}
+      {adminSection === 'PROFILE' && (
+        <div>
+          <div className="dubai-card" style={{ padding: '28px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)' }}>
+            <div style={{ marginBottom: '20px', borderBottom: '1px solid #E2E8F0', paddingBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>Master Admin & SaaS Billing Profile</h3>
+              <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#64748B' }}>Details saved here automatically appear on all SaaS Tax Invoices</p>
+            </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setAdminProfile(profileForm);
+              try { localStorage.setItem('saas_admin_profile', JSON.stringify(profileForm)); } catch {}
+              showFeedback('Master Admin profile & invoice details updated!');
+            }}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}
+          >
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company / Brand Name</label>
+              <input required value={profileForm.companyName} onChange={(e) => setProfileForm({ ...profileForm, companyName: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Owner / Admin Name</label>
+              <input required value={profileForm.ownerName} onChange={(e) => setProfileForm({ ...profileForm, ownerName: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Support / Billing Email</label>
+              <input type="email" required value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>GSTIN Number</label>
+              <input value={profileForm.gstin} onChange={(e) => setProfileForm({ ...profileForm, gstin: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Office Address</label>
+              <input value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+              <button type="submit" style={{ padding: '11px 26px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '13.5px', cursor: 'pointer' }}>Save Profile & Invoice Details</button>
+            </div>
+          </form>
+          </div>
+        </div>
+      )}
+
+      {/* Master Admin Audit Log */}
+      {adminSection === 'AUDIT' && (
+        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.88)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <ShieldCheck size={20} color="#2563EB" />
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Master Admin Activity Log</h3>
+            </div>
+            {masterAuditLogs.length > 0 && (
+              <button onClick={() => { setMasterAuditLogs([]); localStorage.removeItem('master_admin_audit_logs'); }} style={{ padding: '6px 14px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer', color: '#475569' }}>Clear Log</button>
+            )}
+          </div>
+          {masterAuditLogs.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontSize: '13.5px' }}>No Master Admin actions recorded yet.</div>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left', fontSize: '11.5px', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '10px 12px' }}>Action</th>
+                  <th style={{ padding: '10px 12px' }}>Company</th>
+                  <th style={{ padding: '10px 12px' }}>Admin</th>
+                  <th style={{ padding: '10px 12px' }}>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {masterAuditLogs.map(log => (
+                  <tr key={log.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                    <td style={{ padding: '12px', fontWeight: 700, color: '#0F172A' }}>{log.action}</td>
+                    <td style={{ padding: '12px', color: '#334155', fontWeight: 600 }}>{log.company}</td>
+                    <td style={{ padding: '12px', color: '#64748B' }}>{log.admin}</td>
+                    <td style={{ padding: '12px', color: '#64748B' }}>{log.time}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
 
       {/* Billing & Payment History */}

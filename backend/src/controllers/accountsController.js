@@ -120,6 +120,22 @@ exports.getAccountsOverview = async (req, res) => {
       LIMIT 500
     `, projParams);
 
+    // 5. Monthly Cashflow (Jan-Dec in Crores) for Profit & Loss Chart
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyMap = months.map(m => ({ month: m, income: 0, expense: 0 }));
+    transactions.forEach(t => {
+      if (!t.expense_date) return;
+      const d = new Date(t.expense_date);
+      if (isNaN(d.getTime())) return;
+      const mIdx = d.getMonth();
+      const cr = Number(t.amount || 0) / 10000000;
+      if (t.category === 'CUSTOMER_PAYMENT') {
+        monthlyMap[mIdx].income = Number((monthlyMap[mIdx].income + cr).toFixed(2));
+      } else {
+        monthlyMap[mIdx].expense = Number((monthlyMap[mIdx].expense + cr).toFixed(2));
+      }
+    });
+
     res.json({
       summary: {
         totalContractValue,
@@ -136,7 +152,8 @@ exports.getAccountsOverview = async (req, res) => {
         }
       },
       sitePL,
-      transactions
+      transactions,
+      monthlyCashflow: monthlyMap
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
