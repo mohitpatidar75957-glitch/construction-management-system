@@ -191,6 +191,7 @@ exports.getNextInvoiceNumber = async (req, res) => {
 
 exports.createTransaction = async (req, res) => {
   try {
+    try { await db.query("ALTER TABLE expenses MODIFY COLUMN category VARCHAR(100) NOT NULL DEFAULT 'MISC'"); } catch (_) {}
     const { project_id, category, amount, payment_mode, invoice_no, vendor_payee, expense_date, description } = req.body;
     const [result] = await db.query(`
       INSERT INTO expenses (project_id, category, amount, payment_mode, invoice_no, vendor_payee, expense_date, description)

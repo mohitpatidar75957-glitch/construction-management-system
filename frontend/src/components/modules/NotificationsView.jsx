@@ -59,7 +59,43 @@ export default function NotificationsView() {
     setLoading(true);
     try {
       const data = await api.getNotifications();
-      setNotifications(Array.isArray(data) ? data : []);
+      const baseList = Array.isArray(data) ? data : [];
+      try {
+        const storedUser = JSON.parse(localStorage.getItem('sitepilot_user') || 'null');
+        const cid = storedUser?.company_id || 30001;
+        if (cid) {
+          const apiBase = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+            ? 'http://localhost:5000/api'
+            : 'https://construction-management-system-6gn3.onrender.com/api';
+          const compRes = await fetch(`${apiBase}/companies`).then(r => r.ok ? r.json() : []).catch(() => []);
+          const myComp = Array.isArray(compRes) ? compRes.find(c => Number(c.id) === Number(cid)) : null;
+          if (myComp) {
+            if (Number(myComp.project_count || 0) >= Number(myComp.max_projects || 10)) {
+              baseList.unshift({
+                id: 'limit-projects',
+                type: 'PROJECT_UPDATE',
+                title: `Project Limit Reached (${myComp.project_count}/${myComp.max_projects})`,
+                message: `Your company "${myComp.company_name}" has reached its maximum project limit (${myComp.max_projects}). Please contact Master Admin to upgrade your plan.`,
+                project_name: myComp.company_name,
+                time_ago: 'Live Alert',
+                status: 'UNREAD'
+              });
+            }
+            if (Number(myComp.user_count || 0) >= Number(myComp.max_users || 25)) {
+              baseList.unshift({
+                id: 'limit-users',
+                type: 'PROJECT_UPDATE',
+                title: `User Limit Reached (${myComp.user_count}/${myComp.max_users})`,
+                message: `Your company "${myComp.company_name}" has reached its maximum user limit (${myComp.max_users}). Please contact Master Admin to upgrade your plan.`,
+                project_name: myComp.company_name,
+                time_ago: 'Live Alert',
+                status: 'UNREAD'
+              });
+            }
+          }
+        }
+      } catch (_) {}
+      setNotifications(baseList);
     } catch (err) {
       console.error('Error loading notifications:', err);
       setNotifications([]);

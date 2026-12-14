@@ -15,7 +15,7 @@ import { api, DEFAULT_NOTIFICATIONS } from '../../api/client';
 export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifications, setActiveTab, onOpenMobileMenu }) {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [alertCount, setAlertCount] = useState(4);
+  const [alertCount, setAlertCount] = useState(0);
   const menuRef = useRef(null);
 
   // Fetch live notifications count for alert badge
@@ -24,10 +24,10 @@ export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifi
       if (Array.isArray(data) && data.length > 0) {
         setAlertCount(data.length);
       } else {
-        setAlertCount(DEFAULT_NOTIFICATIONS?.length || 4);
+        setAlertCount(0);
       }
     }).catch(() => {
-      setAlertCount(DEFAULT_NOTIFICATIONS?.length || 4);
+      setAlertCount(0);
     });
   }, []);
 

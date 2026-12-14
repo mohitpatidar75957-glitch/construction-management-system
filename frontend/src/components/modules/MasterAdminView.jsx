@@ -253,6 +253,9 @@ export default function MasterAdminView({ onBack }) {
       <aside style={{
         width: '68px',
         minHeight: 'calc(100vh - 32px)',
+        position: 'sticky',
+        top: '16px',
+        alignSelf: 'flex-start',
         flexShrink: 0,
         padding: '14px 10px',
         borderRadius: '9999px',
@@ -322,9 +325,16 @@ export default function MasterAdminView({ onBack }) {
         })}
       </aside>
 
-      <div className="module-view-container animate-fade-in" style={{ flex: 1, minWidth: '300px' }}>
+      <div className="module-view-container animate-fade-in master-admin-content" style={{ flex: 1, minWidth: 0, width: '100%' }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .master-admin-topbar { flex-wrap: wrap !important; border-radius: 20px !important; padding: 10px 12px !important; gap: 8px !important; }
+          .master-admin-topbar-brand { display: none !important; }
+          .master-admin-content { padding: 8px !important; }
+        }
+      `}</style>
       {/* Glassmorphic Topbar (matches main website) */}
-      <div style={{
+      <div className="master-admin-topbar" style={{
         position: 'relative',
         zIndex: 50,
         display: 'flex',
@@ -358,7 +368,9 @@ export default function MasterAdminView({ onBack }) {
           {(() => {
             const expiryAlerts = companies.filter(c => {
               const daysLeft = c.expiry_date ? Math.ceil((new Date(c.expiry_date) - new Date()) / 86400000) : 999;
-              return daysLeft <= 7 || c.status === 'EXPIRED' || c.status === 'SUSPENDED';
+              const projLimitReached = Number(c.project_count || 0) >= Number(c.max_projects || 10);
+              const userLimitReached = Number(c.user_count || 0) >= Number(c.max_users || 25);
+              return daysLeft <= 7 || c.status === 'EXPIRED' || c.status === 'SUSPENDED' || projLimitReached || userLimitReached;
             });
             return (
               <button
@@ -395,7 +407,7 @@ export default function MasterAdminView({ onBack }) {
               <span style={{ width: '26px', height: '26px', borderRadius: '9999px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800 }}>
                 {(adminProfile.ownerName || 'MA').slice(0, 2).toUpperCase()}
               </span>
-              <span>{adminProfile.ownerName || 'Master Admin'}</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{adminProfile.ownerName || 'Master Admin'}</span>
               <span style={{ fontSize: '10px', color: '#64748B' }}>▼</span>
             </button>
             {showProfileDropdown && (
@@ -438,8 +450,8 @@ export default function MasterAdminView({ onBack }) {
               <input required placeholder="Owner Name" value={editModal.owner_name || ''} onChange={(e) => setEditModal({ ...editModal, owner_name: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
               <input required type="email" placeholder="Owner Email" value={editModal.owner_email || ''} onChange={(e) => setEditModal({ ...editModal, owner_email: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
               <input placeholder="Phone" value={editModal.owner_phone || ''} onChange={(e) => setEditModal({ ...editModal, owner_phone: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
-              <input type="number" placeholder="Max Projects" value={editModal.max_projects || 10} onChange={(e) => setEditModal({ ...editModal, max_projects: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
-              <input type="number" placeholder="Max Users" value={editModal.max_users || 25} onChange={(e) => setEditModal({ ...editModal, max_users: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input type="number" min="0" placeholder="Max Projects" value={editModal.max_projects ?? ''} onChange={(e) => setEditModal({ ...editModal, max_projects: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
+              <input type="number" min="0" placeholder="Max Users" value={editModal.max_users ?? ''} onChange={(e) => setEditModal({ ...editModal, max_users: e.target.value })} style={{ padding: '9px 10px', borderRadius: '10px', border: '1px solid #94A3B8', background: 'rgba(255,255,255,0.85)', fontSize: '13px' }} />
               <input
                 type="text"
                 placeholder="New password (for Reset Password)..."
@@ -864,7 +876,7 @@ export default function MasterAdminView({ onBack }) {
       )}
 
       {adminSection === 'DASHBOARD' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
           <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>Plan Split & Renewal Alerts</h3>
             <div style={{ marginBottom: '16px' }}>
@@ -932,7 +944,7 @@ export default function MasterAdminView({ onBack }) {
             <Calendar size={20} color="#2563EB" />
             <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>Subscription Plan Pricing</h3>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
             <div style={{ padding: '22px', borderRadius: '20px', background: 'rgba(239, 246, 255, 0.85)', border: '1.5px solid #BFDBFE' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '15px', fontWeight: 800, color: '#1D4ED8' }}>Monthly Plan</span>
@@ -1039,9 +1051,9 @@ export default function MasterAdminView({ onBack }) {
             <div style={{ gridColumn: '1 / -1' }} />
           </form>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '14px' }}>
-          <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '12px 24px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.7)', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(12px)', color: '#334155', fontWeight: 700, fontSize: '13.5px', cursor: 'pointer' }}>Cancel</button>
-          <button type="submit" form="create-company-form" disabled={submitting} style={{ flex: 1, padding: '12px 24px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFFFFF', fontWeight: 700, fontSize: '14px', cursor: 'pointer', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setShowAddForm(false)} style={{ padding: '11px 20px', borderRadius: '9999px', border: '1px solid rgba(255,255,255,0.7)', background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(12px)', color: '#334155', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+          <button type="submit" form="create-company-form" disabled={submitting} style={{ flex: '1 1 200px', padding: '11px 16px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFFFFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.2)' }}>
             {submitting ? 'Creating...' : '+ Create Company & Activate'}
           </button>
         </div>
@@ -1214,7 +1226,9 @@ export default function MasterAdminView({ onBack }) {
                 {companies
                   .filter((c) => {
                     if (adminSection === 'ACTIVE' && c.status !== 'ACTIVE') return false;
-                    if (adminSection === 'EXPIRED' && c.status === 'ACTIVE') return false;
+                    const projLimitReached = Number(c.project_count || 0) >= Number(c.max_projects || 10);
+                    const userLimitReached = Number(c.user_count || 0) >= Number(c.max_users || 25);
+                    if (adminSection === 'EXPIRED' && c.status === 'ACTIVE' && !projLimitReached && !userLimitReached) return false;
                     if (searchTerm.trim()) {
                       const q = searchTerm.toLowerCase();
                       return (
@@ -1243,7 +1257,17 @@ export default function MasterAdminView({ onBack }) {
                         <div style={{ fontSize: '11px', color: '#64748B' }}>₹{Number(c.plan_amount || 0).toLocaleString('en-IN')}</div>
                       </td>
                       <td style={{ padding: '12px 10px', color: '#334155' }}>
-                        {c.max_projects} Projects • {c.max_users} Users
+                        <div>{c.project_count ?? 0}/{c.max_projects} Projects • {c.user_count ?? 0}/{c.max_users} Users</div>
+                        {Number(c.project_count || 0) >= Number(c.max_projects || 10) && (
+                          <div style={{ marginTop: '4px', display: 'inline-block', padding: '2px 8px', borderRadius: '9999px', background: '#FEE2E2', color: '#DC2626', fontSize: '10.5px', fontWeight: 800 }}>
+                            Project Limit Reached
+                          </div>
+                        )}
+                        {Number(c.user_count || 0) >= Number(c.max_users || 25) && (
+                          <div style={{ marginTop: '4px', marginLeft: '4px', display: 'inline-block', padding: '2px 8px', borderRadius: '9999px', background: '#FEE2E2', color: '#DC2626', fontSize: '10.5px', fontWeight: 800 }}>
+                            User Limit Reached
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '12px 10px', color: '#334155' }}>
                         <div>{String(c.start_date).slice(0, 10)} → <strong>{String(c.expiry_date).slice(0, 10)}</strong></div>

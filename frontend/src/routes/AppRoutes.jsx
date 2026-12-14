@@ -22,6 +22,7 @@ import QuotationsView from '../components/modules/QuotationsView';
 import ApprovalsView from '../components/modules/ApprovalsView';
 import DocumentManagerView from '../components/modules/DocumentManagerView';
 import CashBookView from '../components/modules/CashBookView';
+import DailyExpensesView from '../components/modules/DailyExpensesView';
 import SafetyQualityView from '../components/modules/SafetyQualityView';
 import CustomerPortalView from '../components/modules/CustomerPortalView';
 import InquiriesView from '../components/modules/InquiriesView';
@@ -92,6 +93,8 @@ export default function AppRoutes({ activeTab, setActiveTab }) {
       return <DocumentManagerView />;
     case 'cashbook':
       return <CashBookView />;
+    case 'daily_expenses':
+      return <DailyExpensesView />;
     case 'safety_quality':
       return <SafetyQualityView />;
     case 'customer_portal':

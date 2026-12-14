@@ -52,7 +52,13 @@ exports.getAllCompanies = async (req, res, next) => {
       SET status = 'EXPIRED'
       WHERE status = 'ACTIVE' AND expiry_date < CURDATE()
     `);
-    const [rows] = await pool.query('SELECT * FROM companies ORDER BY id DESC');
+    const [rows] = await pool.query(`
+      SELECT c.*,
+        (SELECT COUNT(*) FROM projects p WHERE p.company_id = c.id) AS project_count,
+        (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id) AS user_count
+      FROM companies c
+      ORDER BY c.id DESC
+    `);
     res.json(rows);
   } catch (err) {
     next(err);

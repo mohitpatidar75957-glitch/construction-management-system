@@ -456,6 +456,8 @@ export default function ProjectsView() {
         progress_percent: 10,
         description: ''
       });
+    }).catch(err => {
+      alert(err?.message || 'Project limit reached! Please contact Master Admin to upgrade your plan.');
     });
   };
 

@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { LayoutDashboard, HardHat } from 'lucide-react';
+import { LayoutDashboard, HardHat, Receipt } from 'lucide-react';
 import { 
   HiOutlineBuildingOffice2,
   HiOutlineClipboardDocumentCheck,
@@ -110,6 +110,7 @@ export default function GlassSidebar({ activeTab, setActiveTab, mobileOpen = fal
     { id: 'approvals', label: 'Expense Approval Workflow', icon: HiOutlineCheckBadge },
     { id: 'documents', label: 'Document Manager & Compliance NOCs', icon: HiOutlineFolderArrowDown },
     { id: 'cashbook', label: 'Site Cash Book & Petty Cash Float', icon: HiOutlineCreditCard },
+    { id: 'daily_expenses', label: 'Daily Site Expenses', icon: Receipt },
     { id: 'safety_quality', label: 'Safety Checklists & Snag List', icon: HiOutlineShieldCheck },
     { id: 'customer_portal', label: 'Customer & Investor Portal', icon: HiOutlineGlobeAlt },
     { id: 'inquiries', label: 'Website Inquiries & Leads', icon: HiOutlineChatBubbleLeftRight },
