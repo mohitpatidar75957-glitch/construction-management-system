@@ -1205,7 +1205,7 @@ export default function MasterAdminView({ onBack }) {
             </div>
           </div>
 
-        {loading ? (
+        {loading && companies.length === 0 ? (
           <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>Loading companies...</div>
         ) : companies.length === 0 ? (
           <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>No companies added yet. Click "+ Add Company" to onboard your first client.</div>
