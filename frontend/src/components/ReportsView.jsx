@@ -78,7 +78,7 @@ export default function ReportsView() {
     });
   };
 
-  if (loading) {
+  if (false && loading) {
     return <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>Generating executive analytics & site reports...</div>;
   }
 

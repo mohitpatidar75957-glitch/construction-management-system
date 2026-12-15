@@ -484,7 +484,7 @@ export default function ProjectsView() {
     });
   };
 
-  if (loading) {
+  if (loading && projects.length === 0) {
     return <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>Loading all construction sites...</div>;
   }
 

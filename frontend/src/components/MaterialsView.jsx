@@ -124,7 +124,7 @@ export default function MaterialsView() {
     });
   };
 
-  if (loading) {
+  if (false && loading) {
     return <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>Loading material procurement telemetry...</div>;
   }
 
