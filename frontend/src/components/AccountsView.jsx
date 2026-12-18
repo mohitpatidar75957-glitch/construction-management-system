@@ -4769,13 +4769,13 @@ export default function AccountsView() {
 
                         return (
                           <tr key={m.id}>
-                            <td>
-                              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px' }}>{m.mb_number}</div>
-                              <div style={{ display: 'flex', gap: '6px', marginTop: '3px' }}>
-                                <span className="glass-pill" style={{ padding: '1px 6px', fontSize: '10px', fontWeight: 800, color: '#2563EB' }}>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px', whiteSpace: 'nowrap' }}>{m.mb_number}</div>
+                              <div style={{ display: 'flex', gap: '6px', marginTop: '3px', alignItems: 'center', whiteSpace: 'nowrap' }}>
+                                <span className="glass-pill" style={{ padding: '1px 6px', fontSize: '10px', fontWeight: 800, color: '#2563EB', whiteSpace: 'nowrap' }}>
                                   {m.ra_slip_number || 'RA-SLIP'}
                                 </span>
-                                <span style={{ fontSize: '10.5px', color: '#64748B' }}>{m.measurement_date}</span>
+                                <span style={{ fontSize: '10.5px', color: '#64748B', whiteSpace: 'nowrap' }}>{m.measurement_date}</span>
                               </div>
                             </td>
 
@@ -4830,6 +4830,7 @@ export default function AccountsView() {
                                     alignItems: 'center',
                                     gap: '4px',
                                     padding: '2px 8px',
+                                    whiteSpace: 'nowrap',
                                     borderRadius: '9999px',
                                     fontSize: '10.5px',
                                     fontWeight: 800,
@@ -4846,6 +4847,7 @@ export default function AccountsView() {
                                     alignItems: 'center',
                                     gap: '4px',
                                     padding: '2px 8px',
+                                    whiteSpace: 'nowrap',
                                     borderRadius: '9999px',
                                     fontSize: '10.5px',
                                     fontWeight: 800,
@@ -4861,6 +4863,7 @@ export default function AccountsView() {
                                     alignItems: 'center',
                                     gap: '4px',
                                     padding: '2px 8px',
+                                    whiteSpace: 'nowrap',
                                     borderRadius: '9999px',
                                     fontSize: '10.5px',
                                     fontWeight: 800,
@@ -4910,7 +4913,8 @@ export default function AccountsView() {
                                       boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
                                       display: 'inline-flex',
                                       alignItems: 'center',
-                                      gap: '4px'
+                                      gap: '4px',
+                                      whiteSpace: 'nowrap'
                                     }}
                                   >
                                     <RupeeIcon size={12} color="#ffffff" />
@@ -5031,8 +5035,8 @@ export default function AccountsView() {
 
                       return (
                         <tr key={ret.id}>
-                          <td>
-                            <div className="table-cell-title" style={{ fontWeight: 800 }}>{ret.deposit_code}</div>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div className="table-cell-title" style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{ret.deposit_code}</div>
                             <div className="table-cell-sub">Date: {new Date(ret.deduction_date).toLocaleDateString('en-IN')}</div>
                           </td>
 
@@ -5043,7 +5047,9 @@ export default function AccountsView() {
                               color: ret.deposit_type.startsWith('CLIENT') ? '#2563EB' : '#D97706',
                               background: ret.deposit_type.startsWith('CLIENT') ? 'rgba(37, 99, 235, 0.1)' : 'rgba(217, 119, 6, 0.1)',
                               padding: '2px 8px',
-                              borderRadius: '6px'
+                              borderRadius: '6px',
+                              whiteSpace: 'nowrap',
+                              display: 'inline-block'
                             }}>
                               {ret.deposit_type.replace(/_/g, ' ')}
                             </span>
@@ -5094,7 +5100,7 @@ export default function AccountsView() {
                             <span className={`status-tag ${
                               ret.status === 'FULLY_RELEASED' ? 'tag-green' :
                               ret.status === 'PARTIALLY_RELEASED' ? 'tag-amber' : 'tag-cyan'
-                            }`}>
+                            }`} style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}>
                               <span className="status-dot"></span>
                               {ret.status.replace(/_/g, ' ')}
                             </span>
@@ -5281,8 +5287,8 @@ export default function AccountsView() {
                       const isOutflow = entry.type === 'OUTFLOW';
                       return (
                         <tr key={entry.id} className="table-row-hover">
-                          <td>
-                            <div style={{ fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                               <Receipt size={14} color="#64748B" />
                               <span>{entry.voucher_no || `VOUCH-${entry.id}`}</span>
                             </div>
@@ -5294,11 +5300,12 @@ export default function AccountsView() {
                             <span style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '4px',
-                              padding: '3px 10px',
+                              gap: '3px',
+                              padding: '2px 8px',
                               borderRadius: '9999px',
-                              fontSize: '11px',
+                              fontSize: '10px',
                               fontWeight: 800,
+                              whiteSpace: 'nowrap',
                               background: isOutflow ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.12)',
                               color: isOutflow ? '#DC2626' : '#059669',
                               border: isOutflow ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)'
@@ -5322,7 +5329,7 @@ export default function AccountsView() {
                           <td>
                             <div style={{ fontWeight: 700, color: '#0F172A' }}>{entry.recipient_payer}</div>
                             {entry.bill_no && (
-                              <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 600 }}>
+                              <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 600, whiteSpace: 'nowrap' }}>
                                 Memo: {entry.bill_no}
                               </div>
                             )}
@@ -5346,10 +5353,11 @@ export default function AccountsView() {
                               {entry.payment_mode || 'CASH'}
                             </span>
                           </td>
-                          <td style={{ textAlign: 'right' }}>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                             <div style={{
                               fontSize: '14px',
                               fontWeight: 900,
+                              whiteSpace: 'nowrap',
                               color: isOutflow ? '#0F172A' : '#059669'
                             }}>
                               {isOutflow ? `- ₹` : `+ ₹`}{Number(entry.amount || 0).toLocaleString('en-IN')}

@@ -381,35 +381,6 @@ export default function DailyActivityView({ onBack }) {
                   }}
                 />
 
-                {/* Quick Template Presets */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 700 }}>Quick Presets:</span>
-                  {[
-                    '5th Floor Slab Casting',
-                    'Retaining Wall Rebar Tying',
-                    'External 9" Brickwork Masonry',
-                    'Footing PCC & Shuttering',
-                    'Electrical Conduit Laying'
-                  ].map(preset => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setForm({ ...form, title: preset })}
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
-                        background: '#F8FAFC',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        color: '#2563EB',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      + {preset}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {/* Step 2: Site & Specific Work Zone */}

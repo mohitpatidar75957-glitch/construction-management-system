@@ -14,6 +14,7 @@ const CATEGORIES = [
 
 export default function DailyExpensesView() {
   const [projects, setProjects] = useState([]);
+  const [staffList, setStaffList] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterCat, setFilterCat] = useState('ALL');
@@ -29,6 +30,7 @@ export default function DailyExpensesView() {
     amount: '',
     payment_mode: 'CASH',
     vendor_payee: '',
+    paid_by: '',
     expense_date: new Date().toISOString().slice(0, 10),
     description: ''
   });
@@ -41,12 +43,16 @@ export default function DailyExpensesView() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [projList, accRes] = await Promise.all([
-        api.getProjects(),
-        fetch(`${apiBase}/accounts/overview`).then(r => r.ok ? r.json() : null).catch(() => null)
+      const token = localStorage.getItem('token');
+      const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+      const [projList, staffArr, accRes] = await Promise.all([
+        api.getProjects().catch(() => []),
+        fetch(`${apiBase}/staff-payroll/staff`, { headers: authHeaders }).then(r => r.ok ? r.json() : []).catch(() => []),
+        fetch(`${apiBase}/accounts/overview`, { headers: authHeaders }).then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
       const pArr = Array.isArray(projList) ? projList : [];
       setProjects(pArr);
+      setStaffList(Array.isArray(staffArr) ? staffArr : []);
       if (pArr.length > 0 && !form.project_id) {
         setForm(prev => ({ ...prev, project_id: String(pArr[0].id) }));
       }
@@ -69,9 +75,13 @@ export default function DailyExpensesView() {
       const finalCategory = form.category === 'CUSTOM'
         ? (customCategory.trim().toUpperCase().replace(/\s+/g, '_') || 'MISC')
         : form.category;
+      const token = localStorage.getItem('token');
       const res = await fetch(`${apiBase}/accounts/transactions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           project_id: Number(form.project_id),
           category: finalCategory,
@@ -79,13 +89,13 @@ export default function DailyExpensesView() {
           payment_mode: form.payment_mode,
           vendor_payee: form.vendor_payee || 'Site Petty Expense',
           expense_date: form.expense_date,
-          description: form.description || `${finalCategory} daily site expense`
+          description: `${form.paid_by.trim() ? `[Paid By: ${form.paid_by.trim()}] ` : ''}${form.description || `${finalCategory} daily site expense`}`
         })
       });
       if (!res.ok) throw new Error('Failed to save expense');
       setShowModal(false);
       setCustomCategory('');
-      setForm(prev => ({ ...prev, amount: '', vendor_payee: '', description: '' }));
+      setForm(prev => ({ ...prev, amount: '', vendor_payee: '', paid_by: '', description: '' }));
       setToast('Expense added & project budget updated!');
       setTimeout(() => setToast(''), 3500);
       loadData();
@@ -153,10 +163,16 @@ export default function DailyExpensesView() {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Category *</label>
-                <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} style={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }}>
-                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  <option value="CUSTOM">+ Custom Category</option>
-                </select>
+                <FiveItemSelect
+                  value={form.category}
+                  onChange={val => setForm({ ...form, category: val })}
+                  options={[
+                    ...CATEGORIES.map(c => ({ value: c.id, label: c.label })),
+                    { value: 'CUSTOM', label: '+ Custom Category' }
+                  ]}
+                  placeholder="Select Category..."
+                  buttonStyle={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }}
+                />
               </div>
             </div>
             {form.category === 'CUSTOM' && (
@@ -178,16 +194,46 @@ export default function DailyExpensesView() {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Payment Mode</label>
-                <select value={form.payment_mode} onChange={e => setForm({ ...form, payment_mode: e.target.value })} style={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }}>
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="BANK_TRANSFER">Bank Transfer</option>
-                </select>
+                <FiveItemSelect
+                  value={form.payment_mode}
+                  onChange={val => setForm({ ...form, payment_mode: val })}
+                  options={[
+                    { value: 'CASH', label: 'Cash' },
+                    { value: 'UPI', label: 'UPI' },
+                    { value: 'BANK_TRANSFER', label: 'Bank Transfer' }
+                  ]}
+                  placeholder="Select Payment Mode..."
+                  buttonStyle={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }}
+                />
               </div>
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Payee / Vendor Name</label>
-              <input value={form.vendor_payee} onChange={e => setForm({ ...form, vendor_payee: e.target.value })} placeholder="e.g. Ramesh Tea Stall, Local Tempo, etc." style={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Payee / Vendor Name</label>
+                <input value={form.vendor_payee} onChange={e => setForm({ ...form, vendor_payee: e.target.value })} placeholder="e.g. Ramesh Tea Stall, Local Tempo, etc." style={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }} />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Paid By (Site Manager / Staff)</label>
+                {(() => {
+                  const projectStaff = staffList.filter(s => String(s.project_id || s.assigned_project_id || '') === String(form.project_id));
+                  const list = projectStaff.length > 0 ? projectStaff : staffList;
+                  const projMgr = selectedProject?.project_manager;
+                  const opts = [
+                    ...(projMgr ? [{ value: `${projMgr} (Project Manager)`, label: `${projMgr} (Project Manager)` }] : []),
+                    ...list.map(s => ({ value: `${s.name}${s.role ? ` (${s.role})` : ''}`, label: `${s.name}${s.role ? ` (${s.role})` : ''}` })),
+                    { value: 'Admin / Office', label: 'Admin / Office' }
+                  ];
+                  return (
+                    <FiveItemSelect
+                      value={form.paid_by}
+                      onChange={val => setForm({ ...form, paid_by: val })}
+                      options={opts}
+                      placeholder="Select Site Manager / Staff..."
+                      buttonStyle={{ width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13.5px', background: '#FFF' }}
+                    />
+                  );
+                })()}
+              </div>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '6px' }}>Detailed Expense Note</label>
@@ -208,6 +254,7 @@ export default function DailyExpensesView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Amount:</span><strong style={{ color: '#0F172A', fontSize: '15px' }}>₹{Number(form.amount || 0).toLocaleString('en-IN')}</strong></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payment Mode:</span><strong>{form.payment_mode}</strong></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Payee:</span><strong>{form.vendor_payee || 'Site Petty Expense'}</strong></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#64748B' }}>Paid By:</span><strong>{form.paid_by || 'Site Manager / Admin'}</strong></div>
               </div>
               <div style={{ marginTop: '14px', fontSize: '12px', color: '#16A34A', fontWeight: 600 }}>✓ Automatically adds to project spent budget</div>
             </div>

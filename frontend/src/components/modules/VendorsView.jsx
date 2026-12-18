@@ -805,7 +805,7 @@ export default function VendorsView() {
         </div>
 
         {/* Search & Balance Status Filter */}
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: '100%' }}>
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
             <Search size={14} style={{ position: 'absolute', left: '12px', color: '#64748B', pointerEvents: 'none' }} />
             <input

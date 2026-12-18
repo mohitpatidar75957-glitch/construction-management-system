@@ -2406,7 +2406,7 @@ export default function LabourView() {
                 }))
               ]}
               placeholder="All Construction Sites"
-              style={{ width: '280px' }}
+              style={{ width: '360px' }}
               buttonStyle={{
                 padding: '6px 12px',
                 borderRadius: '9999px',
@@ -2852,7 +2852,7 @@ export default function LabourView() {
                     }))
                   ]}
                   placeholder="All Sites"
-                  style={{ width: '240px' }}
+                  style={{ width: '320px' }}
                   buttonStyle={{
                     padding: '6px 12px',
                     borderRadius: '9999px',

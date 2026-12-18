@@ -92,6 +92,7 @@ export default function QuotationsView() {
             id: r.quote_code || `QT-${r.id}`,
             dbId: r.id,
             clientName: r.client_name,
+            clientPhone: r.client_phone || '',
             location: r.location || 'INDORE',
             date: r.quote_date || '',
             packageName: r.package_name || 'Premium Package (Civil Work)',
@@ -110,8 +111,10 @@ export default function QuotationsView() {
       })
       .catch(() => {});
   }, []);
+  const [showPackageMenu, setShowPackageMenu] = useState(false);
   const [form, setForm] = useState({
     clientName: '',
+    clientPhone: '',
     location: 'INDORE',
     ratePerSqft: 1600,
     builtUpArea: 1500,
@@ -123,6 +126,7 @@ export default function QuotationsView() {
     setEditingQuote(q);
     setForm({
       clientName: q.clientName,
+      clientPhone: q.clientPhone || '',
       location: q.location,
       ratePerSqft: q.ratePerSqft,
       builtUpArea: q.builtUpArea,
@@ -143,6 +147,7 @@ export default function QuotationsView() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               client_name: form.clientName.trim(),
+              client_phone: form.clientPhone.trim(),
               location: form.location.trim() || 'INDORE',
               package_name: form.packageName,
               rate_per_sqft: Number(form.ratePerSqft) || 1600,
@@ -156,6 +161,7 @@ export default function QuotationsView() {
       setQuotations(quotations.map(q => q.id === editingQuote.id ? {
         ...q,
         clientName: form.clientName.trim(),
+        clientPhone: form.clientPhone.trim(),
         location: form.location.trim() || 'INDORE',
         ratePerSqft: Number(form.ratePerSqft) || 1600,
         builtUpArea: Number(form.builtUpArea) || 1500,
@@ -164,7 +170,7 @@ export default function QuotationsView() {
       } : q));
       setEditingQuote(null);
       setShowNewModal(false);
-      setForm({ clientName: '', location: 'INDORE', ratePerSqft: 1600, builtUpArea: 1500, timeline: '8-10 MONTHS', packageName: 'Premium Package (Civil Work)' });
+      setForm({ clientName: '', clientPhone: '', location: 'INDORE', ratePerSqft: 1600, builtUpArea: 1500, timeline: '8-10 MONTHS', packageName: 'Premium Package (Civil Work)' });
       return;
     }
     const quoteCode = `QT-2026-00${quotations.length + 1}`;
@@ -177,6 +183,7 @@ export default function QuotationsView() {
         body: JSON.stringify({
           quote_code: quoteCode,
           client_name: form.clientName.trim(),
+          client_phone: form.clientPhone.trim(),
           location: form.location.trim() || 'INDORE',
           quote_date: today,
           package_name: form.packageName,
@@ -196,6 +203,7 @@ export default function QuotationsView() {
       id: quoteCode,
       dbId,
       clientName: form.clientName.trim(),
+      clientPhone: form.clientPhone.trim(),
       location: form.location.trim() || 'INDORE',
       date: today,
       packageName: form.packageName,
@@ -298,7 +306,7 @@ export default function QuotationsView() {
                 <td className="py-3 px-3 font-bold text-blue-600">{q.id}</td>
                 <td className="py-3 px-3">
                   <div className="font-bold text-slate-900">{q.clientName}</div>
-                  <div className="text-xs text-slate-500">{q.location} • {q.date}</div>
+                  <div className="text-xs text-slate-500">{q.location}{q.clientPhone ? ` • ${q.clientPhone}` : ''} • {q.date}</div>
                 </td>
                 <td className="py-3 px-3 font-semibold">₹ {q.ratePerSqft.toLocaleString('en-IN')}</td>
                 <td className="py-3 px-3">{q.builtUpArea.toLocaleString('en-IN')} sq.ft</td>
@@ -320,6 +328,21 @@ export default function QuotationsView() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer"
                     >
                       <HiOutlineEye size={14} /> Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const total = totalValue(q);
+                        const msg = `Hello ${q.clientName},%0A%0APlease find your construction quotation (*${q.id}*):%0A• Package: ${q.packageName}%0A• Area: ${q.builtUpArea} sq.ft @ ₹${q.ratePerSqft}/sq.ft%0A• Total: ₹${total.toLocaleString('en-IN')} (+ ${q.gstPercent}% GST)%0A• Timeline: ${q.timeline}%0A%0ARegards,%0A${q.studioName}`;
+                        const digits = (q.clientPhone || '').replace(/\D/g, '');
+                        const waUrl = digits.length >= 10 ? `https://wa.me/${digits.length === 10 ? '91' + digits : digits}?text=${msg}` : `https://wa.me/?text=${msg}`;
+                        window.open(waUrl, '_blank');
+                      }}
+                      style={{ padding: '6px 10px' }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 cursor-pointer"
+                      title="Share on WhatsApp"
+                    >
+                      WhatsApp
                     </button>
                     <button
                       type="button"
@@ -390,7 +413,7 @@ export default function QuotationsView() {
                   </div>
                 </div>
                 <div className="font-bold">To, {selectedQuote.clientName}</div>
-                <div className="text-xs text-slate-600">{selectedQuote.location}</div>
+                <div className="text-xs text-slate-600">{selectedQuote.location}{selectedQuote.clientPhone ? ` • Ph: ${selectedQuote.clientPhone}` : ''}</div>
                 <p className="font-semibold">Sub: We are pleased to offer you, our consultancy for the following project.</p>
                 <p>
                   <strong>PART - A:</strong> Civil work costing @ <strong>Rs {selectedQuote.ratePerSqft} per sq.ft only</strong> ({selectedQuote.builtUpArea} sq.ft = ₹ {(totalValue(selectedQuote) / 100000).toFixed(2)} Lakhs + {selectedQuote.gstPercent}% GST).
@@ -499,6 +522,14 @@ export default function QuotationsView() {
                       );
                     })}
                   </tbody>
+                  <tfoot className="bg-slate-100 font-black text-slate-900">
+                    <tr>
+                      <td className="p-2 border border-slate-200 text-center">Total</td>
+                      <td className="p-2 border border-slate-200 text-center">100%</td>
+                      <td className="p-2 border border-slate-200 text-right">₹ {totalValue(selectedQuote).toLocaleString('en-IN')}</td>
+                      <td className="p-2 border border-slate-200">Total Project Cost (Excl. GST)</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
               {/* Page 9: General Terms & Signatures */}
@@ -507,14 +538,14 @@ export default function QuotationsView() {
                 <p className="text-xs text-slate-600">
                   <strong>NOTE: MAKE TO BE APPROVED BY CLIENT / PMC BEFORE EXECUTING THE WORK.</strong> Further, in case if all of the above approved makes of a particular item is not available in the market due to certain reason, equivalent make to be approved by Client/Engineer/PMC before use.
                 </p>
-                <div className="grid grid-cols-2 gap-6 pt-6 text-xs font-bold text-slate-700">
+                <div className="grid grid-cols-2 gap-6 pt-6 text-xs font-bold text-slate-700" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '24px' }}>
                   <div>
-                    <div>Client Sign:</div>
-                    <div className="border-b border-slate-400 mt-8 w-44"></div>
+                    <div style={{ marginBottom: '36px' }}>Client Sign:</div>
+                    <div style={{ borderBottom: '1px solid #94A3B8', width: '180px' }}></div>
                   </div>
-                  <div className="text-right">
-                    <div>Architect's Sign ({selectedQuote.studioName}):</div>
-                    <div className="border-b border-slate-400 mt-8 ml-auto w-44"></div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ marginBottom: '36px' }}>Architect's Sign ({selectedQuote.studioName}):</div>
+                    <div style={{ borderBottom: '1px solid #94A3B8', width: '180px', marginLeft: 'auto' }}></div>
                   </div>
                 </div>
               </div>
@@ -541,20 +572,58 @@ export default function QuotationsView() {
                   required
                   value={form.clientName}
                   onChange={e => setForm({ ...form, clientName: e.target.value })}
-                  placeholder="e.g. Mr. DABI JI"
+                  placeholder="Enter client name"
                   style={{ padding: '10px 12px' }}
                   className="w-full rounded-xl border border-slate-300"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Site Location</label>
-                <input
-                  type="text"
-                  value={form.location}
-                  onChange={e => setForm({ ...form, location: e.target.value })}
-                  style={{ padding: '10px 12px' }}
-                  className="w-full rounded-xl border border-slate-300"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Client Phone / WhatsApp</label>
+                  <input
+                    type="tel"
+                    value={form.clientPhone}
+                    onChange={e => setForm({ ...form, clientPhone: e.target.value })}
+                    placeholder="Enter phone number"
+                    style={{ padding: '10px 12px' }}
+                    className="w-full rounded-xl border border-slate-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Site Location</label>
+                  <input
+                    type="text"
+                    value={form.location}
+                    onChange={e => setForm({ ...form, location: e.target.value })}
+                    style={{ padding: '10px 12px' }}
+                    className="w-full rounded-xl border border-slate-300"
+                  />
+                </div>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Package Type</label>
+                <button
+                  type="button"
+                  onClick={() => setShowPackageMenu(v => !v)}
+                  style={{ padding: '10px 12px', background: 'transparent', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  className="w-full rounded-xl border border-slate-300 text-slate-900 cursor-pointer"
+                >
+                  <span>{form.packageName}</span>
+                  <span style={{ fontSize: '10px', opacity: 0.7 }}>▼</span>
+                </button>
+                {showPackageMenu && (
+                  <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: '4px', zIndex: 50, background: 'rgba(241, 245, 249, 0.96)', backdropFilter: 'blur(16px)', border: '1px solid #CBD5E1', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 10px 25px rgba(15,23,42,0.12)' }}>
+                    {['Standard Package (Civil Work)', 'Premium Package (Civil Work)', 'Luxury Turnkey Package'].map(pkg => (
+                      <div
+                        key={pkg}
+                        onClick={() => { setForm({ ...form, packageName: pkg }); setShowPackageMenu(false); }}
+                        style={{ padding: '9px 12px', cursor: 'pointer', fontSize: '13px', fontWeight: form.packageName === pkg ? 700 : 500, background: form.packageName === pkg ? 'rgba(37, 99, 235, 0.12)' : 'transparent', color: form.packageName === pkg ? '#1D4ED8' : '#1E293B' }}
+                      >
+                        {pkg}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -588,8 +657,12 @@ export default function QuotationsView() {
                   className="w-full rounded-xl border border-slate-300"
                 />
               </div>
+              <div style={{ marginTop: '12px', padding: '10px 12px', background: 'rgba(37, 99, 235, 0.08)', borderRadius: '12px', border: '1px solid rgba(37, 99, 235, 0.2)' }} className="text-xs font-bold text-blue-900 flex items-center justify-between">
+                <span>Estimated Total:</span>
+                <span>₹ {((Number(form.ratePerSqft) || 0) * (Number(form.builtUpArea) || 0)).toLocaleString('en-IN')} (+ 18% GST)</span>
+              </div>
             </div>
-            <div className="flex justify-end gap-3 pt-2">
+            <div style={{ marginTop: '14px' }} className="flex justify-end gap-3 pt-2">
               <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '9px 18px' }} className="rounded-xl border border-slate-300 text-sm font-semibold cursor-pointer">
                 Cancel
               </button>

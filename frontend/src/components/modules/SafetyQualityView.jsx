@@ -1251,7 +1251,69 @@ export default function SafetyQualityView() {
 
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    const siteLabel = 'All Active Sites';
+                    const rowsHtml = safetyChecklist.map((chk, idx) => `
+                      <tr>
+                        <td style="padding:8px 10px;border:1px solid #CBD5E1;text-align:center;">${idx + 1}</td>
+                        <td style="padding:8px 10px;border:1px solid #CBD5E1;"><strong>${chk.title || chk.label || ''}</strong><br/><span style="font-size:11px;color:#64748B;">${chk.standard || ''}</span></td>
+                        <td style="padding:8px 10px;border:1px solid #CBD5E1;text-align:center;font-weight:700;color:${chk.passed ? '#15803D' : '#B91C1C'};">${chk.passed ? 'PASS' : 'FAIL'}</td>
+                      </tr>
+                    `).join('');
+                    const iframe = document.createElement('iframe');
+                    iframe.style.position = 'fixed';
+                    iframe.style.right = '0';
+                    iframe.style.bottom = '0';
+                    iframe.style.width = '0';
+                    iframe.style.height = '0';
+                    iframe.style.border = '0';
+                    document.body.appendChild(iframe);
+                    const doc = iframe.contentWindow.document;
+                    doc.open();
+                    doc.write(`
+                      <html>
+                        <head><title>Site Safety Compliance Certificate</title></head>
+                        <body style="font-family:system-ui,-apple-system,sans-serif;padding:32px;color:#0F172A;">
+                          <div style="border:2px solid #0F172A;border-radius:12px;padding:24px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #E2E8F0;padding-bottom:14px;margin-bottom:18px;">
+                              <div>
+                                <h2 style="margin:0;font-size:20px;">SITE SAFETY COMPLIANCE CERTIFICATE</h2>
+                                <p style="margin:4px 0 0;font-size:13px;color:#475569;">10-Point OSHA Site Safety Protocol Audit</p>
+                              </div>
+                              <div style="text-align:right;font-size:12px;color:#475569;">
+                                <div><strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</div>
+                                <div><strong>Site:</strong> ${siteLabel}</div>
+                              </div>
+                            </div>
+                            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:12px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;">
+                              <span style="font-weight:700;color:#166534;">Overall Compliance Score</span>
+                              <span style="font-size:16px;font-weight:800;color:#15803D;">${checklistScore}% (${checklistPassedCount}/10 Passed)</span>
+                            </div>
+                            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                              <thead>
+                                <tr style="background:#F1F5F9;">
+                                  <th style="padding:8px 10px;border:1px solid #CBD5E1;width:50px;">S.No</th>
+                                  <th style="padding:8px 10px;border:1px solid #CBD5E1;text-align:left;">Safety Protocol & Standard</th>
+                                  <th style="padding:8px 10px;border:1px solid #CBD5E1;width:90px;">Status</th>
+                                </tr>
+                              </thead>
+                              <tbody>${rowsHtml}</tbody>
+                            </table>
+                            <div style="display:flex;justify-content:space-between;margin-top:44px;font-size:12px;font-weight:700;color:#334155;">
+                              <div>Site Safety Officer Sign: ______________________</div>
+                              <div>Project Manager / Admin Sign: ______________________</div>
+                            </div>
+                          </div>
+                        </body>
+                      </html>
+                    `);
+                    doc.close();
+                    iframe.contentWindow.focus();
+                    setTimeout(() => {
+                      iframe.contentWindow.print();
+                      setTimeout(() => document.body.removeChild(iframe), 1000);
+                    }, 200);
+                  }}
                   className="glass-pill"
                   style={{
                     padding: '7px 14px',
