@@ -120,7 +120,45 @@ export default function GlassSidebar({ activeTab, setActiveTab, mobileOpen = fal
   ];
 
   // RBAC: Filter items according to the logged-in user's role permissions
-  const visibleItems = menuItems.filter(item => canAccess(item.id));
+  const [, setModuleTick] = React.useState(0);
+  React.useEffect(() => {
+    const sync = () => {
+      setModuleTick(t => t + 1);
+      if (activeTab && activeTab !== 'dashboard') {
+        const cid = user?.tenant_id || user?.company_id || localStorage.getItem('tenant_id') || localStorage.getItem('company_id') || '1';
+        try {
+          const raw = localStorage.getItem(`saas_company_modules_${cid}`);
+          if (raw) {
+            const enabled = JSON.parse(raw);
+            if (Array.isArray(enabled) && !enabled.includes(activeTab) && setActiveTab) {
+              setActiveTab('dashboard');
+            }
+          }
+        } catch {}
+      }
+    };
+    sync();
+    window.addEventListener('storage', sync);
+    const id = setInterval(sync, 3000);
+    return () => {
+      window.removeEventListener('storage', sync);
+      clearInterval(id);
+    };
+  }, [activeTab, user?.company_id, setActiveTab]);
+
+  const visibleItems = menuItems.filter(item => {
+    if (!canAccess(item.id)) return false;
+    if (item.id === 'dashboard') return true;
+    const cid = user?.tenant_id || user?.company_id || localStorage.getItem('tenant_id') || localStorage.getItem('company_id') || '1';
+    try {
+      const raw = localStorage.getItem(`saas_company_modules_${cid}`);
+      if (!raw) return true;
+      const enabled = JSON.parse(raw);
+      return Array.isArray(enabled) ? enabled.includes(item.id) : true;
+    } catch {
+      return true;
+    }
+  });
   // Items that scroll (all except 'overview' which is permanently pinned at the top)
   const scrollableItems = visibleItems.filter(item => item.id !== 'overview');
 

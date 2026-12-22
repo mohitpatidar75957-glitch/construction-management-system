@@ -11,5 +11,6 @@ router.delete('/:id', companiesController.deleteCompany);
 router.patch('/:id/renew', companiesController.renewCompany);
 router.patch('/:id/status', companiesController.updateCompanyStatus);
 router.patch('/:id/reset-password', companiesController.resetOwnerPassword);
+router.post('/:id/impersonate', companiesController.impersonateCompany);
 
 module.exports = router;

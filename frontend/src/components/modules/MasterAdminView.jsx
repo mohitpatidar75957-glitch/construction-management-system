@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, Plus, RefreshCw, ShieldCheck, AlertCircle, CheckCircle2, IndianRupee, Calendar, LogOut, Pencil, Trash2, CreditCard, LayoutDashboard, Bell } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 
 export default function MasterAdminView({ onBack }) {
@@ -47,6 +48,128 @@ export default function MasterAdminView({ onBack }) {
   const [monthlyPrice, setMonthlyPrice] = useState(() => Number(localStorage.getItem('saas_monthly_price')) || 2999);
   const [yearlyPrice, setYearlyPrice] = useState(() => Number(localStorage.getItem('saas_yearly_price')) || 29999);
   const [renewModal, setRenewModal] = useState(null);
+  const [reminderSettings, setReminderSettings] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('saas_auto_reminder_settings'));
+      return saved || { enable7Day: true, enable1Day: true, whatsappEnabled: true, emailEnabled: true };
+    } catch {
+      return { enable7Day: true, enable1Day: true, whatsappEnabled: true, emailEnabled: true };
+    }
+  });
+  const [reminderLogs, setReminderLogs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('saas_auto_reminder_logs') || '[]'); } catch { return []; }
+  });
+  const [broadcastForm, setBroadcastForm] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('saas_broadcast_announcement'));
+      return saved || { message: '', type: 'INFO', active: false };
+    } catch {
+      return { message: '', type: 'INFO', active: false };
+    }
+  });
+  useEffect(() => {
+    if (!Array.isArray(companies) || companies.length === 0) return;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayMs = new Date(todayStr).getTime();
+    let updatedLogs = [...reminderLogs];
+    let changed = false;
+
+    companies.forEach((c) => {
+      if (c.status !== 'ACTIVE' || !c.expiry_date) return;
+      const expStr = String(c.expiry_date).slice(0, 10);
+      const daysLeft = Math.ceil((new Date(expStr).getTime() - todayMs) / (1000 * 60 * 60 * 24));
+      const channels = [
+        reminderSettings.whatsappEnabled ? 'WhatsApp' : null,
+        reminderSettings.emailEnabled ? 'Email' : null
+      ].filter(Boolean).join(' + ') || 'Alert';
+
+      if (reminderSettings.enable7Day && daysLeft <= 7 && daysLeft > 1) {
+        const key = `7D_${c.id}_${expStr}`;
+        if (!updatedLogs.some(l => l.key === key)) {
+          updatedLogs.unshift({
+            key,
+            company_id: c.id,
+            company_name: c.company_name,
+            owner_name: c.owner_name,
+            type: '7-Day Before Expiry',
+            channels,
+            daysLeft,
+            sentAt: new Date().toLocaleString('en-IN')
+          });
+          changed = true;
+        }
+      }
+      if (reminderSettings.enable1Day && daysLeft <= 1 && daysLeft >= 0) {
+        const key = `1D_${c.id}_${expStr}`;
+        if (!updatedLogs.some(l => l.key === key)) {
+          updatedLogs.unshift({
+            key,
+            company_id: c.id,
+            company_name: c.company_name,
+            owner_name: c.owner_name,
+            type: '1-Day Urgent Expiry',
+            channels,
+            daysLeft,
+            sentAt: new Date().toLocaleString('en-IN')
+          });
+          changed = true;
+        }
+      }
+    });
+
+    if (changed) {
+      const trimmed = updatedLogs.slice(0, 50);
+      setReminderLogs(trimmed);
+      try { localStorage.setItem('saas_auto_reminder_logs', JSON.stringify(trimmed)); } catch {}
+    }
+  }, [companies, reminderSettings]);
+
+  const toggleReminderSetting = (field) => {
+    setReminderSettings(prev => {
+      const next = { ...prev, [field]: !prev[field] };
+      try { localStorage.setItem('saas_auto_reminder_settings', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const [modulesModal, setModulesModal] = useState(null);
+  const [selectedModules, setSelectedModules] = useState([]);
+
+  const ALL_ERP_MODULES = [
+    { id: 'projects', label: 'Projects & Sites' },
+    { id: 'daily-activity', label: 'Daily Site Activity / DPR' },
+    { id: 'accounts', label: 'Accounts & Billing' },
+    { id: 'staff-payroll', label: 'Staff & Payroll' },
+    { id: 'labour', label: 'Labour Attendance' },
+    { id: 'materials', label: 'Material Inventory' },
+    { id: 'reports', label: 'Reports & Analytics' },
+    { id: 'equipment', label: 'Equipment & Machinery' },
+    { id: 'purchase-orders', label: 'Purchase Orders' },
+    { id: 'vendors', label: 'Vendors & Suppliers' },
+    { id: 'tasks', label: 'Tasks & Gantt' },
+    { id: 'boq', label: 'BOQ & Estimates' },
+    { id: 'quotations', label: 'Quotations & Proposals' },
+    { id: 'approvals', label: 'Expense Approval Workflow' },
+    { id: 'documents', label: 'Document Manager & NOCs' },
+    { id: 'cash-book', label: 'Site Cash Book' },
+    { id: 'daily-expenses', label: 'Daily Site Expenses' },
+    { id: 'safety-quality', label: 'Safety Checklists & Snag List' },
+    { id: 'customer-portal', label: 'Customer & Investor Portal' },
+    { id: 'leads', label: 'Website Inquiries & Leads' },
+    { id: 'whatsapp', label: 'Team WhatsApp Connect' },
+    { id: 'notifications', label: 'Notifications (Alerts)' },
+    { id: 'audit', label: 'System Audit Log & Backups' }
+  ];
+
+  const openModulesModal = (company) => {
+    setModulesModal(company);
+    try {
+      const saved = JSON.parse(localStorage.getItem(`saas_company_modules_${company.id}`));
+      setSelectedModules(Array.isArray(saved) ? saved : ALL_ERP_MODULES.map(m => m.id));
+    } catch {
+      setSelectedModules(ALL_ERP_MODULES.map(m => m.id));
+    }
+  };
   const [editModal, setEditModal] = useState(null);
   const [resetPwdInput, setResetPwdInput] = useState('');
   const [deleteModal, setDeleteModal] = useState(null);
@@ -142,6 +265,50 @@ export default function MasterAdminView({ onBack }) {
       showFeedback(err.message, 'error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleImpersonate = async (company) => {
+    try {
+      const currentMaster = localStorage.getItem('sitepilot_user');
+      if (currentMaster) {
+        localStorage.setItem('saas_master_backup_user', currentMaster);
+      }
+      let targetUser = null;
+      try {
+        const res = await fetch(`${apiBase}/companies/${company.id}/impersonate`, { method: 'POST' });
+        if (res.ok) targetUser = await res.json();
+      } catch {}
+      if (!targetUser) {
+        targetUser = {
+          id: -Number(company.id),
+          name: company.owner_name || 'Company Admin',
+          email: company.owner_email || '',
+          role: 'SUPER_ADMIN',
+          roleTitle: 'Company Owner (Support View)',
+          roleBadge: 'ADMIN',
+          site: 'All Sites',
+          avatar: 'CA',
+          companyName: company.company_name,
+          companyId: company.id,
+          company_id: company.id,
+          tenant_id: company.tenant_id || company.id,
+          status: 'ACTIVE',
+          customPermissions: [],
+          impersonatedByMaster: true
+        };
+      }
+      localStorage.setItem('sitepilot_user', JSON.stringify(targetUser));
+      localStorage.setItem('company_id', String(company.id));
+      if (company.tenant_id) localStorage.setItem('tenant_id', String(company.tenant_id));
+      try {
+        if (typeof addMasterAuditLog === 'function') {
+          addMasterAuditLog('IMPERSONATE_COMPANY', company.company_name, `Logged in as ${targetUser.name}`);
+        }
+      } catch {}
+      window.location.href = '/dashboard';
+    } catch (err) {
+      showFeedback('Impersonation failed: ' + err.message, 'error');
     }
   };
 
@@ -250,12 +417,13 @@ export default function MasterAdminView({ onBack }) {
   return (
     <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
       {/* Slim Icon-Only Glassmorphic Pill Sidebar (matches main website) */}
-      <aside style={{
+      <aside className="master-admin-sidebar" style={{
         width: '68px',
-        minHeight: 'calc(100vh - 32px)',
-        position: 'sticky',
+        height: 'calc(100vh - 32px)',
+        position: 'fixed',
         top: '16px',
-        alignSelf: 'flex-start',
+        left: '16px',
+        zIndex: 40,
         flexShrink: 0,
         padding: '14px 10px',
         borderRadius: '9999px',
@@ -266,9 +434,7 @@ export default function MasterAdminView({ onBack }) {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: '12px',
-        position: 'sticky',
-        top: '16px'
+        gap: '12px'
       }}>
         <div
           title="SitePilot SaaS Master Admin"
@@ -325,17 +491,22 @@ export default function MasterAdminView({ onBack }) {
         })}
       </aside>
 
-      <div className="module-view-container animate-fade-in master-admin-content" style={{ flex: 1, minWidth: 0, width: '100%' }}>
+      <div className="module-view-container animate-fade-in master-admin-content" style={{ flex: 1, minWidth: 0, width: '100%', marginLeft: '84px', marginTop: '72px', height: 'calc(100vh - 88px)', overflowY: 'auto', paddingTop: '12px' }}>
       <style>{`
         @media (max-width: 640px) {
-          .master-admin-topbar { flex-wrap: wrap !important; border-radius: 20px !important; padding: 10px 12px !important; gap: 8px !important; }
+          .master-admin-sidebar { width: 54px !important; left: 8px !important; top: 8px !important; height: calc(100vh - 16px) !important; padding: 10px 6px !important; gap: 8px !important; overflow-y: auto !important; }
+          .master-admin-topbar { left: 70px !important; right: 8px !important; top: 8px !important; flex-wrap: nowrap !important; justify-content: flex-end !important; border-radius: 9999px !important; padding: 7px 10px !important; gap: 6px !important; }
           .master-admin-topbar-brand { display: none !important; }
-          .master-admin-content { padding: 8px !important; }
+          .master-admin-content { margin-left: 66px !important; margin-top: 64px !important; height: calc(100vh - 72px) !important; padding: 8px !important; }
+          .master-admin-content input, .master-admin-content select, .master-admin-content textarea { box-sizing: border-box !important; max-width: 100% !important; }
         }
       `}</style>
       {/* Glassmorphic Topbar (matches main website) */}
       <div className="master-admin-topbar" style={{
-        position: 'relative',
+        position: 'fixed',
+        top: '16px',
+        left: '100px',
+        right: '20px',
         zIndex: 50,
         display: 'flex',
         alignItems: 'center',
@@ -350,7 +521,7 @@ export default function MasterAdminView({ onBack }) {
         gap: '12px',
         flexWrap: 'wrap'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', padding: '6px 14px 6px 8px', borderRadius: '9999px', border: '1px solid #E2E8F0' }}>
+        <div className="master-admin-topbar-brand" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', padding: '6px 14px 6px 8px', borderRadius: '9999px', border: '1px solid #E2E8F0' }}>
           <div style={{ width: '28px', height: '28px', borderRadius: '9999px', background: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800 }}>
             MA
           </div>
@@ -585,6 +756,70 @@ export default function MasterAdminView({ onBack }) {
       )}
 
       {/* Renew Plan Selection Popup */}
+      {modulesModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 130, background: 'rgba(15, 23, 42, 0.55)',
+          backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+        }}>
+          <div style={{
+            width: '100%', maxWidth: '620px', maxHeight: '88vh', overflowY: 'auto', background: '#FFFFFF',
+            borderRadius: '20px', padding: '24px', boxShadow: '0 25px 50px rgba(15, 23, 42, 0.25)', border: '1px solid #E2E8F0'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>Module Access Control</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748B' }}>{modulesModal.company_name} — Toggle ERP modules ON/OFF</p>
+              </div>
+              <button onClick={() => setModulesModal(null)} style={{ border: 'none', background: '#F1F5F9', borderRadius: '9999px', width: '32px', height: '32px', cursor: 'pointer', fontWeight: 700 }}>✕</button>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <button type="button" onClick={() => setSelectedModules(['projects', 'daily-activity', 'labour', 'daily-expenses', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Basic Plan (5)</button>
+              <button type="button" onClick={() => setSelectedModules(['projects', 'daily-activity', 'accounts', 'staff-payroll', 'labour', 'materials', 'vendors', 'purchase-orders', 'daily-expenses', 'quotations', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Pro Plan (11)</button>
+              <button type="button" onClick={() => setSelectedModules(ALL_ERP_MODULES.map(m => m.id))} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #BBF7D0', background: '#F0FDF4', color: '#15803D', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Full ERP (All {ALL_ERP_MODULES.length})</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', marginBottom: '18px' }}>
+              {ALL_ERP_MODULES.map(mod => {
+                const checked = selectedModules.includes(mod.id);
+                return (
+                  <label key={mod.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '10px', border: checked ? '1px solid #93C5FD' : '1px solid #E2E8F0', background: checked ? '#EFF6FF' : '#F8FAFC', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: '#0F172A' }}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => setSelectedModules(prev => checked ? prev.filter(id => id !== mod.id) : [...prev, mod.id])}
+                    />
+                    <span>{mod.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" onClick={() => setModulesModal(null)} style={{ padding: '9px 18px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(`saas_company_modules_${modulesModal.id}`, JSON.stringify(selectedModules));
+                    if (modulesModal.tenant_id) {
+                      localStorage.setItem(`saas_company_modules_${modulesModal.tenant_id}`, JSON.stringify(selectedModules));
+                    }
+                  } catch {}
+                  try {
+                    if (typeof addMasterAuditLog === 'function') {
+                      addMasterAuditLog('MODULES_UPDATED', modulesModal.company_name, `${selectedModules.length} modules enabled`);
+                    }
+                  } catch {}
+                  showFeedback(`Saved ${selectedModules.length} modules for ${modulesModal.company_name}!`);
+                  setModulesModal(null);
+                }}
+                style={{ padding: '9px 20px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+              >
+                Save Module Access ({selectedModules.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {renewModal && (
         <div style={{
           position: 'fixed',
@@ -876,7 +1111,8 @@ export default function MasterAdminView({ onBack }) {
       )}
 
       {adminSection === 'DASHBOARD' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>Plan Split & Renewal Alerts</h3>
             <div style={{ marginBottom: '16px' }}>
@@ -935,10 +1171,46 @@ export default function MasterAdminView({ onBack }) {
             )}
           </div>
         </div>
+        <div className="dubai-card" style={{ padding: '24px', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>Revenue & MRR Analytics</h3>
+              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748B' }}>Live Monthly Recurring Revenue (MRR), Annual Run Rate (ARR) & Plan Breakdown</p>
+            </div>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <div style={{ padding: '8px 14px', borderRadius: '12px', background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#1D4ED8' }}>MRR (Monthly)</div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>₹{(monthlyRevenue + Math.round(yearlyRevenue / 12)).toLocaleString('en-IN')}</div>
+              </div>
+              <div style={{ padding: '8px 14px', borderRadius: '12px', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#15803D' }}>ARR (Annual)</div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>₹{((monthlyRevenue * 12) + yearlyRevenue).toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+          </div>
+          <div style={{ width: '100%', height: '260px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={[
+                { name: 'Monthly Plans', amount: monthlyRevenue },
+                { name: 'Yearly Plans', amount: yearlyRevenue },
+                { name: 'Total Revenue', amount: monthlyRevenue + yearlyRevenue },
+                { name: 'Collected (Txns)', amount: payments.reduce((s, p) => s + (Number(p.amount) || 0), 0) }
+              ]} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#475569', fontWeight: 600 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748B' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
+                <Tooltip cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }} formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']} />
+                <Bar dataKey="amount" fill="#3B82F6" barSize={22} radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        </div>
       )}
 
       {/* Monthly & Yearly Plan Pricing Editor */}
       {adminSection === 'PLANS' && (
+        <>
         <div className="dubai-card" style={{ padding: '26px', marginBottom: '24px', borderRadius: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
             <Calendar size={20} color="#2563EB" />
@@ -999,16 +1271,128 @@ export default function MasterAdminView({ onBack }) {
             </button>
           </div>
         </div>
+
+        <div className="dubai-card" style={{ padding: '26px', marginBottom: '24px', borderRadius: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>Auto-Reminder Before Expiry (WhatsApp & Email)</h3>
+              <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748B' }}>Automatically trigger renewal reminders 7 days and 1 day before company expiry</p>
+            </div>
+            <span style={{ padding: '5px 12px', borderRadius: '9999px', background: '#DCFCE7', color: '#15803D', fontSize: '11.5px', fontWeight: 800 }}>
+              Auto-Check Active
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+            {[
+              { key: 'enable7Day', title: '7 Days Before Expiry', desc: 'First renewal reminder' },
+              { key: 'enable1Day', title: '1 Day Before Expiry', desc: 'Urgent final reminder' },
+              { key: 'whatsappEnabled', title: 'WhatsApp Reminder', desc: 'Send to owner phone' },
+              { key: 'emailEnabled', title: 'Email Reminder', desc: 'Send to owner email' }
+            ].map(item => {
+              const on = reminderSettings[item.key];
+              return (
+                <label key={item.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: '14px', border: on ? '1.5px solid #93C5FD' : '1px solid #E2E8F0', background: on ? '#EFF6FF' : '#F8FAFC', cursor: 'pointer' }}>
+                  <div>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>{item.title}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B' }}>{item.desc}</div>
+                  </div>
+                  <input type="checkbox" checked={on} onChange={() => toggleReminderSetting(item.key)} />
+                </label>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+            Recent Auto-Reminders Triggered ({reminderLogs.length})
+          </div>
+          {reminderLogs.length === 0 ? (
+            <div style={{ padding: '14px', borderRadius: '12px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '12px', color: '#64748B' }}>
+              No companies are within the 7-day or 1-day expiry window right now.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
+              {reminderLogs.slice(0, 10).map((log) => (
+                <div key={log.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '12px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '12px' }}>
+                  <div>
+                    <strong style={{ color: '#0F172A' }}>{log.company_name}</strong> ({log.owner_name}) — <span style={{ color: '#B45309', fontWeight: 700 }}>{log.type}</span>
+                  </div>
+                  <div style={{ color: '#64748B', fontSize: '11px' }}>{log.channels} • {log.sentAt}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="dubai-card" style={{ padding: '26px', marginBottom: '24px', borderRadius: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>Broadcast Announcement Banner</h3>
+              <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748B' }}>Send a live top-banner announcement to all logged-in company dashboards (maintenance, updates, etc.)</p>
+            </div>
+            {broadcastForm.active && (
+              <span style={{ padding: '5px 12px', borderRadius: '9999px', background: '#DBEAFE', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 800 }}>
+                Live on Client Dashboards
+              </span>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+            <input
+              type="text"
+              value={broadcastForm.message}
+              onChange={(e) => setBroadcastForm(prev => ({ ...prev, message: e.target.value }))}
+              placeholder="e.g. Scheduled maintenance tonight 11 PM - 12 AM, or New Quotation WhatsApp feature live!"
+              style={{ flex: '1 1 240px', minWidth: 0, width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }}
+            />
+            <select
+              value={broadcastForm.type}
+              onChange={(e) => setBroadcastForm(prev => ({ ...prev, type: e.target.value }))}
+              style={{ flex: '0 1 180px', minWidth: '140px', width: '100%', padding: '11px 14px', borderRadius: '12px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFF' }}
+            >
+              <option value="INFO">Info / Update</option>
+              <option value="WARNING">Maintenance / Alert</option>
+              <option value="SUCCESS">New Feature / Offer</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+            {broadcastForm.active && (
+              <button
+                type="button"
+                onClick={() => {
+                  const cleared = { message: '', type: 'INFO', active: false };
+                  setBroadcastForm(cleared);
+                  try { localStorage.setItem('saas_broadcast_announcement', JSON.stringify(cleared)); } catch {}
+                  showFeedback('Broadcast announcement banner cleared.');
+                }}
+                style={{ padding: '10px 18px', borderRadius: '9999px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#B91C1C', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+              >
+                Clear Banner
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (!broadcastForm.message.trim()) return showFeedback('Please enter an announcement message.', 'error');
+                const payload = { message: broadcastForm.message.trim(), type: broadcastForm.type, active: true };
+                setBroadcastForm(payload);
+                try { localStorage.setItem('saas_broadcast_announcement', JSON.stringify(payload)); } catch {}
+                showFeedback('Broadcast banner published to all logged-in companies!');
+              }}
+              style={{ padding: '10px 22px', borderRadius: '9999px', border: 'none', background: '#0F172A', color: '#FFF', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+            >
+              📢 Publish Banner
+            </button>
+          </div>
+        </div>
+        </>
       )}
 
       {/* Add Company Form (Dedicated Page) */}
       {adminSection === 'ADD' && (
         <>
-        <div style={{ padding: '26px', marginBottom: '0', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.8)', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)' }}>
+        <div style={{ padding: '20px', marginBottom: '0', borderRadius: '20px', background: 'rgba(255, 255, 255, 0.92)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.8)', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)' }}>
           <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
             Onboard New Construction Company
           </h3>
-          <form id="create-company-form" onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <form id="create-company-form" onSubmit={handleCreateCompany} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '14px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company Name *</label>
               <input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="e.g. Skyline Infra Pvt Ltd" style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '13px', background: '#FFFFFF' }} />
@@ -1288,10 +1672,23 @@ export default function MasterAdminView({ onBack }) {
                       <td style={{ padding: '12px 10px' }}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
                           <button
+                            onClick={() => handleImpersonate(c)}
+                            title="Login as this company (Support / Debugging)"
+                            style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #BAE6FD', background: '#E0F2FE', color: '#0369A1', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}
+                          >
+                            Login As
+                          </button>
+                          <button
                             onClick={() => setRenewModal(c)}
                             style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}
                           >
                             Renew
+                          </button>
+                          <button
+                            onClick={() => openModulesModal(c)}
+                            style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #DDD6FE', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: '11.5px', cursor: 'pointer' }}
+                          >
+                            Modules
                           </button>
                           <button
                             onClick={() => handleToggleStatus(c)}

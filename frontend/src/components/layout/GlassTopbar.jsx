@@ -20,15 +20,21 @@ export default function GlassTopbar({ onRefresh, onOpenProfile, onNavigateNotifi
 
   // Fetch live notifications count for alert badge
   useEffect(() => {
-    api.getNotifications().then(data => {
-      if (Array.isArray(data) && data.length > 0) {
-        setAlertCount(data.length);
-      } else {
+    const loadCount = () => {
+      api.getNotifications().then(data => {
+        if (Array.isArray(data)) {
+          const unread = data.filter(n => !n.is_read && !n.read && n.status !== 'READ');
+          setAlertCount(unread.length);
+        } else {
+          setAlertCount(0);
+        }
+      }).catch(() => {
         setAlertCount(0);
-      }
-    }).catch(() => {
-      setAlertCount(0);
-    });
+      });
+    };
+    loadCount();
+    window.addEventListener('notifications-updated', loadCount);
+    return () => window.removeEventListener('notifications-updated', loadCount);
   }, []);
 
   const handleNotificationClick = () => {

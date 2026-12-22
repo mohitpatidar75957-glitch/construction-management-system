@@ -212,13 +212,18 @@ exports.resetOwnerPassword = async (req, res, next) => {
   }
 };
 
-exports.getCompanyPayments = async (req, res, next) => {
+exports.getCompanyPayments = async (req, res) => {
   try {
     await ensureCompaniesTable();
     const [rows] = await pool.query('SELECT * FROM company_payments ORDER BY id DESC');
     res.json(rows);
   } catch (err) {
-    next(err);
+    try {
+      const [rows] = await pool.query('SELECT * FROM company_payments ORDER BY id DESC');
+      return res.json(rows);
+    } catch (_) {
+      return res.json([]);
+    }
   }
 };
 
@@ -244,6 +249,72 @@ exports.checkCompanyStatus = async (req, res, next) => {
     const today = new Date().toISOString().split('T')[0];
     const isExpired = String(c.expiry_date).slice(0, 10) < today;
     res.json({ status: isExpired ? 'EXPIRED' : c.status });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.impersonateCompany = async (req, res, next) => {
+  try {
+    await ensureCompaniesTable();
+    const { id } = req.params;
+    const [compRows] = await pool.query('SELECT * FROM companies WHERE id = ?', [id]);
+    if (compRows.length === 0) return res.status(404).json({ error: 'Company not found' });
+    const comp = compRows[0];
+
+    const [userRows] = await pool.query(
+      'SELECT * FROM users WHERE company_id = ? ORDER BY id ASC LIMIT 1',
+      [id]
+    );
+
+    if (userRows.length > 0) {
+      const u = userRows[0];
+      return res.json({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        roleTitle: `${u.role_title || 'Admin'} (Support View)`,
+        roleBadge: u.role_badge || 'ADMIN',
+        site: u.site || 'All Sites',
+        avatar: u.avatar || 'SA',
+        phone: u.phone || comp.owner_phone || '',
+        department: u.department || 'Management',
+        empId: u.emp_id || '',
+        companyName: comp.company_name,
+        companyId: comp.id,
+        company_id: comp.id,
+        tenant_id: comp.tenant_id || comp.id,
+        companyGstin: u.company_gstin || '',
+        status: 'ACTIVE',
+        customPermissions: typeof u.custom_permissions === 'string'
+          ? JSON.parse(u.custom_permissions || '[]')
+          : (u.custom_permissions || []),
+        impersonatedByMaster: true
+      });
+    }
+
+    res.json({
+      id: -Number(comp.id),
+      name: comp.owner_name || 'Company Admin',
+      email: comp.owner_email || `admin@company${comp.id}.com`,
+      role: 'SUPER_ADMIN',
+      roleTitle: 'Company Owner (Support View)',
+      roleBadge: 'ADMIN',
+      site: 'All Sites',
+      avatar: 'CA',
+      phone: comp.owner_phone || '',
+      department: 'Management',
+      empId: '',
+      companyName: comp.company_name,
+      companyId: comp.id,
+      company_id: comp.id,
+      tenant_id: comp.tenant_id || comp.id,
+      companyGstin: '',
+      status: 'ACTIVE',
+      customPermissions: [],
+      impersonatedByMaster: true
+    });
   } catch (err) {
     next(err);
   }
@@ -309,13 +380,18 @@ exports.resetOwnerPassword = async (req, res, next) => {
   }
 };
 
-exports.getCompanyPayments = async (req, res, next) => {
+exports.getCompanyPayments = async (req, res) => {
   try {
     await ensureCompaniesTable();
     const [rows] = await pool.query('SELECT * FROM company_payments ORDER BY id DESC');
     res.json(rows);
   } catch (err) {
-    next(err);
+    try {
+      const [rows] = await pool.query('SELECT * FROM company_payments ORDER BY id DESC');
+      return res.json(rows);
+    } catch (_) {
+      return res.json([]);
+    }
   }
 };
 
@@ -341,6 +417,72 @@ exports.checkCompanyStatus = async (req, res, next) => {
     const today = new Date().toISOString().split('T')[0];
     const isExpired = String(c.expiry_date).slice(0, 10) < today;
     res.json({ status: isExpired ? 'EXPIRED' : c.status });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.impersonateCompany = async (req, res, next) => {
+  try {
+    await ensureCompaniesTable();
+    const { id } = req.params;
+    const [compRows] = await pool.query('SELECT * FROM companies WHERE id = ?', [id]);
+    if (compRows.length === 0) return res.status(404).json({ error: 'Company not found' });
+    const comp = compRows[0];
+
+    const [userRows] = await pool.query(
+      'SELECT * FROM users WHERE company_id = ? ORDER BY id ASC LIMIT 1',
+      [id]
+    );
+
+    if (userRows.length > 0) {
+      const u = userRows[0];
+      return res.json({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        roleTitle: `${u.role_title || 'Admin'} (Support View)`,
+        roleBadge: u.role_badge || 'ADMIN',
+        site: u.site || 'All Sites',
+        avatar: u.avatar || 'SA',
+        phone: u.phone || comp.owner_phone || '',
+        department: u.department || 'Management',
+        empId: u.emp_id || '',
+        companyName: comp.company_name,
+        companyId: comp.id,
+        company_id: comp.id,
+        tenant_id: comp.tenant_id || comp.id,
+        companyGstin: u.company_gstin || '',
+        status: 'ACTIVE',
+        customPermissions: typeof u.custom_permissions === 'string'
+          ? JSON.parse(u.custom_permissions || '[]')
+          : (u.custom_permissions || []),
+        impersonatedByMaster: true
+      });
+    }
+
+    res.json({
+      id: -Number(comp.id),
+      name: comp.owner_name || 'Company Admin',
+      email: comp.owner_email || `admin@company${comp.id}.com`,
+      role: 'SUPER_ADMIN',
+      roleTitle: 'Company Owner (Support View)',
+      roleBadge: 'ADMIN',
+      site: 'All Sites',
+      avatar: 'CA',
+      phone: comp.owner_phone || '',
+      department: 'Management',
+      empId: '',
+      companyName: comp.company_name,
+      companyId: comp.id,
+      company_id: comp.id,
+      tenant_id: comp.tenant_id || comp.id,
+      companyGstin: '',
+      status: 'ACTIVE',
+      customPermissions: [],
+      impersonatedByMaster: true
+    });
   } catch (err) {
     next(err);
   }
