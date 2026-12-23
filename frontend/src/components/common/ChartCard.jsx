@@ -20,6 +20,14 @@ export default function ChartCard({ hasData = true, monthlyData = null }) {
     ? emptyMonths
     : (Array.isArray(monthlyData) && monthlyData.length === 12 ? monthlyData : emptyMonths);
 
+  const formatCr = (val) => {
+    const abs = Math.abs(val);
+    if (abs === 0) return '₹0';
+    if (abs >= 1) return `₹${abs.toFixed(2)} Cr`;
+    if (abs >= 0.01) return `₹${(abs * 100).toFixed(2)} L`;
+    return `₹${Math.round(abs * 10000000).toLocaleString('en-IN')}`;
+  };
+
   // Custom Tooltip that clearly shows Client Receipts, Site Expenses, and Net Cashflow
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length >= 2) {
@@ -43,11 +51,11 @@ export default function ChartCard({ hasData = true, monthlyData = null }) {
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: '#2563EB', fontWeight: 700, margin: '3px 0' }}>
             <span>● Client Receipts:</span>
-            <span>₹{rec.toFixed(1)} Cr</span>
+            <span>{formatCr(rec)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0F172A', fontWeight: 700, margin: '3px 0' }}>
             <span>● Site Expenses:</span>
-            <span>₹{exp.toFixed(1)} Cr</span>
+            <span>{formatCr(exp)}</span>
           </div>
           <div style={{
             display: 'flex',
@@ -59,7 +67,7 @@ export default function ChartCard({ hasData = true, monthlyData = null }) {
             color: net >= 0 ? '#16A34A' : '#DC2626'
           }}>
             <span>Net Balance:</span>
-            <span>{net >= 0 ? `+₹${net.toFixed(1)} Cr` : `-₹${Math.abs(net).toFixed(1)} Cr`}</span>
+            <span>{net >= 0 ? `+${formatCr(net)}` : `-${formatCr(net)}`}</span>
           </div>
         </div>
       );
@@ -122,12 +130,14 @@ export default function ChartCard({ hasData = true, monthlyData = null }) {
               fill="#3B82F6" 
               radius={[4, 4, 0, 0]} 
               maxBarSize={9}
+              minPointSize={(v) => (v > 0 ? 6 : 0)}
             />
             <Bar 
               dataKey="expense" 
               fill="#0F172A" 
               radius={[4, 4, 0, 0]} 
               maxBarSize={9}
+              minPointSize={(v) => (v > 0 ? 6 : 0)}
             />
           </BarChart>
         </ResponsiveContainer>

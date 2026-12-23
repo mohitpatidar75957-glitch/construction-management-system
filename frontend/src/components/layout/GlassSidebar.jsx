@@ -124,14 +124,14 @@ export default function GlassSidebar({ activeTab, setActiveTab, mobileOpen = fal
   React.useEffect(() => {
     const sync = () => {
       setModuleTick(t => t + 1);
-      if (activeTab && activeTab !== 'dashboard') {
+      if (activeTab && activeTab !== 'overview' && activeTab !== 'dashboard') {
         const cid = user?.tenant_id || user?.company_id || localStorage.getItem('tenant_id') || localStorage.getItem('company_id') || '1';
         try {
           const raw = localStorage.getItem(`saas_company_modules_${cid}`);
           if (raw) {
             const enabled = JSON.parse(raw);
             if (Array.isArray(enabled) && !enabled.includes(activeTab) && setActiveTab) {
-              setActiveTab('dashboard');
+              setActiveTab('overview');
             }
           }
         } catch {}
@@ -148,13 +148,13 @@ export default function GlassSidebar({ activeTab, setActiveTab, mobileOpen = fal
 
   const visibleItems = menuItems.filter(item => {
     if (!canAccess(item.id)) return false;
-    if (item.id === 'dashboard') return true;
+    if (item.id === 'overview' || item.id === 'dashboard') return true;
     const cid = user?.tenant_id || user?.company_id || localStorage.getItem('tenant_id') || localStorage.getItem('company_id') || '1';
     try {
       const raw = localStorage.getItem(`saas_company_modules_${cid}`);
       if (!raw) return true;
       const enabled = JSON.parse(raw);
-      return Array.isArray(enabled) ? enabled.includes(item.id) : true;
+      return Array.isArray(enabled) ? enabled.some(m => m === item.id || String(m).replace(/-/g, '_') === item.id) : true;
     } catch {
       return true;
     }

@@ -137,28 +137,28 @@ export default function MasterAdminView({ onBack }) {
 
   const ALL_ERP_MODULES = [
     { id: 'projects', label: 'Projects & Sites' },
-    { id: 'daily-activity', label: 'Daily Site Activity / DPR' },
+    { id: 'daily_activity', label: 'Daily Site Activity / DPR' },
     { id: 'accounts', label: 'Accounts & Billing' },
-    { id: 'staff-payroll', label: 'Staff & Payroll' },
+    { id: 'staff_payroll', label: 'Staff & Payroll' },
     { id: 'labour', label: 'Labour Attendance' },
     { id: 'materials', label: 'Material Inventory' },
     { id: 'reports', label: 'Reports & Analytics' },
     { id: 'equipment', label: 'Equipment & Machinery' },
-    { id: 'purchase-orders', label: 'Purchase Orders' },
+    { id: 'purchase_orders', label: 'Purchase Orders' },
     { id: 'vendors', label: 'Vendors & Suppliers' },
-    { id: 'tasks', label: 'Tasks & Gantt' },
-    { id: 'boq', label: 'BOQ & Estimates' },
+    { id: 'tasks_gantt', label: 'Tasks & Gantt' },
+    { id: 'boq_estimates', label: 'BOQ & Estimates' },
     { id: 'quotations', label: 'Quotations & Proposals' },
     { id: 'approvals', label: 'Expense Approval Workflow' },
     { id: 'documents', label: 'Document Manager & NOCs' },
-    { id: 'cash-book', label: 'Site Cash Book' },
-    { id: 'daily-expenses', label: 'Daily Site Expenses' },
-    { id: 'safety-quality', label: 'Safety Checklists & Snag List' },
-    { id: 'customer-portal', label: 'Customer & Investor Portal' },
-    { id: 'leads', label: 'Website Inquiries & Leads' },
-    { id: 'whatsapp', label: 'Team WhatsApp Connect' },
+    { id: 'cashbook', label: 'Site Cash Book' },
+    { id: 'daily_expenses', label: 'Daily Site Expenses' },
+    { id: 'safety_quality', label: 'Safety Checklists & Snag List' },
+    { id: 'customer_portal', label: 'Customer & Investor Portal' },
+    { id: 'inquiries', label: 'Website Inquiries & Leads' },
+    { id: 'team_whatsapp', label: 'Team WhatsApp Connect' },
     { id: 'notifications', label: 'Notifications (Alerts)' },
-    { id: 'audit', label: 'System Audit Log & Backups' }
+    { id: 'audit_backup', label: 'System Audit Log & Backups' }
   ];
 
   const openModulesModal = (company) => {
@@ -698,9 +698,9 @@ export default function MasterAdminView({ onBack }) {
 
             {/* Total Summary */}
             {(() => {
-              const totalAmt = Number(receiptModal.amount || 0);
-              const baseAmt = Math.round(totalAmt / 1.18);
-              const gstAmt = totalAmt - baseAmt;
+              const baseAmt = Number(receiptModal.amount || 0);
+              const gstAmt = Math.round(baseAmt * 0.18);
+              const totalAmt = baseAmt + gstAmt;
               return (
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '26px' }}>
                   <div style={{ width: '290px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '14px 18px' }}>
@@ -709,7 +709,7 @@ export default function MasterAdminView({ onBack }) {
                       <span>₹{baseAmt.toLocaleString('en-IN')}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#64748B', marginBottom: '8px' }}>
-                      <span>GST (18% incl.)</span>
+                      <span>GST (18%)</span>
                       <span>₹{gstAmt.toLocaleString('en-IN')}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #CBD5E1', paddingTop: '10px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
@@ -773,8 +773,8 @@ export default function MasterAdminView({ onBack }) {
               <button onClick={() => setModulesModal(null)} style={{ border: 'none', background: '#F1F5F9', borderRadius: '9999px', width: '32px', height: '32px', cursor: 'pointer', fontWeight: 700 }}>✕</button>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
-              <button type="button" onClick={() => setSelectedModules(['projects', 'daily-activity', 'labour', 'daily-expenses', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Basic Plan (5)</button>
-              <button type="button" onClick={() => setSelectedModules(['projects', 'daily-activity', 'accounts', 'staff-payroll', 'labour', 'materials', 'vendors', 'purchase-orders', 'daily-expenses', 'quotations', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Pro Plan (11)</button>
+              <button type="button" onClick={() => setSelectedModules(['projects', 'daily_activity', 'labour', 'daily_expenses', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Basic Plan (5)</button>
+              <button type="button" onClick={() => setSelectedModules(['projects', 'daily_activity', 'accounts', 'staff_payroll', 'labour', 'materials', 'vendors', 'purchase_orders', 'daily_expenses', 'quotations', 'notifications'])} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Pro Plan (11)</button>
               <button type="button" onClick={() => setSelectedModules(ALL_ERP_MODULES.map(m => m.id))} style={{ padding: '6px 12px', borderRadius: '9999px', border: '1px solid #BBF7D0', background: '#F0FDF4', color: '#15803D', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Full ERP (All {ALL_ERP_MODULES.length})</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', marginBottom: '18px' }}>
