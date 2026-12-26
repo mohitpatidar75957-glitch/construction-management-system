@@ -165,7 +165,7 @@ exports.getLabourGangs = async (req, res) => {
     const params = [];
     const companyId = req.headers['x-company-id'] || req.query.company_id || null;
     if (companyId) {
-      conditions.push('p.company_id = ?');
+      query += ' AND p.company_id = ?';
       params.push(Number(companyId));
     }
     if (projectId) {

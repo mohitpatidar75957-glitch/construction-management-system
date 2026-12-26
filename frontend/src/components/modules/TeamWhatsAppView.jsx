@@ -7,12 +7,38 @@ export default function TeamWhatsAppView() {
   const [search, setSearch] = useState('');
   const [quickMsg, setQuickMsg] = useState('Hello, please share today\'s site update.');
 
+  const apiBase =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:5000/api'
+      : 'https://construction-management-system-6gn3.onrender.com/api';
+
   const loadStaff = async () => {
     setLoading(true);
     try {
-      const res = await fetch('https://construction-management-system-6gn3.onrender.com/api/staff-payroll/staff');
-      const data = await res.json();
-      setStaff(Array.isArray(data) ? data : []);
+      const token = localStorage.getItem('token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const [staffRes, usersRes] = await Promise.all([
+        fetch(`${apiBase}/staff-payroll/staff`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+        fetch(`${apiBase}/users`, { headers }).then(r => r.ok ? r.json() : []).catch(() => [])
+      ]);
+      const staffList = Array.isArray(staffRes) ? staffRes : [];
+      const userList = (Array.isArray(usersRes) ? usersRes : [])
+        .filter(u => u.phone)
+        .map(u => ({
+          id: `user-${u.id}`,
+          name: u.name,
+          role: u.role_title || u.role || 'USER',
+          project_name: u.site || u.company_name || 'All Sites',
+          phone: u.phone
+        }));
+      const seen = new Set();
+      const merged = [...staffList, ...userList].filter(item => {
+        const key = `${(item.name || '').toLowerCase()}_${String(item.phone || '').replace(/\D/g, '')}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setStaff(merged);
     } catch (err) {
       console.error(err);
     } finally {
@@ -51,7 +77,7 @@ export default function TeamWhatsAppView() {
         </button>
       </div>
 
-      <div className="glass-card" style={{ padding: '18px 22px', marginBottom: '20px', display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '16px', alignItems: 'center' }}>
+      <div className="glass-card" style={{ padding: '18px 22px', marginBottom: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', alignItems: 'center' }}>
         <div style={{ position: 'relative' }}>
           <Search size={15} color="#64748B" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
           <input
